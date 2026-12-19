@@ -111,6 +111,7 @@ services:
       LLM_FREE_TIER: ${LLM_FREE_TIER:-true}
       LLM_INPUT_PRICE_PER_MILLION: ${LLM_INPUT_PRICE_PER_MILLION:-}
       LLM_OUTPUT_PRICE_PER_MILLION: ${LLM_OUTPUT_PRICE_PER_MILLION:-}
+      RETRIEVAL_MODE: ${RETRIEVAL_MODE:-vector}
     volumes:
       - ./backend:/app # live code reload in development
     ports:

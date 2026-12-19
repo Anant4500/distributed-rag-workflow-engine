@@ -1,0 +1,719 @@
+[
+  {
+    "configuration": "vector",
+    "date": "2026-12-19T17:25:36+00:00",
+    "commit": "678efcb",
+    "uncommitted_app_changes": false,
+    "environment": {
+      "system": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+      "cpu_threads": 16,
+      "python": "3.12.5",
+      "postgres": "17.12 (Debian 17.12-1.pgdg13+1), pgvector 1.0.0"
+    },
+    "dataset": {
+      "fingerprint": "524f74587ded",
+      "documents": 14,
+      "chunks": 40,
+      "questions": 60
+    },
+    "settings": {
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "embedding_dimensions": 384,
+      "vector_search": "cosine distance, exact (compares every chunk of the organization)",
+      "chunk_size": 1000,
+      "chunk_overlap": 150,
+      "top_k": 6,
+      "min_similarity": 0.5,
+      "rank_depth": 20,
+      "language_model": null
+    },
+    "splits": {
+      "tune": {
+        "answerable": 24,
+        "unanswerable": 6,
+        "recall@1": 0.6041666666666666,
+        "recall@3": 0.7916666666666666,
+        "recall@6": 0.9583333333333334,
+        "recall@20": 1.0,
+        "precision@6": 0.19444444444444442,
+        "mrr@6": 0.7583333333333333,
+        "recall_sent": 0.9583333333333334,
+        "wrongly_empty": 0.0,
+        "irrelevant_context": 1.0,
+        "irrelevant_chunks": 5.166666666666667
+      },
+      "test": {
+        "answerable": 24,
+        "unanswerable": 6,
+        "recall@1": 0.5833333333333334,
+        "recall@3": 0.8333333333333334,
+        "recall@6": 0.875,
+        "recall@20": 1.0,
+        "precision@6": 0.1875,
+        "mrr@6": 0.7222222222222222,
+        "recall_sent": 0.875,
+        "wrongly_empty": 0.0,
+        "irrelevant_context": 0.6666666666666666,
+        "irrelevant_chunks": 4.0
+      }
+    },
+    "types": {
+      "exact": {
+        "answerable": 14,
+        "unanswerable": 0,
+        "recall@1": 0.7857142857142857,
+        "recall@3": 0.8571428571428571,
+        "recall@6": 0.9285714285714286,
+        "recall@20": 1.0,
+        "precision@6": 0.15476190476190474,
+        "mrr@6": 0.8357142857142856,
+        "recall_sent": 0.9285714285714286,
+        "wrongly_empty": 0.0,
+        "irrelevant_context": null,
+        "irrelevant_chunks": null
+      },
+      "paraphrase": {
+        "answerable": 16,
+        "unanswerable": 0,
+        "recall@1": 0.5,
+        "recall@3": 0.75,
+        "recall@6": 0.875,
+        "recall@20": 1.0,
+        "precision@6": 0.15625,
+        "mrr@6": 0.6197916666666666,
+        "recall_sent": 0.875,
+        "wrongly_empty": 0.0,
+        "irrelevant_context": null,
+        "irrelevant_chunks": null
+      },
+      "lookalike": {
+        "answerable": 12,
+        "unanswerable": 0,
+        "recall@1": 0.5833333333333334,
+        "recall@3": 0.8333333333333334,
+        "recall@6": 0.9166666666666666,
+        "recall@20": 1.0,
+        "precision@6": 0.16666666666666666,
+        "mrr@6": 0.7152777777777778,
+        "recall_sent": 0.9166666666666666,
+        "wrongly_empty": 0.0,
+        "irrelevant_context": null,
+        "irrelevant_chunks": null
+      },
+      "multi": {
+        "answerable": 6,
+        "unanswerable": 0,
+        "recall@1": 0.4166666666666667,
+        "recall@3": 0.8333333333333334,
+        "recall@6": 1.0,
+        "recall@20": 1.0,
+        "precision@6": 0.4166666666666667,
+        "mrr@6": 0.8888888888888888,
+        "recall_sent": 1.0,
+        "wrongly_empty": 0.0,
+        "irrelevant_context": null,
+        "irrelevant_chunks": null
+      },
+      "unanswerable": {
+        "answerable": 0,
+        "unanswerable": 12,
+        "recall@1": null,
+        "recall@3": null,
+        "recall@6": null,
+        "recall@20": null,
+        "precision@6": null,
+        "mrr@6": null,
+        "recall_sent": null,
+        "wrongly_empty": null,
+        "irrelevant_context": 0.8333333333333334,
+        "irrelevant_chunks": 4.583333333333333
+      }
+    },
+    "latency": {
+      "samples": 900,
+      "embed_ms": {
+        "p50": 4.07,
+        "p95": 5.1
+      },
+      "search_ms": {
+        "p50": 2.8,
+        "p95": 3.25
+      }
+    },
+    "questions": [
+      {
+        "id": "X01",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.713
+      },
+      {
+        "id": "X02",
+        "first_relevant_rank": 2,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.707
+      },
+      {
+        "id": "X03",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.682
+      },
+      {
+        "id": "X04",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.732
+      },
+      {
+        "id": "X05",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.695
+      },
+      {
+        "id": "X06",
+        "first_relevant_rank": 8,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.619
+      },
+      {
+        "id": "X07",
+        "first_relevant_rank": 5,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.637
+      },
+      {
+        "id": "X08",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.604
+      },
+      {
+        "id": "X09",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 1,
+        "best_similarity": 0.572
+      },
+      {
+        "id": "X10",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.627
+      },
+      {
+        "id": "X11",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.595
+      },
+      {
+        "id": "X12",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.6
+      },
+      {
+        "id": "X13",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 1,
+        "best_similarity": 0.634
+      },
+      {
+        "id": "X14",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.766
+      },
+      {
+        "id": "P01",
+        "first_relevant_rank": 6,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.628
+      },
+      {
+        "id": "P02",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.603
+      },
+      {
+        "id": "P03",
+        "first_relevant_rank": 3,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.603
+      },
+      {
+        "id": "P04",
+        "first_relevant_rank": 3,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.685
+      },
+      {
+        "id": "P05",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.747
+      },
+      {
+        "id": "P06",
+        "first_relevant_rank": 7,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.655
+      },
+      {
+        "id": "P07",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 2,
+        "best_similarity": 0.625
+      },
+      {
+        "id": "P08",
+        "first_relevant_rank": 2,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.691
+      },
+      {
+        "id": "P09",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.695
+      },
+      {
+        "id": "P10",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.617
+      },
+      {
+        "id": "P11",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.67
+      },
+      {
+        "id": "P12",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.666
+      },
+      {
+        "id": "P13",
+        "first_relevant_rank": 4,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.711
+      },
+      {
+        "id": "P14",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.735
+      },
+      {
+        "id": "P15",
+        "first_relevant_rank": 9,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.62
+      },
+      {
+        "id": "P16",
+        "first_relevant_rank": 3,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.665
+      },
+      {
+        "id": "L01",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.825
+      },
+      {
+        "id": "L02",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.787
+      },
+      {
+        "id": "L03",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.735
+      },
+      {
+        "id": "L04",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.677
+      },
+      {
+        "id": "L05",
+        "first_relevant_rank": 2,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.765
+      },
+      {
+        "id": "L06",
+        "first_relevant_rank": 3,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.783
+      },
+      {
+        "id": "L07",
+        "first_relevant_rank": 4,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.711
+      },
+      {
+        "id": "L08",
+        "first_relevant_rank": 8,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.732
+      },
+      {
+        "id": "L09",
+        "first_relevant_rank": 2,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.761
+      },
+      {
+        "id": "L10",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.741
+      },
+      {
+        "id": "L11",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.74
+      },
+      {
+        "id": "L12",
+        "first_relevant_rank": 1,
+        "evidence_sent": 1,
+        "chunks_sent": 6,
+        "best_similarity": 0.742
+      },
+      {
+        "id": "M01",
+        "first_relevant_rank": 1,
+        "evidence_sent": 2,
+        "chunks_sent": 6,
+        "best_similarity": 0.806
+      },
+      {
+        "id": "M02",
+        "first_relevant_rank": 3,
+        "evidence_sent": 2,
+        "chunks_sent": 6,
+        "best_similarity": 0.814
+      },
+      {
+        "id": "M03",
+        "first_relevant_rank": 1,
+        "evidence_sent": 2,
+        "chunks_sent": 6,
+        "best_similarity": 0.777
+      },
+      {
+        "id": "M04",
+        "first_relevant_rank": 1,
+        "evidence_sent": 2,
+        "chunks_sent": 6,
+        "best_similarity": 0.676
+      },
+      {
+        "id": "M05",
+        "first_relevant_rank": 1,
+        "evidence_sent": 2,
+        "chunks_sent": 6,
+        "best_similarity": 0.81
+      },
+      {
+        "id": "M06",
+        "first_relevant_rank": 1,
+        "evidence_sent": 2,
+        "chunks_sent": 6,
+        "best_similarity": 0.713
+      },
+      {
+        "id": "U01",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.77
+      },
+      {
+        "id": "U02",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.683
+      },
+      {
+        "id": "U03",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.712
+      },
+      {
+        "id": "U04",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.718
+      },
+      {
+        "id": "U05",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.666
+      },
+      {
+        "id": "U06",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.782
+      },
+      {
+        "id": "U07",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.662
+      },
+      {
+        "id": "U08",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.744
+      },
+      {
+        "id": "U09",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 6,
+        "best_similarity": 0.676
+      },
+      {
+        "id": "U10",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 0,
+        "best_similarity": 0.443
+      },
+      {
+        "id": "U11",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 1,
+        "best_similarity": 0.55
+      },
+      {
+        "id": "U12",
+        "first_relevant_rank": null,
+        "evidence_sent": 0,
+        "chunks_sent": 0,
+        "best_similarity": 0.45
+      }
+    ],
+    "runs": {
+      "count": 3,
+      "timings_per_question_and_run": 5,
+      "same_quality_in_all_runs": true,
+      "splits_per_run": [
+        {
+          "tune": {
+            "answerable": 24,
+            "unanswerable": 6,
+            "recall@1": 0.6041666666666666,
+            "recall@3": 0.7916666666666666,
+            "recall@6": 0.9583333333333334,
+            "recall@20": 1.0,
+            "precision@6": 0.19444444444444442,
+            "mrr@6": 0.7583333333333333,
+            "recall_sent": 0.9583333333333334,
+            "wrongly_empty": 0.0,
+            "irrelevant_context": 1.0,
+            "irrelevant_chunks": 5.166666666666667
+          },
+          "test": {
+            "answerable": 24,
+            "unanswerable": 6,
+            "recall@1": 0.5833333333333334,
+            "recall@3": 0.8333333333333334,
+            "recall@6": 0.875,
+            "recall@20": 1.0,
+            "precision@6": 0.1875,
+            "mrr@6": 0.7222222222222222,
+            "recall_sent": 0.875,
+            "wrongly_empty": 0.0,
+            "irrelevant_context": 0.6666666666666666,
+            "irrelevant_chunks": 4.0
+          }
+        },
+        {
+          "tune": {
+            "answerable": 24,
+            "unanswerable": 6,
+            "recall@1": 0.6041666666666666,
+            "recall@3": 0.7916666666666666,
+            "recall@6": 0.9583333333333334,
+            "recall@20": 1.0,
+            "precision@6": 0.19444444444444442,
+            "mrr@6": 0.7583333333333333,
+            "recall_sent": 0.9583333333333334,
+            "wrongly_empty": 0.0,
+            "irrelevant_context": 1.0,
+            "irrelevant_chunks": 5.166666666666667
+          },
+          "test": {
+            "answerable": 24,
+            "unanswerable": 6,
+            "recall@1": 0.5833333333333334,
+            "recall@3": 0.8333333333333334,
+            "recall@6": 0.875,
+            "recall@20": 1.0,
+            "precision@6": 0.1875,
+            "mrr@6": 0.7222222222222222,
+            "recall_sent": 0.875,
+            "wrongly_empty": 0.0,
+            "irrelevant_context": 0.6666666666666666,
+            "irrelevant_chunks": 4.0
+          }
+        },
+        {
+          "tune": {
+            "answerable": 24,
+            "unanswerable": 6,
+            "recall@1": 0.6041666666666666,
+            "recall@3": 0.7916666666666666,
+            "recall@6": 0.9583333333333334,
+            "recall@20": 1.0,
+            "precision@6": 0.19444444444444442,
+            "mrr@6": 0.7583333333333333,
+            "recall_sent": 0.9583333333333334,
+            "wrongly_empty": 0.0,
+            "irrelevant_context": 1.0,
+            "irrelevant_chunks": 5.166666666666667
+          },
+          "test": {
+            "answerable": 24,
+            "unanswerable": 6,
+            "recall@1": 0.5833333333333334,
+            "recall@3": 0.8333333333333334,
+            "recall@6": 0.875,
+            "recall@20": 1.0,
+            "precision@6": 0.1875,
+            "mrr@6": 0.7222222222222222,
+            "recall_sent": 0.875,
+            "wrongly_empty": 0.0,
+            "irrelevant_context": 0.6666666666666666,
+            "irrelevant_chunks": 4.0
+          }
+        }
+      ],
+      "latency_per_run": [
+        {
+          "samples": 300,
+          "embed_ms": {
+            "p50": 4.06,
+            "p95": 5.06
+          },
+          "search_ms": {
+            "p50": 2.8,
+            "p95": 3.21
+          }
+        },
+        {
+          "samples": 300,
+          "embed_ms": {
+            "p50": 4.14,
+            "p95": 5.14
+          },
+          "search_ms": {
+            "p50": 2.83,
+            "p95": 3.5
+          }
+        },
+        {
+          "samples": 300,
+          "embed_ms": {
+            "p50": 3.99,
+            "p95": 5.03
+          },
+          "search_ms": {
+            "p50": 2.78,
+            "p95": 3.18
+          }
+        }
+      ]
+    },
+    "definitions": {
+      "recall@k": "share of a question's expected quotes found in the first k chunks, before the similarity limit; averaged over answerable questions",
+      "precision@k": "share of the first k places that hold a chunk with an expected quote; averaged over answerable questions",
+      "mrr@k": "1 / rank of the first relevant chunk, 0 if it is not in the first k; averaged over answerable questions",
+      "recall_sent": "recall of the chunks the app would really use: top_k, after the limit",
+      "wrongly_empty": "share of answerable questions for which no chunk passes the limit",
+      "irrelevant_context": "share of unanswerable questions for which at least one chunk passes the limit; NOT the rate of failures to abstain, which needs a language model",
+      "irrelevant_chunks": "chunks that pass the limit per unanswerable question, averaged",
+      "embed_ms": "time to turn the question into a vector",
+      "search_ms": "time of the database search, as seen by the app",
+      "p50, p95": "nearest-rank percentiles over all samples of all runs"
+    },
+    "limits": [
+      "Measures search only. No language model ran, so nothing is said about answers or abstention.",
+      "Documents and questions are made up, by one author, in English plain text.",
+      "Small collection: recall is easier and latency lower than with thousands of chunks.",
+      "One computer, one request at a time, after a warm-up. Other programs may have been running.",
+      "Repeated runs show that the result is reproducible, not that it is statistically certain.",
+      "Some questions are easier than their type suggests: see VALIDATION.md."
+    ]
+  }
+]

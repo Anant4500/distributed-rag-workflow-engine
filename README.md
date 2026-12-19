@@ -3,8 +3,10 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **Week 5 — Questions and answers with citations (tested with a fake model).** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
-> and [the architecture overview](docs/architecture/overview.md).
+> Status: **in development, Week 6 of 12.** Questions and answers with citations work (Week 5, tested with a fake
+> model). Vector, keyword and hybrid search are built and [compared](docs/benchmarks/week6-retrieval.md) (Week 6);
+> vector search is the default. A reranker was tried and rejected. Not deployed yet. See
+> [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
 

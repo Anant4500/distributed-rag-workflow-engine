@@ -47,18 +47,24 @@ longer than 45 seconds in total. There is no overall limit yet.
 
 ## Retrieval
 
+Keyword search and the merge of both rankings came later: [ADR 0009](0009-hybrid-retrieval.md).
+
 - The question is embedded with the same local model as the documents, then compared (cosine) with
   **every permitted chunk of the organization**. The best 6 are used.
 - Why not the vector (HNSW) index? It covers all tenants and is approximate, and PostgreSQL decides
   for each query whether to use it. Exact search gives the same result whatever it decides. The
   evidence is below.
-- Comparing all took a median of 7 ms for 5,000 chunks and 16 ms for 25,000 (random vectors, one
-  developer laptop, search only). The index stays in the schema, unused, until the benchmarks decide
+- Comparing all took a median of 12 ms for 5,000 chunks and 54 ms for 25,000 (random vectors, realistic
+  texts, one developer laptop, search only). **Corrected in Week 6:** an earlier version said 7 and 16 ms.
+  Those tests used one-word texts; with realistic ones PostgreSQL has to read the vectors from a separate
+  place. **All four are one-time measurements:** the raw timings were not kept, and this repository has no
+  script to repeat them. The index stays in the schema, unused, until the benchmarks decide
   about it.
 - Chunks below a similarity of 0.5 are dropped. In a small check (8 passages, 20 questions), the
   right passage scored 0.54-0.80. Unrelated questions mostly stayed below 0.5, but near misses
   ("parental leave policy") reached 0.56. So this only removes the obvious cases; the model must
-  still be able to say "not found". The Week 6 evaluation set will test this value properly.
+  still be able to say "not found". The Week 6 evaluation confirms it: 10 of 12 questions without an
+  answer still get at least one passage.
 
 ### Evidence about the vector index, and its limits
 

@@ -1,0 +1,17 @@
+HX-200 Temperature Logger - User Manual
+
+Overview. The HX-200 records temperature in cold rooms, vans and warehouses. It stores up to 32,000 readings and measures from -40 to 70 degrees Celsius with an accuracy of 0.5 degrees. The housing is protected to IP65, which means that it withstands water jets but not immersion.
+
+Battery. The HX-200 runs on one CR2477 coin cell, which lasts about 18 months at one reading every ten minutes. Replace it when the battery symbol blinks. Readings are kept in permanent memory and survive a change of battery, but the clock must be set again afterwards.
+
+Starting. Hold the side button for three seconds until the green light flashes twice. The first reading is taken after one minute. Press the button briefly to show the latest value.
+
+Connecting. The HX-200 transfers its data through a USB-C cable only; it has no wireless connection. Open the Larkfield Console on your computer, connect the device and choose Import. A full memory takes about 40 seconds to import.
+
+Alarms. Set an upper and a lower limit in the Console. When a limit is exceeded for longer than the delay, which is 15 minutes by default, the red light flashes and the buzzer sounds. The buzzer can be silenced by pressing the button twice, but the light keeps flashing until the temperature is back within the limits.
+
+Calibration. The HX-200 should be calibrated every 12 months. Send it to our laboratory with form CAL-7, or use an accredited laboratory of your choice. The date of the next calibration is shown in the Console.
+
+Cleaning. Wipe the housing with a damp cloth and mild soap. Do not use solvents, alcohol or a dishwasher, because they damage the seal.
+
+Factory reset. Hold the side button for 20 seconds until the red light stays on. This erases all readings and settings and cannot be undone.

@@ -1,0 +1,103 @@
+# Search evaluation
+
+Measures how well the app finds the right passages. It does **not** measure answers: no language model
+is used, and nothing leaves this computer.
+
+## Run it
+
+The test database must exist and be up to date. Running the tests once does both.
+
+```powershell
+cd backend
+uv run pytest -q tests/test_evaluation.py
+uv run python -m scripts.eval.run --details
+```
+
+This compares three modes of the app's own search: `vector`, `keyword` and `hybrid`
+([ADR 0009](../../../docs/decisions/0009-hybrid-retrieval.md)).
+
+| Option | Effect |
+|---|---|
+| `--details` | Also shows the tune questions one by one |
+| `--runs 3` | Repeats everything and checks that the runs agree |
+| `--save results.json` | Keeps the full result in a new file; existing files are never overwritten |
+| `--tune` | Tries settings of the hybrid search, on the tune split **only** |
+
+A saved file has one row per question, mode and run: the rank of every relevant chunk, what the question adds
+to each metric, and each single timing. All totals are calculated from these rows.
+
+Each run uses one transaction of the **test** database and rolls it back, so nothing is stored. Do not run it
+at the same time as the tests.
+
+## Dataset
+
+**Status: final, dataset `524f74587ded`**, approved on 2026-12-19. Any change needs an entry in the change log and a new
+baseline. See the [questions](REVIEW.md), the [change log](CHANGELOG.md) and the [validation report](VALIDATION.md),
+which also says where question types are less strict than described here.
+
+- `documents/`: 14 made-up documents of a fictional company, "Larkfield Instruments".
+- `questions.jsonl`: 60 questions, one per line.
+
+| Type | Questions | What it tests |
+|---|---|---|
+| exact | 14 | Codes, numbers and names, such as `E-207` |
+| paraphrase | 16 | Other words than the document uses |
+| lookalike | 12 | Two documents with almost the same text; only one is right |
+| multi | 6 | The answer needs passages from two documents |
+| unanswerable | 12 | The documents do not contain the answer (9 sound as if they could, 3 are off topic) |
+
+**Labels.** `evidence` lists `[document, exact quote]`. A chunk is relevant if it comes from that document and
+contains the whole quote. Quotes stay valid if the chunk size changes; chunk numbers would not.
+
+**Splits.** Each type is divided equally into `tune` (30) and `test` (30), before the first search was run.
+Settings may only be chosen by looking at `tune`. `test` then shows whether the choice also works for
+other questions. `--details` therefore never shows single `test` questions. The table by type mixes both
+splits, so it is for describing results, not for choosing settings.
+
+## Metrics
+
+**Ranking**, measured before the similarity limit, on answerable questions only:
+
+| Metric | Meaning |
+|---|---|
+| `first_relevant` | Share of questions whose first result holds an expected quote |
+| `recall@k` | Share of a question's quotes that are in the first k chunks, averaged over questions. Questions that need two passages can score 0, 0.5 or 1. Both are never in one chunk, so `recall@1` can be at most 0.94, and it is not the share of questions with a relevant first result |
+| `precision@6` | Share of the 6 places that hold a relevant chunk. Most questions have only one relevant chunk, so a perfect search would score just 0.21 (tune) or 0.22 (test) |
+| `mrr@6` | 1 divided by the rank of the first relevant chunk (0 if it is not in the first 6), averaged. For questions that need two passages, the first one found counts |
+
+**What the app would send to the model**, after the similarity limit and the top 6:
+
+| Metric | Questions | Meaning |
+|---|---|---|
+| `recall_sent` | answerable | Like recall, for the chunks that are really sent. Can be higher than `recall@6` in the keyword and hybrid modes: the limit removes unrelated chunks, so a later one can move up |
+| `wrongly_empty` | answerable | Share for which nothing is sent. The app then says "could not find an answer" although there is one: certainly a mistake |
+| `irrelevant_context` | unanswerable | Share for which at least one chunk is sent |
+| `irrelevant_chunks` | unanswerable | Number of chunks sent, averaged |
+
+### Irrelevant context is not a failure to abstain
+
+For an unanswerable question, three things can happen:
+
+1. **No chunk is sent.** The app answers "could not find an answer" without asking a model. Certainly right.
+2. **Chunks are sent, and the model replies that they do not answer the question.** Also right for the user.
+3. **Chunks are sent, and the user gets an answer anyway.** This is a **failure to abstain**.
+
+`irrelevant_context` counts cases 2 and 3 together: the search gave the model a chance to be wrong. Only a
+real language model can show which of the two happens, so the **failure-to-abstain rate is not measured
+here**. It belongs to the Gemini integration task.
+
+**Latency** is measured 5 times per question, after a warm-up, one request at a time. `embed_ms` is turning
+the question into a vector, `search_ms` is the app's whole search, including merging, and
+`total_ms` is both together: what a user waits for. p50 and p95 use all samples of all runs.
+
+## Limits
+
+- The same author wrote the documents, the questions and the code. Real users ask differently, so results
+  may look better than in real use.
+- The collection is small: with 40 chunks, 6 results are already 15% of everything, and `recall@20` covers
+  half of it. Recall is therefore easier than with thousands of chunks, and latency says little about
+  large collections.
+- In one split, one answerable question changes a result by about 4 points and one unanswerable question
+  by about 17. Small differences mean nothing.
+- Only the quoted passage counts as relevant. Another chunk may also help, so precision can be too low.
+- English plain text only; no PDF files.

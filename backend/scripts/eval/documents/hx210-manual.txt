@@ -1,0 +1,17 @@
+HX-210 Temperature and Humidity Logger - User Manual
+
+Overview. The HX-210 records temperature and relative humidity in laboratories, museums and pharmacies. It stores up to 120,000 readings and measures from -20 to 60 degrees Celsius with an accuracy of 0.2 degrees. Humidity is measured with an accuracy of 2 percent. The housing is protected to IP54, so it withstands splashes but not water jets.
+
+Battery. The HX-210 has a built-in lithium battery that is charged through the USB-C port. A full charge takes three hours and lasts about four months at one reading every ten minutes. Readings are kept in permanent memory even if the battery is empty.
+
+Starting. Hold the front button for five seconds until the display shows READY. The first reading is taken immediately. Touch the display to switch between temperature and humidity.
+
+Connecting. The HX-210 sends its data over Wi-Fi to the Larkfield Cloud every 30 minutes. It supports networks at 2.4 GHz only. To join a network, choose Settings, then Wi-Fi, and scan the code shown by the Larkfield mobile app. Without a network, the device keeps recording and sends the missing readings later.
+
+Alarms. Set limits for temperature and humidity in the mobile app. When a limit is exceeded for longer than the delay, which is 5 minutes by default, the app sends a notification to up to ten people. The device itself has no buzzer.
+
+Calibration. The HX-210 should be calibrated every 24 months. The humidity sensor is a replaceable module with part number HM-33, so the device can stay in place while a calibrated module is swapped in.
+
+Cleaning. Wipe the display with a dry microfibre cloth. Keep liquids away from the sensor grille at the bottom.
+
+Factory reset. Choose Settings, then System, then Erase device, and enter the administrator PIN. Readings that were already sent to the cloud are not deleted.

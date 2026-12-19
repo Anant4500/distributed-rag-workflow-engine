@@ -1,0 +1,25 @@
+Larkfield Loggers - Error Codes
+
+This list covers the HX-200 and the HX-210. The code is shown in the Console or on the display.
+
+E-101 Sensor not found. The probe is missing or its plug is loose. Switch the device off, push the probe in until it clicks, and switch it on again.
+
+E-104 Memory full. No further readings are stored. Import the data and then choose Clear memory, or allow overwriting of the oldest readings in the settings.
+
+E-107 Clock not set. Readings are stored without a valid time. Connect the device to the Console, which sets the clock automatically.
+
+E-112 Sensor drift. The internal check differs from the reference by more than one degree. Stop using the device for regulated goods and send it in for calibration.
+
+E-118 Low supply voltage. The battery is nearly empty. Replace the coin cell or charge the device within 48 hours.
+
+E-203 Network rejected the password. Only for the HX-210. Join the network again and check whether the password has changed.
+
+E-207 Cloud not reachable. Only for the HX-210. The device is in a network, but a firewall blocks the connection. Allow outgoing traffic to port 8883.
+
+E-211 Certificate expired. Only for the HX-210. Install the latest firmware, which contains a new certificate. Until then, readings stay on the device.
+
+E-301 Firmware damaged. An update was interrupted. Connect the device by cable, hold the button while plugging it in, and choose Recover in the Console.
+
+E-305 Update refused. The battery must be charged to at least 40 percent before an update can be installed.
+
+E-900 Internal fault. Note the number shown after the code and contact support. Do not open the housing, because this ends the warranty.

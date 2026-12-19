@@ -1,0 +1,17 @@
+Supply Agreement between Larkfield Instruments and Tasko Electronics
+
+Subject. Tasko Electronics supplies humidity sensor modules for the HX-210 under contract number SA-1207. The agreement starts on 1 April 2026 and runs for two years. It ends automatically and is extended only by a new written agreement.
+
+Prices. The price is 6.90 euros per module for orders of 2,000 pieces or more and 7.75 euros for smaller orders. Prices are fixed for the whole term. If the price of the raw sensor chip changes by more than 15 percent, both sides will negotiate.
+
+Delivery. Tasko delivers within 35 working days of an order to the factory in Dresden. For each full week of delay, Larkfield may deduct 1 percent of the value of the order, up to a maximum of 8 percent. Tasko keeps a safety stock of 3,000 modules.
+
+Quality. No more than 0.1 percent of a delivery may be faulty. Each module is tested at 23 degrees and 50 percent humidity, and the test results are delivered with the goods. Faults must be reported within 30 working days of arrival.
+
+Payment. Invoices are due within 30 days. There is no discount for early payment.
+
+Changes to the product. Tasko must announce changes to the module at least nine months in advance and deliver 50 samples free of charge. Larkfield may place a last order of up to 20,000 modules at the old design.
+
+Liability. The liability of each side is limited to 500,000 euros per year, except for intent and injury to persons.
+
+Ending the agreement early. Larkfield may end the agreement at any time with three months notice. Tasko may end it only for an important reason. The agreement is governed by German law.

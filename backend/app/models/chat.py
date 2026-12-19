@@ -98,6 +98,7 @@ class UsageLog(Base):
     estimated_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 8))
     retrieval_ms: Mapped[int] = mapped_column(Integer)
     model_ms: Mapped[int | None] = mapped_column(Integer)
-    # [{"chunk_id": "...", "similarity": 0.71}, ...] for every chunk given to the model
+    # [{"chunk_id": "...", "similarity": 0.71, "vector_rank": 1, "keyword_rank": null}, ...]
+    # for every chunk given to the model. A rank is null if that search did not find the chunk.
     retrieved: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

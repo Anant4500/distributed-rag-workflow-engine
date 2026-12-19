@@ -1,0 +1,17 @@
+Larkfield Instruments - Information Security Rules
+
+Passwords. Passwords must have at least 14 characters and must not be used for any other service. Store them in the company password manager, Keyhaven. Passwords are changed only if there is a reason to believe that somebody else knows them; there is no regular change.
+
+Second factor. Every account needs a second factor. Use the authenticator app or a hardware key. Codes by text message are no longer accepted since January 2026. If you lose your phone, the service desk can issue a temporary code that is valid for eight hours, after a video call to confirm who you are.
+
+Laptops. Hard disks are encrypted. Screens lock after five minutes. Do not leave a laptop in a parked car, not even in the boot. Report theft or loss to the service desk within one hour, at any time of day, on extension 5500.
+
+Suspicious messages. Do not open attachments or links that you did not expect. Use the Report button in the mail program. You will never be blamed for reporting something harmless, or for admitting that you clicked.
+
+Classification. Documents are public, internal, confidential or restricted. Confidential documents may be shared outside the company only under a signed non-disclosure agreement. Restricted documents never leave the document vault, and access is reviewed every quarter.
+
+Visitors. Visitors sign in at reception, wear a yellow badge and are accompanied at all times. Photographs are not allowed in the laboratory or on the production floor.
+
+Private devices. Private phones may be used for mail and calendar if they are enrolled in device management. Company data on them can be erased remotely. Private laptops may only use the guest network.
+
+Software. Install programs only from the company catalogue. Anything else needs approval from the security team, which answers within three working days. Generative AI tools may be used with public information only.

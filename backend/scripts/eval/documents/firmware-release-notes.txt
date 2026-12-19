@@ -1,0 +1,17 @@
+Larkfield Loggers - Firmware Release Notes
+
+Version 5.0, released 2 June 2026. For the HX-210 only. Adds export in the CSV and Parquet formats directly from the cloud. Alarm notifications can now be sent to Microsoft Teams. The old XML export has been removed. Devices with version 3 must be updated to version 4.2 first.
+
+Version 4.2, released 17 February 2026. For the HX-200 and the HX-210. Fixes a fault that shifted all times by one hour when summer time began. Importing a full memory is about twice as fast as before. The interval between readings can now be as short as 10 seconds.
+
+Version 4.1.3, released 9 December 2025. For the HX-210 only. Security update: closes the vulnerability LFS-2025-08, which allowed someone in the same network to read the device name and the latest value. Everyone should install this version or a later one.
+
+Version 4.1, released 3 October 2025. For the HX-200 and the HX-210. Adds French, Polish and Spanish to the menus. The alarm delay can be set separately for the upper and the lower limit.
+
+Version 4.0, released 12 May 2025. For the HX-200 and the HX-210. New file format for stored readings. Files from version 3 can still be opened, but files created with version 4 cannot be read by a Console older than 2025.2.
+
+Known problems. On some HX-210 devices the display stays dark after an update until the device has been charged for ten minutes. In the Console on macOS, the Import button is inactive if two devices are connected at the same time; connect only one.
+
+How to update. Make a backup of the readings, connect the HX-200 by cable or the HX-210 to Wi-Fi, and choose Update. The process takes about six minutes. Do not disconnect the device while the light is blue.
+
+Support for old versions. Each main version receives security updates for three years after its release. Support for version 3 ends on 31 August 2026.
