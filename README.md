@@ -106,6 +106,8 @@ docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation 
   links that expire after a minute ([ADR 0006](docs/decisions/0006-document-storage.md)).
 - A document's text is sent to an external AI provider only after an owner or admin allows it for that
   document; off by default, and every change is logged ([ADR 0008](docs/decisions/0008-rag-and-llm-provider.md)).
+- Citations show which passage an answer points to. They do **not** prove that the passage supports the
+  answer: open the source to check.
 - **Not ready for public use yet:** login has no rate limiting, and there is no email verification
   ([ADR 0004](docs/decisions/0004-authentication-tokens.md)).
 - The API and worker connect as `app_user`, which is not a superuser, cannot bypass row-level

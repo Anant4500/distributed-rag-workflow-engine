@@ -22,7 +22,7 @@ class RetrievedChunk:
 
 
 def _searchable(context: OrgContext, *, for_external_ai: bool) -> ColumnElement[bool]:
-    """Which documents may be used. THE place where consent is applied."""
+    """Which documents a search may use, including the first check of consent."""
     conditions = [
         Document.organization_id == context.organization_id,
         Document.status == DocumentStatus.READY,
@@ -40,8 +40,8 @@ def search(
     """Return the best matches, best first, leaving out those that are clearly unrelated."""
     settings = get_settings()
     # Compare with every permitted chunk instead of using the vector index. That index covers all
-    # tenants and is approximate: next to a large organization, a small one's chunks can be
-    # missed completely. The "+ 0" keeps PostgreSQL from choosing it. Measurements: ADR 0008.
+    # tenants and is approximate: when PostgreSQL uses it, a small organization's chunks can be
+    # missed completely next to a large one. The "+ 0" keeps it from being chosen. See ADR 0008.
     distance = DocumentChunk.embedding.cosine_distance(vector) + 0
     rows = db.execute(
         select(
@@ -62,6 +62,26 @@ def search(
     )
     chunks = [RetrievedChunk(*row[:5], similarity=1 - row.distance) for row in rows]
     return [c for c in chunks if c.similarity >= settings.retrieval_min_similarity]
+
+
+def drop_revoked(
+    db: Session, context: OrgContext, chunks: list[RetrievedChunk]
+) -> list[RetrievedChunk]:
+    """Keep only chunks whose document may be sent to an external provider right now.
+
+    Call it in a new transaction, just before sending. The condition is written out here instead
+    of reusing `_searchable`, so that one mistake cannot disable both checks.
+    """
+    allowed = set(
+        db.scalars(
+            select(Document.id).where(
+                Document.organization_id == context.organization_id,
+                Document.id.in_({chunk.document_id for chunk in chunks}),
+                Document.external_ai_allowed.is_(True),
+            )
+        )
+    )
+    return [chunk for chunk in chunks if chunk.document_id in allowed]
 
 
 def count_documents(db: Session, context: OrgContext, *, for_external_ai: bool) -> tuple[int, int]:

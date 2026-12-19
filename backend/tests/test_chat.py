@@ -1,18 +1,25 @@
 from decimal import Decimal
+from functools import partial
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.errors import ForbiddenError
 from app.db.session import get_sessionmaker, tenant_session
 from app.llm import get_llm
+from app.llm.gemini import GeminiProvider
 from app.models import Role
 from app.security.dependencies import OrgContext
-from app.services import ingestion
+from app.services import chat, documents, ingestion
 from app.services.chat import NOT_SUPPORTED_ANSWER
 from app.services.embeddings import get_embedder
-from app.services.retrieval import search
+from app.services.retrieval import drop_revoked, search
 from app.services.storage import DocumentStorage
 from tests.fakes import SpyLLM, WordEmbedder
 
@@ -195,6 +202,264 @@ def test_ai_info_reports_excluded_documents(tenants, spy, add_document) -> None:
     assert (info["searchable_documents"], info["excluded_documents"]) == (1, 1)
 
 
+def test_search_alone_respects_consent(tenants, add_document) -> None:
+    """Tested directly: in a full request the later checks would hide a broken search filter."""
+    add_document(tenants.alice, tenants.org_a, LEAVE + ". SECRET-SALARY", name="secret.txt")
+    add_document(tenants.alice, tenants.org_a, LEAVE + ". Public handbook", allow=True)
+    context = OrgContext(UUID(tenants.org_a), tenants.alice.id, Role.OWNER)
+    question = next(WordEmbedder().embed([QUESTION]))
+    with tenant_session(context.organization_id) as db:
+        external = search(db, context, question, for_external_ai=True)
+        local = search(db, context, question, for_external_ai=False)
+    assert [chunk.content for chunk in external] == [LEAVE + ". Public handbook"]
+    assert len(local) == 2
+
+
+# --- Consent: changes between the search and the model call ---------------------------------------
+
+
+def _document_id(url: str) -> UUID:
+    return UUID(url.rsplit("/", 1)[1])
+
+
+def _revoke(user, org: str, url: str) -> None:
+    """Withdraw consent the way another request would: own connection, own transaction."""
+    context = OrgContext(UUID(org), user.id, Role.OWNER)
+    with tenant_session(context.organization_id, user.id) as db:
+        db.execute(text("SET LOCAL lock_timeout = '3s'"))  # fail instead of waiting forever
+        documents.set_external_ai(db, context, _document_id(url), False)
+
+
+@pytest.fixture
+def after_search(monkeypatch):
+    """Run something right after the search, before the model is called. Returns what it found."""
+
+    def install(action) -> list:
+        found = []
+
+        def search_then_act(*args, **kwargs):
+            found.extend(search(*args, **kwargs))
+            action()
+            return list(found)
+
+        monkeypatch.setattr(chat, "search", search_then_act)
+        return found
+
+    return install
+
+
+def test_consent_revoked_after_search_sends_nothing(
+    tenants, spy, add_document, after_search, sql
+) -> None:
+    url = add_document(tenants.alice, tenants.org_a, allow=True)
+    found = after_search(lambda: _revoke(tenants.alice, tenants.org_a, url))
+    response = _ask(tenants.alice, tenants.org_a)
+    assert len(found) == 1  # the search did find it, while consent was still given
+    assert response.status_code == 201, response.text
+    answer = response.json()[1]
+    assert (answer["content"], answer["citations"]) == (NOT_SUPPORTED_ANSWER, [])
+    assert spy.requests == []  # neither the text nor the question
+    (log,) = sql("SELECT outcome, retrieved, model_ms FROM usage_logs")
+    assert dict(log) == {"outcome": "no_evidence", "retrieved": [], "model_ms": None}
+
+
+@pytest.mark.parametrize("change", ["revoked", "deleted"])
+def test_only_the_changed_document_is_left_out(
+    tenants, spy, add_document, after_search, sql, change
+) -> None:
+    secret = add_document(
+        tenants.alice, tenants.org_a, LEAVE + ". SECRET", name="secret.txt", allow=True
+    )
+    kept = add_document(
+        tenants.alice, tenants.org_a, LEAVE + ". Public handbook here", name="kept.txt", allow=True
+    )
+
+    def act() -> None:
+        if change == "revoked":
+            _revoke(tenants.alice, tenants.org_a, secret)
+        else:
+            sql("DELETE FROM documents WHERE id = :id", id=_document_id(secret))
+
+    found = after_search(act)
+    spy.answer = "Twenty days [1]. More [2]."
+    answer = _ask(tenants.alice, tenants.org_a).json()[1]
+
+    assert ["SECRET" in chunk.content for chunk in found] == [True, False]  # it was source 1
+    assert len(spy.requests) == 1
+    assert "SECRET" not in spy.everything_sent
+    assert "Public handbook" in spy.everything_sent
+    # The remaining document is now source 1, and a source 2 no longer exists.
+    assert answer["content"] == "Twenty days [1]. More ."
+    (citation,) = answer["citations"]
+    assert (citation["number"], citation["filename"]) == (1, "kept.txt")
+    assert citation["document_id"] == str(_document_id(kept))
+    (log,) = sql("SELECT retrieved FROM usage_logs")
+    assert [used["chunk_id"] for used in log["retrieved"]] == [str(found[1].chunk_id)]
+
+
+def test_consent_is_read_again_only_within_the_organization(
+    tenants, add_document, owner_engine
+) -> None:
+    """Uses the owner connection, which row-level security does not restrict, so that only the
+    query's own organization filter is tested."""
+    add_document(tenants.alice, tenants.org_a, allow=True)
+    own = OrgContext(UUID(tenants.org_a), tenants.alice.id, Role.OWNER)
+    other = OrgContext(UUID(tenants.org_b), tenants.bob.id, Role.OWNER)
+    with Session(owner_engine) as db:
+        question = next(WordEmbedder().embed([QUESTION]))
+        chunks = search(db, own, question, for_external_ai=True)
+        assert len(chunks) == 1
+        assert drop_revoked(db, own, chunks) == chunks
+        assert drop_revoked(db, other, chunks) == []
+
+
+def test_no_lock_or_transaction_is_held_during_the_model_call(
+    tenants, spy, add_document, sql, monkeypatch
+) -> None:
+    """An admin can withdraw consent while a model is answering. It counts from the next question:
+    what was already sent cannot be recalled."""
+    url = add_document(tenants.alice, tenants.org_a, allow=True)
+    open_transactions = []
+    generate = spy.generate
+
+    def revoke_while_answering(request):
+        # Asked as the app's own database user: PostgreSQL hides this from other users.
+        with get_sessionmaker()() as db:
+            rows = db.execute(
+                text(
+                    "SELECT state, query FROM pg_stat_activity WHERE xact_start IS NOT NULL AND "
+                    "datname = current_database() AND usename = current_user "
+                    "AND pid <> pg_backend_pid()"
+                )
+            )
+            open_transactions.extend(rows.all())
+        _revoke(tenants.alice, tenants.org_a, url)  # fails after 3 seconds if a lock is held
+        return generate(request)
+
+    monkeypatch.setattr(spy, "generate", revoke_while_answering)
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == "Twenty days [1]."
+    assert open_transactions == []
+    assert tenants.alice.http.get(url).json()["external_ai_allowed"] is False
+
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOT_SUPPORTED_ANSWER
+    assert len(spy.requests) == 1
+
+
+# --- Consent: with the real Gemini adapter, chosen by the settings --------------------------------
+
+
+@pytest.fixture
+def gemini_requests(tenants, use_llm, monkeypatch):
+    """Select Gemini the way a deployment does. Only the network is simulated: the list returned
+    here receives every HTTP request, and nothing leaves this process."""
+    sent: list[str] = []
+
+    def network(request: httpx.Request) -> httpx.Response:
+        sent.append(request.content.decode())
+        answer = {"finishReason": "STOP", "content": {"parts": [{"text": "Twenty days [1]."}]}}
+        return httpx.Response(200, json={"candidates": [answer]})
+
+    monkeypatch.setattr(
+        "app.llm.GeminiProvider", partial(GeminiProvider, transport=httpx.MockTransport(network))
+    )
+    monkeypatch.setattr(get_settings(), "llm_provider", "gemini")
+    monkeypatch.setattr(get_settings(), "llm_api_key", SecretStr("test-key"))
+    get_llm.cache_clear()
+    yield sent
+    get_llm.cache_clear()
+
+
+def test_gemini_gets_only_documents_with_consent(tenants, gemini_requests, add_document) -> None:
+    add_document(tenants.alice, tenants.org_a, LEAVE + ". SECRET", name="secret.txt")
+    info = tenants.alice.http.get(f"{_org(tenants.org_a)}/ai-info").json()
+    assert (info["provider"], info["is_external"]) == ("gemini", True)
+    assert (info["searchable_documents"], info["excluded_documents"]) == (0, 1)
+
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOT_SUPPORTED_ANSWER
+    assert gemini_requests == []
+
+    add_document(tenants.alice, tenants.org_a, LEAVE + ". Public handbook", allow=True)
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == "Twenty days [1]."
+    (body,) = gemini_requests  # also shows that the simulated network is really in use
+    assert "Public handbook" in body
+    assert "SECRET" not in body
+
+
+@pytest.mark.parametrize("moment", ["before the question", "after the search"])
+def test_gemini_is_not_called_once_consent_is_revoked(
+    tenants, gemini_requests, add_document, after_search, moment
+) -> None:
+    url = add_document(tenants.alice, tenants.org_a, allow=True)
+    if moment == "before the question":
+        _revoke(tenants.alice, tenants.org_a, url)
+    else:
+        found = after_search(lambda: _revoke(tenants.alice, tenants.org_a, url))
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOT_SUPPORTED_ANSWER
+    assert gemini_requests == []
+    if moment == "after the search":
+        assert len(found) == 1
+
+
+# --- Consent: the two role checks, each tested without the other ----------------------------------
+
+
+@pytest.fixture
+def team(new_user, add_document):
+    """One organization with every role, and a document uploaded by the plain member."""
+    people = {role: new_user(role.value) for role in Role}
+    org = people[Role.OWNER].create_org("Acme")
+    for role in (Role.ADMIN, Role.MEMBER):
+        people[Role.OWNER].add_member(org, people[role].email, role.value)
+    return people, org, add_document(people[Role.MEMBER], org)
+
+
+def test_route_refuses_members_before_the_service_runs(team, monkeypatch) -> None:
+    people, _, url = team
+    reached = []
+
+    def service_without_checks(db, context, document_id, allowed):
+        reached.append(context.role)
+        return documents.get_document(db, context, document_id)
+
+    monkeypatch.setattr(documents, "set_external_ai", service_without_checks)
+    for allowed in (True, False):
+        refused = _set_consent(people[Role.MEMBER], url, allowed)
+        assert (refused.status_code, refused.json()["code"]) == (403, "insufficient_role")
+    anonymous = TestClient(people[Role.MEMBER].http.app)
+    assert anonymous.put(f"{url}/external-ai", json={"allowed": True}).status_code == 401
+    assert reached == []
+
+    for role in (Role.ADMIN, Role.OWNER):
+        assert _set_consent(people[role], url, True).status_code == 200
+    assert reached == [Role.ADMIN, Role.OWNER]
+
+
+def test_service_refuses_members_without_the_route(team, sql) -> None:
+    people, org, url = team
+    document_id = _document_id(url)
+
+    def change(role: Role, allowed: bool) -> None:
+        context = OrgContext(UUID(org), people[role].id, role)
+        with tenant_session(context.organization_id, context.user_id) as db:
+            documents.set_external_ai(db, context, document_id, allowed)
+
+    def state() -> tuple[bool, int]:
+        (row,) = sql("SELECT external_ai_allowed FROM documents WHERE id = :id", id=document_id)
+        audits = sql("SELECT id FROM audit_logs WHERE action LIKE '%external_ai%'")
+        return row["external_ai_allowed"], len(audits)
+
+    with pytest.raises(ForbiddenError):
+        change(Role.MEMBER, True)
+    assert state() == (False, 0)
+    change(Role.ADMIN, True)
+    assert state() == (True, 1)
+    with pytest.raises(ForbiddenError):  # a member cannot withdraw it either
+        change(Role.MEMBER, False)
+    assert state() == (True, 1)
+    change(Role.OWNER, False)
+    assert state() == (False, 2)
+
+
 # --- Answers --------------------------------------------------------------------------------------
 
 
@@ -226,7 +491,9 @@ def test_unrelated_question_is_not_sent(tenants, spy, add_document) -> None:
     assert spy.requests == []
 
 
-@pytest.mark.parametrize("reply", ["NOT_FOUND", "Trust me, it is 99 days.", "It is 99 days [5]."])
+@pytest.mark.parametrize(
+    "reply", ["NOT_FOUND", "Trust me, it is 99 days.", "It is 99 days [5].", "It takes [1-1] days."]
+)
 def test_ungrounded_answers_are_never_shown(tenants, spy, add_document, sql, reply) -> None:
     spy.answer = reply
     add_document(tenants.alice, tenants.org_a, allow=True)
@@ -369,6 +636,24 @@ def test_small_tenant_is_found_behind_a_large_one(tenants, sql) -> None:
         ).scalars()
         assert "ix_document_chunks_embedding" in "".join(plan)
         assert len(search(db, context, query, for_external_ai=False)) == 3
+
+
+def test_search_filters_by_organization_without_row_level_security(
+    tenants, add_document, owner_engine
+) -> None:
+    """The owner connection sees every tenant's rows, so only the query's own filter can help."""
+    add_document(tenants.alice, tenants.org_a, LEAVE + ". Org A")
+    add_document(tenants.bob, tenants.org_b, LEAVE + ". Org B")
+    question = next(WordEmbedder().embed([QUESTION]))
+    with Session(owner_engine) as db:
+        assert db.execute(text("SELECT count(*) FROM document_chunks")).scalar_one() == 2
+        for org, user, expected in (
+            (tenants.org_a, tenants.alice, LEAVE + ". Org A"),
+            (tenants.org_b, tenants.bob, LEAVE + ". Org B"),
+        ):
+            context = OrgContext(UUID(org), user.id, Role.OWNER)
+            found = search(db, context, question, for_external_ai=False)
+            assert [chunk.content for chunk in found] == [expected]
 
 
 def test_chunks_of_another_embedding_model_are_ignored(tenants, spy, add_document, sql) -> None:

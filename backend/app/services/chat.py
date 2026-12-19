@@ -31,7 +31,7 @@ from app.models import (
 from app.security.dependencies import OrgContext
 from app.services.embeddings import Embedder
 from app.services.grounding import build_request, check_answer
-from app.services.retrieval import RetrievedChunk, search
+from app.services.retrieval import RetrievedChunk, drop_revoked, search
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +175,12 @@ def ask(
     started = time.perf_counter()
     vector = next(embedder.embed([question]))
     chunks = search(db, context, vector, for_external_ai=llm.is_external)
+    if llm.is_external:
+        # Consent may have been withdrawn, or a document deleted, since the search. A new
+        # transaction sees every change committed until now. Everything below (source numbers,
+        # usage log, citations) uses only what is left.
+        db.commit()
+        chunks = drop_revoked(db, context, chunks)
     usage = UsageLog(
         organization_id=context.organization_id,
         user_id=context.user_id,
@@ -187,7 +193,8 @@ def ask(
         ],
     )
     # End the transaction: a model can take many seconds, and waiting requests would otherwise
-    # keep all database connections busy.
+    # keep all database connections busy. No lock is held either, so consent withdrawn from here
+    # on counts from the next question.
     db.commit()
 
     answer, cited = NOT_SUPPORTED_ANSWER, []
