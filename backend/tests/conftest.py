@@ -11,6 +11,9 @@ os.environ["ENVIRONMENT"] = "test"
 _db = os.environ.get("POSTGRES_DB", "ragengine")
 if not _db.endswith("_test"):
     os.environ["POSTGRES_DB"] = f"{_db}_test"
+os.environ["S3_BUCKET"] = "documents-test"
+os.environ["S3_PUBLIC_ENDPOINT_URL"] = ""  # tests open signed links from where the API runs
+os.environ["MAX_UPLOAD_BYTES"] = "200000"  # small, so limits can be tested quickly
 os.environ["JWT_SECRET"] = "test-only-signing-key-" + "x" * 32
 
 from collections.abc import Callable, Iterator  # noqa: E402
@@ -27,6 +30,7 @@ from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.services.storage import create_s3_client, ensure_bucket  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -42,6 +46,19 @@ def migrated_db() -> None:
     """Bring the test database schema up to date once per test run (runs as the owner role)."""
     assert get_settings().postgres_db.endswith("_test"), "refusing to migrate a non-test database"
     command.upgrade(alembic_config(), "head")
+
+
+@pytest.fixture(scope="session")
+def bucket():
+    """The test bucket, emptied once per test run."""
+    settings = get_settings()
+    assert settings.s3_bucket.endswith("-test"), "refusing to empty a non-test bucket"
+    ensure_bucket(settings)
+    s3 = create_s3_client(settings)
+    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=settings.s3_bucket):
+        for item in page.get("Contents", []):
+            s3.delete_object(Bucket=settings.s3_bucket, Key=item["Key"])
+    return s3
 
 
 @pytest.fixture

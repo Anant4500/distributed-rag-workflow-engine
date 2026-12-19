@@ -1,11 +1,11 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M1 — Authentication and multi-tenancy**.
+> Living document. Updated at the end of each milestone. Current state: **M2 — Document management**.
 
 ## Components
 
 ```
-                React + TypeScript UI (Vite)          container: frontend (sign-in, organizations, members, status)
+                React + TypeScript UI (Vite)          container: frontend (sign-in, documents, members, status)
                             |
                             v
                    FastAPI REST API  (backend/app)     container: api
@@ -63,7 +63,17 @@ Details: [ADR 0004](../decisions/0004-authentication-tokens.md) (tokens) and
 | Table | Scope | Protected by RLS |
 |---|---|---|
 | `users`, `refresh_tokens` | Global identity | No (see ADR 0005) |
-| `organizations`, `memberships`, `audit_logs` | Tenant | Yes |
+| `organizations`, `memberships`, `audit_logs`, `documents` | Tenant | Yes |
+
+## Uploading and downloading a document
+
+```
+Upload:    browser -> size limit -> membership -> content checks -> row -> private bucket -> commit
+Download:  browser -> membership -> signed link (60 s) -> browser fetches the file from storage
+```
+
+The database stores metadata, object storage the bytes. Reasons and failure handling:
+[ADR 0006](../decisions/0006-document-storage.md).
 
 ## Health vs readiness
 
@@ -90,3 +100,4 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0003 — Separate database roles](../decisions/0003-database-roles.md)
 - [ADR 0004 — Authentication tokens](../decisions/0004-authentication-tokens.md)
 - [ADR 0005 — Tenant context and row-level security](../decisions/0005-tenant-context-and-rls.md)
+- [ADR 0006 — Document storage](../decisions/0006-document-storage.md)

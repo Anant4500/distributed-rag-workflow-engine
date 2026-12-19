@@ -63,10 +63,6 @@ function Members({ organizationId }: { organizationId: string }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{organization?.name}</h1>
-        <p className="mt-1 text-sm text-slate-600">Your role: {organization?.my_role}</p>
-      </div>
       {actionError && <ErrorNote>{actionError.message}</ErrorNote>}
       <Card>
         <h2 className="mb-2 text-lg font-semibold">Members</h2>

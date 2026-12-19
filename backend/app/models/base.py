@@ -4,7 +4,9 @@ The naming convention gives every index and constraint a predictable name, so Al
 generate migrations that rename or drop them reliably.
 """
 
-from sqlalchemy import MetaData
+import enum
+
+from sqlalchemy import Enum, MetaData
 from sqlalchemy.orm import DeclarativeBase
 
 NAMING_CONVENTION = {
@@ -18,3 +20,14 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+def text_enum(enum_class: type[enum.StrEnum]) -> Enum:
+    """Store an enum as text. The allowed values are enforced by CHECK constraints in migrations."""
+    return Enum(
+        enum_class,
+        native_enum=False,
+        create_constraint=False,
+        length=20,
+        values_callable=lambda members: [member.value for member in members],
+    )

@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
 from app.api.v1.router import api_router
+from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import setup_logging
@@ -18,9 +19,10 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Multi-Tenant RAG & Agentic Workflow Engine",
-        version="0.2.0",
+        version="0.3.0",
     )
 
+    app.add_middleware(BodyLimitMiddleware, max_upload_bytes=settings.max_upload_bytes)
     # Middleware added last runs first, so the request ID wraps everything (including CORS).
     app.add_middleware(
         CORSMiddleware,

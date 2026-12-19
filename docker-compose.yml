@@ -100,6 +100,8 @@ services:
     environment:
       <<: *backend-env
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env} # API only; the worker never needs it
+      # Signed download links are opened by the browser, which cannot resolve "minio".
+      S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:9000
     volumes:
       - ./backend:/app # live code reload in development
     ports:

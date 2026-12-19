@@ -82,7 +82,7 @@ def test_ready_answers_within_deadline_when_a_dependency_hangs(
 
 
 @pytest.mark.integration
-def test_ready_with_real_dependencies(client: TestClient, migrated_db: None) -> None:
+def test_ready_with_real_dependencies(client: TestClient, migrated_db: None, bucket) -> None:
     response = client.get("/ready")
     assert response.status_code == 200, response.text
     body = response.json()

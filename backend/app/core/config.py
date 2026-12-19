@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr | None = None
     s3_bucket: str = "documents"
     s3_region: str = "us-east-1"
+    # The storage address as seen by BROWSERS, used in signed download links. Needed when it
+    # differs from s3_endpoint_url: inside Docker the API uses http://minio:9000, which a
+    # browser cannot reach.
+    s3_public_endpoint_url: str | None = None
+    download_url_seconds: int = 60
+    max_upload_bytes: int = 20 * 1024 * 1024
 
     # --- Authentication -------------------------------------------------------
     # Signs access tokens. Optional here because only the API needs it: the worker is not given it.
