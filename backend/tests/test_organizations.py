@@ -1,0 +1,129 @@
+"""Membership rules inside one organization."""
+
+import threading
+
+import pytest
+from sqlalchemy import text
+
+pytestmark = pytest.mark.integration
+
+
+def _url(org_id: str, user=None) -> str:
+    base = f"/api/v1/organizations/{org_id}/members"
+    return f"{base}/{user.id}" if user else base
+
+
+@pytest.fixture
+def team(new_user):
+    """One organization with an owner, an admin, a plain member, and an unrelated user."""
+    owner, admin, member, outsider = (new_user(n) for n in ("owner", "admin", "member", "outsider"))
+    org = owner.create_org("Acme, Inc.")
+    assert owner.add_member(org, admin.email, "admin").status_code == 201
+    assert owner.add_member(org, member.email).status_code == 201
+    return org, owner, admin, member, outsider
+
+
+def test_creator_becomes_owner(new_user) -> None:
+    alice = new_user("alice")
+    org = alice.create_org("Acme, Inc.")
+    body = alice.http.get(f"/api/v1/organizations/{org}").json()
+    assert body["my_role"] == "owner"
+    assert body["slug"].startswith("acme-inc-")
+
+
+def test_member_cannot_perform_admin_actions(team) -> None:
+    org, _owner, admin, member, outsider = team
+    assert member.add_member(org, outsider.email).status_code == 403
+    assert member.http.patch(_url(org, member), json={"role": "owner"}).status_code == 403
+    assert member.http.delete(_url(org, admin)).status_code == 403
+    assert member.http.get(_url(org)).status_code == 200  # but may see who is in the team
+
+
+def test_admin_cannot_touch_or_create_admins_and_owners(team) -> None:
+    org, owner, admin, member, outsider = team
+    assert admin.http.patch(_url(org, member), json={"role": "admin"}).status_code == 403
+    assert admin.http.patch(_url(org, admin), json={"role": "owner"}).status_code == 403
+    assert admin.http.patch(_url(org, owner), json={"role": "member"}).status_code == 403
+    assert admin.http.delete(_url(org, owner)).status_code == 403
+    assert admin.add_member(org, outsider.email, "admin").status_code == 403
+    assert admin.add_member(org, outsider.email, "member").status_code == 201
+
+
+def test_owner_can_change_roles_and_remove_members(team) -> None:
+    org, owner, admin, member, _ = team
+    assert owner.http.patch(_url(org, member), json={"role": "admin"}).json()["role"] == "admin"
+    assert owner.http.delete(_url(org, admin)).status_code == 204
+
+
+def test_removed_member_loses_access_on_the_next_request(team) -> None:
+    org, owner, _, member, _ = team
+    assert member.http.get(_url(org)).status_code == 200
+    assert owner.http.delete(_url(org, member)).status_code == 204
+    assert member.http.get(_url(org)).status_code == 404  # same, still unexpired, access token
+
+
+def test_suspended_member_has_no_access(team, owner_engine) -> None:
+    org, _, _, member, _ = team
+    with owner_engine.begin() as conn:
+        conn.execute(
+            text("UPDATE memberships SET status = 'suspended' WHERE user_id = :u"),
+            {"u": member.id},
+        )
+    assert member.http.get(f"/api/v1/organizations/{org}").status_code == 404
+    assert member.http.get("/api/v1/organizations").json() == []
+
+
+def test_last_owner_cannot_leave_or_step_down(team) -> None:
+    org, owner, *_ = team
+    assert owner.http.delete(_url(org, owner)).json()["code"] == "last_owner"
+    response = owner.http.patch(_url(org, owner), json={"role": "member"})
+    assert response.json()["code"] == "last_owner"
+
+
+def test_two_owners_leaving_at_once_still_leaves_one(team, owner_engine) -> None:
+    org, owner, admin, *_ = team
+    owner.http.patch(_url(org, admin), json={"role": "owner"})
+    barrier = threading.Barrier(2)
+    results: list[int] = []
+
+    def leave(user) -> None:
+        barrier.wait()
+        results.append(user.http.delete(_url(org, user)).status_code)
+
+    threads = [threading.Thread(target=leave, args=(user,)) for user in (owner, admin)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=20)
+
+    assert sorted(results) == [204, 409]
+    with owner_engine.connect() as conn:
+        query = text("SELECT count(*) FROM memberships WHERE role = 'owner'")
+        assert conn.execute(query).scalar_one() == 1
+
+
+def test_member_may_leave(team) -> None:
+    org, _, _, member, _ = team
+    assert member.http.delete(_url(org, member)).status_code == 204
+
+
+def test_adding_unknown_or_existing_people(team) -> None:
+    org, owner, _, member, _ = team
+    assert owner.add_member(org, "nobody@example.com").json()["code"] == "user_not_found"
+    assert owner.add_member(org, member.email).json()["code"] == "already_member"
+
+
+def test_membership_changes_are_audited(team, owner_engine) -> None:
+    org, owner, _, member, _ = team
+    owner.http.delete(_url(org, member))
+    with owner_engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT action, actor_id FROM audit_logs ORDER BY created_at")
+        ).all()
+    assert [row.action for row in rows] == [
+        "organization.created",
+        "member.added:admin",
+        "member.added:member",
+        "member.removed",
+    ]
+    assert {row.actor_id for row in rows} == {owner.id}

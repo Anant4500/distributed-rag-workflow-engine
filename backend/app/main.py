@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.health import router as health_router
 from app.api.v1.router import api_router
 from app.core.config import get_settings
+from app.core.errors import register_error_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
 
@@ -13,10 +14,11 @@ from app.core.middleware import RequestContextMiddleware
 def create_app() -> FastAPI:
     settings = get_settings()
     setup_logging(settings.log_level)
+    _ = settings.jwt_signing_key  # fail at startup, not on the first login, if it is missing
 
     app = FastAPI(
         title="Multi-Tenant RAG & Agentic Workflow Engine",
-        version="0.1.0",
+        version="0.2.0",
     )
 
     # Middleware added last runs first, so the request ID wraps everything (including CORS).
@@ -30,6 +32,7 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(RequestContextMiddleware)
 
+    register_error_handlers(app)
     app.include_router(health_router)
     app.include_router(api_router, prefix="/api/v1")
     return app

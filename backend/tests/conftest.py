@@ -11,14 +11,19 @@ os.environ["ENVIRONMENT"] = "test"
 _db = os.environ.get("POSTGRES_DB", "ragengine")
 if not _db.endswith("_test"):
     os.environ["POSTGRES_DB"] = f"{_db}_test"
+os.environ["JWT_SECRET"] = "test-only-signing-key-" + "x" * 32
 
-from collections.abc import Iterator  # noqa: E402
+from collections.abc import Callable, Iterator  # noqa: E402
+from dataclasses import dataclass  # noqa: E402
 from pathlib import Path  # noqa: E402
+from uuid import UUID  # noqa: E402
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import Engine, create_engine, text  # noqa: E402
+from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
 from app.main import create_app  # noqa: E402
@@ -26,16 +31,97 @@ from app.main import create_app  # noqa: E402
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
+def alembic_config() -> Config:
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
+    return config
+
+
 @pytest.fixture(scope="session")
 def migrated_db() -> None:
     """Bring the test database schema up to date once per test run (runs as the owner role)."""
     assert get_settings().postgres_db.endswith("_test"), "refusing to migrate a non-test database"
-    config = Config(str(BACKEND_DIR / "alembic.ini"))
-    config.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
-    command.upgrade(config, "head")
+    command.upgrade(alembic_config(), "head")
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     with TestClient(create_app()) as test_client:
         yield test_client
+
+
+@pytest.fixture(scope="session")
+def owner_engine(migrated_db: None) -> Iterator[Engine]:
+    """Connects as the table owner, which RLS does not restrict.
+
+    Only for arranging data and checking what is REALLY in a table. The code under test always
+    uses the restricted runtime role.
+    """
+    engine = create_engine(get_settings().migrations_database_url, poolclass=NullPool)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def clean_db(owner_engine: Engine) -> None:
+    """Start the test with empty tables.
+
+    All data belongs to an organization or a user, so deleting those cascades to the rest. For a
+    handful of rows this is much faster than TRUNCATE.
+    """
+    with owner_engine.begin() as conn:
+        conn.execute(text("DELETE FROM organizations"))
+        conn.execute(text("DELETE FROM users"))
+
+
+PASSWORD = "correct-horse-battery"
+
+
+@dataclass
+class ApiUser:
+    """A signed-in user with their own browser (cookie jar)."""
+
+    id: UUID
+    email: str
+    http: TestClient
+
+    def create_org(self, name: str) -> str:
+        response = self.http.post("/api/v1/organizations", json={"name": name})
+        assert response.status_code == 201, response.text
+        return response.json()["id"]
+
+    def add_member(self, org_id: str, email: str, role: str = "member"):
+        return self.http.post(
+            f"/api/v1/organizations/{org_id}/members", json={"email": email, "role": role}
+        )
+
+
+@pytest.fixture
+def new_user(clean_db: None) -> Callable[[str], ApiUser]:
+    """Factory: `new_user("alice")` registers alice@example.com and signs her in."""
+    app = create_app()
+
+    def make(name: str) -> ApiUser:
+        http = TestClient(app)
+        email = f"{name}@example.com"
+        response = http.post("/api/v1/auth/register", json={"email": email, "password": PASSWORD})
+        assert response.status_code == 201, response.text
+        body = response.json()
+        http.headers["Authorization"] = f"Bearer {body['access_token']}"
+        return ApiUser(id=UUID(body["user"]["id"]), email=email, http=http)
+
+    return make
+
+
+@dataclass
+class TwoTenants:
+    alice: ApiUser  # owner of org_a only
+    bob: ApiUser  # owner of org_b only
+    org_a: str
+    org_b: str
+
+
+@pytest.fixture
+def tenants(new_user: Callable[[str], ApiUser]) -> TwoTenants:
+    alice, bob = new_user("alice"), new_user("bob")
+    return TwoTenants(alice, bob, alice.create_org("Org A"), bob.create_org("Org B"))

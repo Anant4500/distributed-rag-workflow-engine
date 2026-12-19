@@ -3,7 +3,7 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **Week 1 — Foundation complete.** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
+> Status: **Week 2 — Authentication and multi-tenancy complete.** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
 > and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
@@ -27,9 +27,20 @@ curl http://127.0.0.1:8000/health     # {"status":"ok"}         - process is ali
 curl http://127.0.0.1:8000/ready      # {"status":"ready",...}  - Postgres, Redis, storage reachable
 ```
 
-- Web app: <http://127.0.0.1:5173> (shows live system status)
+- Web app: <http://127.0.0.1:5173> (sign in, organizations, members, system status)
 - API docs (Swagger UI): <http://127.0.0.1:8000/docs>
 - MinIO console: <http://127.0.0.1:9001> (log in with `S3_ACCESS_KEY` / `S3_SECRET_KEY` from `.env`)
+
+### Demo data
+
+```powershell
+cd backend
+uv run python scripts/seed_demo.py
+```
+
+Creates two organizations (Acme Corp and Globex) with three users: `alice@example.com`,
+`bob@example.com` and `carol@example.com`, who belongs to both. The shared password is
+`DEMO_PASSWORD` in [the script](backend/scripts/seed_demo.py).
 
 Frontend details: [frontend/README.md](frontend/README.md).
 
@@ -66,18 +77,24 @@ uv run python -c "from worker.tasks.system import ping; print(ping.delay().get(t
 
 ```
 backend/
-  app/            FastAPI app: api/, core/ (config, logging, middleware), db/, models/,
-                  schemas/, services/
+  app/            FastAPI app: api/, core/ (config, logging, errors), db/ (sessions, tenant
+                  context), models/, schemas/, security/ (passwords, tokens, access rules), services/
   worker/         Celery app and tasks (shares code with app/, see ADR 0001)
   migrations/     Alembic migrations (run as the owner role)
   tests/
-  scripts/        export_openapi.py (feeds the frontend's generated API types)
+  scripts/        export_openapi.py (feeds the frontend's generated API types), seed_demo.py
 frontend/         React app: api/, components/, features/, pages/
 infrastructure/   Postgres first-start script (roles + databases)
 docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation plan
 ```
 
 ## Security notes
+
+- Tenant isolation has two independent layers: membership and role checks in the API, and
+  row-level security in PostgreSQL ([ADR 0005](docs/decisions/0005-tenant-context-and-rls.md)).
+  `backend/tests/test_tenant_isolation.py` attacks both.
+- **Not ready for public use yet:** login has no rate limiting, and there is no email verification
+  ([ADR 0004](docs/decisions/0004-authentication-tokens.md)).
 
 - The API and worker connect as `app_user`, which is not a superuser, cannot bypass row-level
   security and cannot alter the schema. Only migrations use the owner role ([ADR 0003](docs/decisions/0003-database-roles.md)).

@@ -1,11 +1,11 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M0 — Foundation**.
+> Living document. Updated at the end of each milestone. Current state: **M1 — Authentication and multi-tenancy**.
 
 ## Components
 
 ```
-                React + TypeScript UI (Vite)          container: frontend (status page today)
+                React + TypeScript UI (Vite)          container: frontend (sign-in, organizations, members, status)
                             |
                             v
                    FastAPI REST API  (backend/app)     container: api
@@ -48,6 +48,23 @@ the S3 API answers. In AWS this is replaced by a private S3 bucket.
 3. After the response, one structured `request` log line is written with method, path, status and
    duration. Query strings are deliberately not logged (they may contain sensitive values).
 
+## Who is calling, and for which tenant?
+
+1. The browser sends `Authorization: Bearer <access token>`. The token only identifies the user.
+2. `get_org_context` (`backend/app/security/dependencies.py`) looks up that user's active membership
+   of the organization in the URL. No membership: 404.
+3. The verified organization is stored in a transaction-local PostgreSQL setting, and row-level
+   security limits every query to it.
+4. `require_role` checks owner > admin > member for protected actions.
+
+Details: [ADR 0004](../decisions/0004-authentication-tokens.md) (tokens) and
+[ADR 0005](../decisions/0005-tenant-context-and-rls.md) (tenant isolation).
+
+| Table | Scope | Protected by RLS |
+|---|---|---|
+| `users`, `refresh_tokens` | Global identity | No (see ADR 0005) |
+| `organizations`, `memberships`, `audit_logs` | Tenant | Yes |
+
 ## Health vs readiness
 
 | Endpoint | Question it answers | Touches dependencies? |
@@ -71,3 +88,5 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0001 — Modular monolith with a separately running worker](../decisions/0001-modular-monolith-and-shared-image.md)
 - [ADR 0002 — Synchronous database access](../decisions/0002-synchronous-database-access.md)
 - [ADR 0003 — Separate database roles](../decisions/0003-database-roles.md)
+- [ADR 0004 — Authentication tokens](../decisions/0004-authentication-tokens.md)
+- [ADR 0005 — Tenant context and row-level security](../decisions/0005-tenant-context-and-rls.md)

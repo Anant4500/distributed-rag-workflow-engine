@@ -9,7 +9,7 @@ a clear error instead of failing later in the middle of a request.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -52,10 +52,28 @@ class Settings(BaseSettings):
     s3_bucket: str = "documents"
     s3_region: str = "us-east-1"
 
+    # --- Authentication -------------------------------------------------------
+    # Signs access tokens. Optional here because only the API needs it: the worker is not given it.
+    # At least 32 characters, so the placeholder in .env.example is rejected at startup.
+    jwt_secret: SecretStr | None = Field(default=None, min_length=32)
+    access_token_minutes: int = 15
+    refresh_token_days: int = 14
+
     # --- HTTP -----------------------------------------------------------------
     # Browser origins allowed to call the API (the Vite dev server by default).
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     readiness_timeout_seconds: float = 2.0
+
+    @property
+    def jwt_signing_key(self) -> str:
+        if self.jwt_secret is None:
+            raise RuntimeError("JWT_SECRET is required to run the API")
+        return self.jwt_secret.get_secret_value()
+
+    @property
+    def secure_cookies(self) -> bool:
+        """Send auth cookies over HTTPS only (local development uses plain HTTP)."""
+        return self.environment == "production"
 
     def _postgres_url(self, user: str, password: SecretStr) -> URL:
         # URL.create escapes special characters in passwords correctly.

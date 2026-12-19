@@ -1,0 +1,37 @@
+# ADR 0004 — Short access tokens plus rotating refresh tokens
+
+- Status: accepted
+- Date: 2026-12-19
+
+## Decision
+
+| | Access token | Refresh token |
+|---|---|---|
+| What | Signed JWT (HS256) | 256 random bits |
+| Lifetime | 15 minutes | 14 days, replaced on every use |
+| Browser storage | JavaScript memory only | httpOnly, SameSite=Strict cookie, sent to `/api/v1/auth` only |
+| Server storage | None | SHA-256 hash in `refresh_tokens` |
+
+- Passwords are hashed with Argon2id. An unknown email and a wrong password give the same answer
+  and take the same time.
+- The access token contains only the user ID. **Organization and role are looked up on every
+  request**, so removing or demoting someone takes effect immediately.
+- **Reuse detection:** a refresh token works once. If a used one appears again, someone holds a
+  copy, so the whole login session is revoked. Reuse within 10 seconds is allowed, because two
+  browser tabs can legitimately refresh at the same moment.
+
+## Alternatives
+
+- *Tokens in localStorage:* simpler, but any injected script could steal a long-lived login.
+- *Server-side sessions only:* also sound, and easier to revoke. JWTs avoid a session lookup, though
+  we still read the user and membership on each request.
+- *Managed auth (Clerk, Supabase):* faster to build, less to learn and explain.
+
+## Known limits
+
+- After signing out, an already issued access token stays valid for up to 15 minutes.
+- Registration reveals whether an email has an account. Hiding that needs email verification.
+- No email verification or password reset yet, so anyone can register someone else's address. An
+  admin who adds people by email should keep that in mind.
+- No rate limiting on login yet. It is planned for Week 10 and **must exist before the app is public**.
+- SameSite=Strict needs the frontend and API on the same site (for example `app.x.com`, `api.x.com`).

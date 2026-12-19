@@ -1,0 +1,48 @@
+import type { ComponentProps, ReactNode } from 'react'
+
+const FIELD =
+  'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-blue-600'
+
+export function Button({ className = '', type = 'button', ...props }: ComponentProps<'button'>) {
+  return (
+    <button
+      type={type}
+      className={`rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50 ${className}`}
+      {...props}
+    />
+  )
+}
+
+export function TextField({
+  label,
+  hint,
+  ...props
+}: ComponentProps<'input'> & { label: string; hint?: string }) {
+  return (
+    <label className="block space-y-1">
+      <span className="text-sm font-medium text-slate-700">{label}</span>
+      <input className={`w-full ${FIELD}`} {...props} />
+      {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+    </label>
+  )
+}
+
+export function Select(props: ComponentProps<'select'>) {
+  return <select className={FIELD} {...props} />
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      {children}
+    </section>
+  )
+}
+
+export function ErrorNote({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+      {children}
+    </p>
+  )
+}

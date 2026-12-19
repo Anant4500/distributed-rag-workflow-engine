@@ -26,7 +26,7 @@ jobs:
       - name: Create .env with random secrets
         run: |
           cp .env.example .env
-          for name in change-me-superuser change-me-owner change-me-app change-me-minio-secret; do
+          for name in change-me-superuser change-me-owner change-me-app change-me-minio-secret change-me-jwt-secret; do
             sed -i "s/${name}/$(openssl rand -hex 16)/" .env
           done
 
