@@ -1,0 +1,2411 @@
+{
+ "system": "Windows-11-10.0.26300-SP0",
+ "reranker": {
+  "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+  "revision": "a09144355adeed5f58c8ed011d209bf8ee5a1fec",
+  "sha256": "c623d0bcb99f4622beb413eaef00cfbe5db20df9f1dd982da4b4f26022881870",
+  "bytes": 91705702,
+  "fastembed": "0.10.0",
+  "onnxruntime": "1.32.0",
+  "candidates": 10,
+  "threads": 4
+ },
+ "new_processes": [
+  {
+   "embedder_load_ms": 1232.7,
+   "embedder_first_use_ms": 6.9,
+   "memory_without_reranker_mb": {
+    "now": 274.0,
+    "peak": 299.8
+   },
+   "reranker_load_ms": 156.9,
+   "memory_loaded_mb": {
+    "now": 368.1,
+    "peak": 405.9
+   },
+   "reranker_first_use_ms": 225.5,
+   "reranker_tenth_use_ms": 175.5,
+   "memory_after_use_mb": {
+    "now": 444.2,
+    "peak": 444.2
+   },
+   "embedder_processor": {
+    "per_call_ms": 43.8,
+    "waiting_afterwards_ms": 4046.9
+   },
+   "reranker_processor": {
+    "per_call_ms": 753.1,
+    "waiting_afterwards_ms": 1312.5
+   }
+  },
+  {
+   "embedder_load_ms": 1220.3,
+   "embedder_first_use_ms": 6.1,
+   "memory_without_reranker_mb": {
+    "now": 273.7,
+    "peak": 298.8
+   },
+   "reranker_load_ms": 157.1,
+   "memory_loaded_mb": {
+    "now": 368.2,
+    "peak": 404.8
+   },
+   "reranker_first_use_ms": 267.3,
+   "reranker_tenth_use_ms": 167.4,
+   "memory_after_use_mb": {
+    "now": 443.6,
+    "peak": 443.6
+   },
+   "embedder_processor": {
+    "per_call_ms": 46.9,
+    "waiting_afterwards_ms": 3984.4
+   },
+   "reranker_processor": {
+    "per_call_ms": 696.9,
+    "waiting_afterwards_ms": 1312.5
+   }
+  },
+  {
+   "embedder_load_ms": 1207.1,
+   "embedder_first_use_ms": 6.6,
+   "memory_without_reranker_mb": {
+    "now": 274.0,
+    "peak": 299.5
+   },
+   "reranker_load_ms": 155.7,
+   "memory_loaded_mb": {
+    "now": 368.1,
+    "peak": 405.2
+   },
+   "reranker_first_use_ms": 223.2,
+   "reranker_tenth_use_ms": 187.3,
+   "memory_after_use_mb": {
+    "now": 443.8,
+    "peak": 443.8
+   },
+   "embedder_processor": {
+    "per_call_ms": 46.9,
+    "waiting_afterwards_ms": 4031.2
+   },
+   "reranker_processor": {
+    "per_call_ms": 718.8,
+    "waiting_afterwards_ms": 1312.5
+   }
+  }
+ ],
+ "searches": [
+  {
+   "chunks": 5000,
+   "users": 1,
+   "mode": "vector",
+   "samples": [
+    {
+     "search_ms": 19.6,
+     "total_ms": 23.4
+    },
+    {
+     "search_ms": 19.37,
+     "total_ms": 23.21
+    },
+    {
+     "search_ms": 21.32,
+     "total_ms": 25.22
+    },
+    {
+     "search_ms": 20.31,
+     "total_ms": 24.77
+    },
+    {
+     "search_ms": 18.73,
+     "total_ms": 22.51
+    },
+    {
+     "search_ms": 20.36,
+     "total_ms": 24.41
+    },
+    {
+     "search_ms": 23.96,
+     "total_ms": 27.77
+    },
+    {
+     "search_ms": 21.38,
+     "total_ms": 25.99
+    },
+    {
+     "search_ms": 20.27,
+     "total_ms": 24.19
+    },
+    {
+     "search_ms": 20.3,
+     "total_ms": 25.04
+    },
+    {
+     "search_ms": 24.36,
+     "total_ms": 28.9
+    },
+    {
+     "search_ms": 20.16,
+     "total_ms": 24.78
+    },
+    {
+     "search_ms": 22.4,
+     "total_ms": 26.7
+    },
+    {
+     "search_ms": 17.1,
+     "total_ms": 21.76
+    },
+    {
+     "search_ms": 21.37,
+     "total_ms": 25.39
+    },
+    {
+     "search_ms": 17.92,
+     "total_ms": 22.92
+    },
+    {
+     "search_ms": 19.59,
+     "total_ms": 24.11
+    },
+    {
+     "search_ms": 18.69,
+     "total_ms": 23.11
+    },
+    {
+     "search_ms": 20.91,
+     "total_ms": 25.38
+    },
+    {
+     "search_ms": 18.23,
+     "total_ms": 22.31
+    },
+    {
+     "search_ms": 24.24,
+     "total_ms": 28.48
+    },
+    {
+     "search_ms": 26.0,
+     "total_ms": 30.08
+    },
+    {
+     "search_ms": 19.69,
+     "total_ms": 24.47
+    },
+    {
+     "search_ms": 25.42,
+     "total_ms": 29.85
+    },
+    {
+     "search_ms": 20.33,
+     "total_ms": 24.3
+    },
+    {
+     "search_ms": 24.06,
+     "total_ms": 28.42
+    },
+    {
+     "search_ms": 19.88,
+     "total_ms": 23.7
+    },
+    {
+     "search_ms": 18.75,
+     "total_ms": 23.15
+    },
+    {
+     "search_ms": 17.26,
+     "total_ms": 21.46
+    },
+    {
+     "search_ms": 21.43,
+     "total_ms": 25.4
+    },
+    {
+     "search_ms": 20.99,
+     "total_ms": 25.28
+    },
+    {
+     "search_ms": 17.11,
+     "total_ms": 21.57
+    },
+    {
+     "search_ms": 22.99,
+     "total_ms": 26.95
+    },
+    {
+     "search_ms": 18.97,
+     "total_ms": 24.39
+    },
+    {
+     "search_ms": 17.14,
+     "total_ms": 21.47
+    },
+    {
+     "search_ms": 19.35,
+     "total_ms": 23.82
+    },
+    {
+     "search_ms": 21.09,
+     "total_ms": 25.57
+    },
+    {
+     "search_ms": 18.52,
+     "total_ms": 23.61
+    },
+    {
+     "search_ms": 18.63,
+     "total_ms": 22.9
+    },
+    {
+     "search_ms": 16.58,
+     "total_ms": 20.85
+    },
+    {
+     "search_ms": 18.71,
+     "total_ms": 23.44
+    },
+    {
+     "search_ms": 23.67,
+     "total_ms": 27.61
+    },
+    {
+     "search_ms": 16.49,
+     "total_ms": 20.44
+    },
+    {
+     "search_ms": 20.98,
+     "total_ms": 24.87
+    },
+    {
+     "search_ms": 18.73,
+     "total_ms": 23.33
+    },
+    {
+     "search_ms": 18.84,
+     "total_ms": 22.97
+    },
+    {
+     "search_ms": 18.97,
+     "total_ms": 22.67
+    },
+    {
+     "search_ms": 22.71,
+     "total_ms": 27.95
+    },
+    {
+     "search_ms": 17.9,
+     "total_ms": 23.0
+    },
+    {
+     "search_ms": 21.0,
+     "total_ms": 24.96
+    },
+    {
+     "search_ms": 19.27,
+     "total_ms": 23.65
+    },
+    {
+     "search_ms": 20.69,
+     "total_ms": 25.03
+    },
+    {
+     "search_ms": 18.97,
+     "total_ms": 24.35
+    },
+    {
+     "search_ms": 17.76,
+     "total_ms": 22.74
+    },
+    {
+     "search_ms": 22.93,
+     "total_ms": 27.32
+    },
+    {
+     "search_ms": 19.74,
+     "total_ms": 24.38
+    },
+    {
+     "search_ms": 20.57,
+     "total_ms": 25.31
+    },
+    {
+     "search_ms": 21.16,
+     "total_ms": 26.08
+    },
+    {
+     "search_ms": 16.16,
+     "total_ms": 20.71
+    },
+    {
+     "search_ms": 20.35,
+     "total_ms": 24.67
+    }
+   ],
+   "summary": {
+    "search_ms": {
+     "p50": 19.88,
+     "p95": 24.24
+    },
+    "total_ms": {
+     "p50": 24.38,
+     "p95": 28.48
+    }
+   }
+  },
+  {
+   "chunks": 5000,
+   "users": 1,
+   "mode": "hybrid",
+   "samples": [
+    {
+     "search_ms": 25.54,
+     "total_ms": 29.07
+    },
+    {
+     "search_ms": 67.92,
+     "total_ms": 71.4
+    },
+    {
+     "search_ms": 27.17,
+     "total_ms": 31.37
+    },
+    {
+     "search_ms": 26.71,
+     "total_ms": 30.84
+    },
+    {
+     "search_ms": 24.07,
+     "total_ms": 29.08
+    },
+    {
+     "search_ms": 27.82,
+     "total_ms": 31.64
+    },
+    {
+     "search_ms": 22.25,
+     "total_ms": 25.71
+    },
+    {
+     "search_ms": 34.59,
+     "total_ms": 38.69
+    },
+    {
+     "search_ms": 35.0,
+     "total_ms": 38.98
+    },
+    {
+     "search_ms": 37.97,
+     "total_ms": 42.64
+    },
+    {
+     "search_ms": 23.43,
+     "total_ms": 27.49
+    },
+    {
+     "search_ms": 33.82,
+     "total_ms": 37.83
+    },
+    {
+     "search_ms": 31.22,
+     "total_ms": 35.07
+    },
+    {
+     "search_ms": 34.33,
+     "total_ms": 38.81
+    },
+    {
+     "search_ms": 31.72,
+     "total_ms": 35.51
+    },
+    {
+     "search_ms": 33.9,
+     "total_ms": 38.55
+    },
+    {
+     "search_ms": 37.92,
+     "total_ms": 42.43
+    },
+    {
+     "search_ms": 33.36,
+     "total_ms": 37.98
+    },
+    {
+     "search_ms": 35.71,
+     "total_ms": 40.12
+    },
+    {
+     "search_ms": 27.75,
+     "total_ms": 32.61
+    },
+    {
+     "search_ms": 23.33,
+     "total_ms": 27.63
+    },
+    {
+     "search_ms": 28.73,
+     "total_ms": 32.79
+    },
+    {
+     "search_ms": 29.56,
+     "total_ms": 33.23
+    },
+    {
+     "search_ms": 25.27,
+     "total_ms": 29.02
+    },
+    {
+     "search_ms": 26.92,
+     "total_ms": 30.64
+    },
+    {
+     "search_ms": 27.19,
+     "total_ms": 30.88
+    },
+    {
+     "search_ms": 23.86,
+     "total_ms": 27.19
+    },
+    {
+     "search_ms": 37.01,
+     "total_ms": 41.21
+    },
+    {
+     "search_ms": 25.17,
+     "total_ms": 29.01
+    },
+    {
+     "search_ms": 31.08,
+     "total_ms": 35.02
+    },
+    {
+     "search_ms": 24.95,
+     "total_ms": 28.81
+    },
+    {
+     "search_ms": 31.5,
+     "total_ms": 35.87
+    },
+    {
+     "search_ms": 30.98,
+     "total_ms": 35.01
+    },
+    {
+     "search_ms": 37.14,
+     "total_ms": 42.15
+    },
+    {
+     "search_ms": 31.76,
+     "total_ms": 35.99
+    },
+    {
+     "search_ms": 38.36,
+     "total_ms": 42.77
+    },
+    {
+     "search_ms": 38.35,
+     "total_ms": 42.75
+    },
+    {
+     "search_ms": 31.23,
+     "total_ms": 35.37
+    },
+    {
+     "search_ms": 28.14,
+     "total_ms": 33.37
+    },
+    {
+     "search_ms": 26.21,
+     "total_ms": 30.65
+    },
+    {
+     "search_ms": 27.35,
+     "total_ms": 31.39
+    },
+    {
+     "search_ms": 22.44,
+     "total_ms": 26.12
+    },
+    {
+     "search_ms": 28.54,
+     "total_ms": 32.67
+    },
+    {
+     "search_ms": 28.8,
+     "total_ms": 33.69
+    },
+    {
+     "search_ms": 22.52,
+     "total_ms": 26.06
+    },
+    {
+     "search_ms": 27.85,
+     "total_ms": 31.71
+    },
+    {
+     "search_ms": 23.42,
+     "total_ms": 26.7
+    },
+    {
+     "search_ms": 33.14,
+     "total_ms": 37.3
+    },
+    {
+     "search_ms": 24.99,
+     "total_ms": 28.63
+    },
+    {
+     "search_ms": 33.55,
+     "total_ms": 37.22
+    },
+    {
+     "search_ms": 22.47,
+     "total_ms": 26.32
+    },
+    {
+     "search_ms": 30.85,
+     "total_ms": 35.98
+    },
+    {
+     "search_ms": 31.82,
+     "total_ms": 35.49
+    },
+    {
+     "search_ms": 30.83,
+     "total_ms": 36.03
+    },
+    {
+     "search_ms": 32.94,
+     "total_ms": 37.43
+    },
+    {
+     "search_ms": 40.25,
+     "total_ms": 44.87
+    },
+    {
+     "search_ms": 38.19,
+     "total_ms": 42.55
+    },
+    {
+     "search_ms": 36.7,
+     "total_ms": 41.16
+    },
+    {
+     "search_ms": 31.57,
+     "total_ms": 36.81
+    },
+    {
+     "search_ms": 25.83,
+     "total_ms": 29.97
+    }
+   ],
+   "summary": {
+    "search_ms": {
+     "p50": 30.83,
+     "p95": 38.35
+    },
+    "total_ms": {
+     "p50": 35.01,
+     "p95": 42.75
+    }
+   }
+  },
+  {
+   "chunks": 5000,
+   "users": 1,
+   "mode": "hybrid_rerank",
+   "samples": [
+    {
+     "search_ms": 162.56,
+     "total_ms": 166.16
+    },
+    {
+     "search_ms": 172.35,
+     "total_ms": 176.39
+    },
+    {
+     "search_ms": 189.52,
+     "total_ms": 194.73
+    },
+    {
+     "search_ms": 165.16,
+     "total_ms": 169.44
+    },
+    {
+     "search_ms": 164.73,
+     "total_ms": 169.92
+    },
+    {
+     "search_ms": 185.74,
+     "total_ms": 189.55
+    },
+    {
+     "search_ms": 179.01,
+     "total_ms": 182.66
+    },
+    {
+     "search_ms": 172.18,
+     "total_ms": 176.75
+    },
+    {
+     "search_ms": 174.41,
+     "total_ms": 178.84
+    },
+    {
+     "search_ms": 172.89,
+     "total_ms": 177.54
+    },
+    {
+     "search_ms": 163.85,
+     "total_ms": 168.21
+    },
+    {
+     "search_ms": 165.04,
+     "total_ms": 169.5
+    },
+    {
+     "search_ms": 167.79,
+     "total_ms": 172.11
+    },
+    {
+     "search_ms": 187.1,
+     "total_ms": 195.06
+    },
+    {
+     "search_ms": 183.28,
+     "total_ms": 188.39
+    },
+    {
+     "search_ms": 218.69,
+     "total_ms": 223.53
+    },
+    {
+     "search_ms": 173.34,
+     "total_ms": 179.32
+    },
+    {
+     "search_ms": 172.6,
+     "total_ms": 178.16
+    },
+    {
+     "search_ms": 188.05,
+     "total_ms": 192.44
+    },
+    {
+     "search_ms": 170.35,
+     "total_ms": 175.03
+    },
+    {
+     "search_ms": 150.8,
+     "total_ms": 154.29
+    },
+    {
+     "search_ms": 180.27,
+     "total_ms": 184.49
+    },
+    {
+     "search_ms": 183.64,
+     "total_ms": 188.29
+    },
+    {
+     "search_ms": 208.04,
+     "total_ms": 212.71
+    },
+    {
+     "search_ms": 156.21,
+     "total_ms": 160.42
+    },
+    {
+     "search_ms": 175.97,
+     "total_ms": 181.05
+    },
+    {
+     "search_ms": 149.14,
+     "total_ms": 153.04
+    },
+    {
+     "search_ms": 176.78,
+     "total_ms": 181.61
+    },
+    {
+     "search_ms": 156.58,
+     "total_ms": 160.73
+    },
+    {
+     "search_ms": 165.68,
+     "total_ms": 170.18
+    },
+    {
+     "search_ms": 176.4,
+     "total_ms": 180.73
+    },
+    {
+     "search_ms": 183.52,
+     "total_ms": 188.84
+    },
+    {
+     "search_ms": 175.64,
+     "total_ms": 180.97
+    },
+    {
+     "search_ms": 186.48,
+     "total_ms": 191.29
+    },
+    {
+     "search_ms": 185.44,
+     "total_ms": 189.85
+    },
+    {
+     "search_ms": 214.26,
+     "total_ms": 220.26
+    },
+    {
+     "search_ms": 176.84,
+     "total_ms": 181.36
+    },
+    {
+     "search_ms": 177.86,
+     "total_ms": 182.45
+    },
+    {
+     "search_ms": 155.99,
+     "total_ms": 160.52
+    },
+    {
+     "search_ms": 179.83,
+     "total_ms": 185.21
+    },
+    {
+     "search_ms": 169.12,
+     "total_ms": 173.05
+    },
+    {
+     "search_ms": 192.82,
+     "total_ms": 197.53
+    },
+    {
+     "search_ms": 174.64,
+     "total_ms": 178.99
+    },
+    {
+     "search_ms": 185.79,
+     "total_ms": 190.12
+    },
+    {
+     "search_ms": 168.67,
+     "total_ms": 173.05
+    },
+    {
+     "search_ms": 161.32,
+     "total_ms": 165.8
+    },
+    {
+     "search_ms": 160.25,
+     "total_ms": 165.08
+    },
+    {
+     "search_ms": 184.85,
+     "total_ms": 189.81
+    },
+    {
+     "search_ms": 168.75,
+     "total_ms": 173.08
+    },
+    {
+     "search_ms": 173.27,
+     "total_ms": 177.57
+    },
+    {
+     "search_ms": 168.49,
+     "total_ms": 174.25
+    },
+    {
+     "search_ms": 172.93,
+     "total_ms": 177.41
+    },
+    {
+     "search_ms": 173.02,
+     "total_ms": 177.19
+    },
+    {
+     "search_ms": 177.21,
+     "total_ms": 182.32
+    },
+    {
+     "search_ms": 181.67,
+     "total_ms": 186.23
+    },
+    {
+     "search_ms": 215.28,
+     "total_ms": 220.02
+    },
+    {
+     "search_ms": 187.91,
+     "total_ms": 192.22
+    },
+    {
+     "search_ms": 188.8,
+     "total_ms": 193.3
+    },
+    {
+     "search_ms": 196.82,
+     "total_ms": 202.56
+    },
+    {
+     "search_ms": 173.13,
+     "total_ms": 177.73
+    }
+   ],
+   "summary": {
+    "search_ms": {
+     "p50": 174.64,
+     "p95": 208.04
+    },
+    "total_ms": {
+     "p50": 179.32,
+     "p95": 212.71
+    }
+   }
+  },
+  {
+   "chunks": 25000,
+   "users": 1,
+   "mode": "vector",
+   "samples": [
+    {
+     "search_ms": 74.44,
+     "total_ms": 78.41
+    },
+    {
+     "search_ms": 86.58,
+     "total_ms": 90.69
+    },
+    {
+     "search_ms": 86.66,
+     "total_ms": 91.94
+    },
+    {
+     "search_ms": 74.74,
+     "total_ms": 78.97
+    },
+    {
+     "search_ms": 82.95,
+     "total_ms": 87.07
+    },
+    {
+     "search_ms": 74.76,
+     "total_ms": 78.89
+    },
+    {
+     "search_ms": 66.11,
+     "total_ms": 69.53
+    },
+    {
+     "search_ms": 69.4,
+     "total_ms": 73.65
+    },
+    {
+     "search_ms": 72.46,
+     "total_ms": 77.16
+    },
+    {
+     "search_ms": 77.68,
+     "total_ms": 81.77
+    },
+    {
+     "search_ms": 68.96,
+     "total_ms": 73.04
+    },
+    {
+     "search_ms": 74.57,
+     "total_ms": 79.08
+    },
+    {
+     "search_ms": 70.79,
+     "total_ms": 75.16
+    },
+    {
+     "search_ms": 71.89,
+     "total_ms": 77.04
+    },
+    {
+     "search_ms": 68.12,
+     "total_ms": 72.22
+    },
+    {
+     "search_ms": 79.23,
+     "total_ms": 83.77
+    },
+    {
+     "search_ms": 73.5,
+     "total_ms": 77.61
+    },
+    {
+     "search_ms": 66.98,
+     "total_ms": 71.58
+    },
+    {
+     "search_ms": 63.82,
+     "total_ms": 68.21
+    },
+    {
+     "search_ms": 71.34,
+     "total_ms": 75.49
+    },
+    {
+     "search_ms": 71.86,
+     "total_ms": 76.06
+    },
+    {
+     "search_ms": 73.27,
+     "total_ms": 77.6
+    },
+    {
+     "search_ms": 73.24,
+     "total_ms": 77.46
+    },
+    {
+     "search_ms": 77.19,
+     "total_ms": 81.23
+    },
+    {
+     "search_ms": 81.59,
+     "total_ms": 85.5
+    },
+    {
+     "search_ms": 69.41,
+     "total_ms": 73.56
+    },
+    {
+     "search_ms": 65.38,
+     "total_ms": 68.98
+    },
+    {
+     "search_ms": 63.06,
+     "total_ms": 67.51
+    },
+    {
+     "search_ms": 65.82,
+     "total_ms": 69.77
+    },
+    {
+     "search_ms": 65.18,
+     "total_ms": 68.96
+    },
+    {
+     "search_ms": 62.52,
+     "total_ms": 66.3
+    },
+    {
+     "search_ms": 63.1,
+     "total_ms": 67.32
+    },
+    {
+     "search_ms": 71.04,
+     "total_ms": 74.92
+    },
+    {
+     "search_ms": 64.19,
+     "total_ms": 69.55
+    },
+    {
+     "search_ms": 72.59,
+     "total_ms": 77.31
+    },
+    {
+     "search_ms": 68.35,
+     "total_ms": 72.65
+    },
+    {
+     "search_ms": 68.2,
+     "total_ms": 72.46
+    },
+    {
+     "search_ms": 69.82,
+     "total_ms": 74.53
+    },
+    {
+     "search_ms": 65.84,
+     "total_ms": 69.89
+    },
+    {
+     "search_ms": 66.45,
+     "total_ms": 70.66
+    },
+    {
+     "search_ms": 78.15,
+     "total_ms": 82.35
+    },
+    {
+     "search_ms": 81.36,
+     "total_ms": 85.45
+    },
+    {
+     "search_ms": 78.36,
+     "total_ms": 82.65
+    },
+    {
+     "search_ms": 74.94,
+     "total_ms": 78.92
+    },
+    {
+     "search_ms": 75.91,
+     "total_ms": 79.68
+    },
+    {
+     "search_ms": 74.12,
+     "total_ms": 78.68
+    },
+    {
+     "search_ms": 68.45,
+     "total_ms": 72.02
+    },
+    {
+     "search_ms": 62.82,
+     "total_ms": 67.07
+    },
+    {
+     "search_ms": 66.54,
+     "total_ms": 70.56
+    },
+    {
+     "search_ms": 67.7,
+     "total_ms": 71.88
+    },
+    {
+     "search_ms": 69.03,
+     "total_ms": 73.09
+    },
+    {
+     "search_ms": 73.7,
+     "total_ms": 78.03
+    },
+    {
+     "search_ms": 59.36,
+     "total_ms": 63.34
+    },
+    {
+     "search_ms": 64.72,
+     "total_ms": 69.21
+    },
+    {
+     "search_ms": 61.46,
+     "total_ms": 65.56
+    },
+    {
+     "search_ms": 65.67,
+     "total_ms": 69.87
+    },
+    {
+     "search_ms": 65.28,
+     "total_ms": 69.92
+    },
+    {
+     "search_ms": 74.99,
+     "total_ms": 79.19
+    },
+    {
+     "search_ms": 60.81,
+     "total_ms": 65.23
+    },
+    {
+     "search_ms": 71.31,
+     "total_ms": 75.34
+    }
+   ],
+   "summary": {
+    "search_ms": {
+     "p50": 69.82,
+     "p95": 81.59
+    },
+    "total_ms": {
+     "p50": 74.53,
+     "p95": 85.5
+    }
+   }
+  },
+  {
+   "chunks": 25000,
+   "users": 1,
+   "mode": "hybrid",
+   "samples": [
+    {
+     "search_ms": 102.51,
+     "total_ms": 106.28
+    },
+    {
+     "search_ms": 106.29,
+     "total_ms": 110.36
+    },
+    {
+     "search_ms": 111.44,
+     "total_ms": 115.42
+    },
+    {
+     "search_ms": 91.35,
+     "total_ms": 95.11
+    },
+    {
+     "search_ms": 87.09,
+     "total_ms": 90.55
+    },
+    {
+     "search_ms": 95.66,
+     "total_ms": 99.45
+    },
+    {
+     "search_ms": 86.0,
+     "total_ms": 89.75
+    },
+    {
+     "search_ms": 143.13,
+     "total_ms": 147.68
+    },
+    {
+     "search_ms": 109.01,
+     "total_ms": 112.86
+    },
+    {
+     "search_ms": 127.35,
+     "total_ms": 131.5
+    },
+    {
+     "search_ms": 96.35,
+     "total_ms": 100.51
+    },
+    {
+     "search_ms": 130.23,
+     "total_ms": 134.4
+    },
+    {
+     "search_ms": 127.65,
+     "total_ms": 131.52
+    },
+    {
+     "search_ms": 136.45,
+     "total_ms": 141.71
+    },
+    {
+     "search_ms": 115.44,
+     "total_ms": 119.71
+    },
+    {
+     "search_ms": 150.8,
+     "total_ms": 155.84
+    },
+    {
+     "search_ms": 168.71,
+     "total_ms": 173.17
+    },
+    {
+     "search_ms": 122.11,
+     "total_ms": 127.06
+    },
+    {
+     "search_ms": 119.24,
+     "total_ms": 123.5
+    },
+    {
+     "search_ms": 108.2,
+     "total_ms": 112.33
+    },
+    {
+     "search_ms": 93.11,
+     "total_ms": 96.85
+    },
+    {
+     "search_ms": 101.8,
+     "total_ms": 106.21
+    },
+    {
+     "search_ms": 123.82,
+     "total_ms": 128.03
+    },
+    {
+     "search_ms": 113.66,
+     "total_ms": 117.88
+    },
+    {
+     "search_ms": 93.73,
+     "total_ms": 97.42
+    },
+    {
+     "search_ms": 106.75,
+     "total_ms": 110.59
+    },
+    {
+     "search_ms": 82.34,
+     "total_ms": 85.92
+    },
+    {
+     "search_ms": 142.0,
+     "total_ms": 146.55
+    },
+    {
+     "search_ms": 101.85,
+     "total_ms": 105.63
+    },
+    {
+     "search_ms": 134.31,
+     "total_ms": 138.1
+    },
+    {
+     "search_ms": 92.15,
+     "total_ms": 96.15
+    },
+    {
+     "search_ms": 117.34,
+     "total_ms": 121.32
+    },
+    {
+     "search_ms": 108.38,
+     "total_ms": 112.24
+    },
+    {
+     "search_ms": 131.12,
+     "total_ms": 135.75
+    },
+    {
+     "search_ms": 123.99,
+     "total_ms": 128.54
+    },
+    {
+     "search_ms": 145.64,
+     "total_ms": 150.13
+    },
+    {
+     "search_ms": 146.71,
+     "total_ms": 151.27
+    },
+    {
+     "search_ms": 117.19,
+     "total_ms": 121.4
+    },
+    {
+     "search_ms": 127.38,
+     "total_ms": 131.9
+    },
+    {
+     "search_ms": 107.4,
+     "total_ms": 111.6
+    },
+    {
+     "search_ms": 99.85,
+     "total_ms": 103.85
+    },
+    {
+     "search_ms": 97.08,
+     "total_ms": 101.28
+    },
+    {
+     "search_ms": 117.26,
+     "total_ms": 121.32
+    },
+    {
+     "search_ms": 106.1,
+     "total_ms": 110.1
+    },
+    {
+     "search_ms": 93.16,
+     "total_ms": 96.96
+    },
+    {
+     "search_ms": 111.16,
+     "total_ms": 115.04
+    },
+    {
+     "search_ms": 87.53,
+     "total_ms": 91.48
+    },
+    {
+     "search_ms": 159.7,
+     "total_ms": 164.22
+    },
+    {
+     "search_ms": 119.08,
+     "total_ms": 123.46
+    },
+    {
+     "search_ms": 130.04,
+     "total_ms": 134.29
+    },
+    {
+     "search_ms": 92.3,
+     "total_ms": 96.35
+    },
+    {
+     "search_ms": 125.82,
+     "total_ms": 129.89
+    },
+    {
+     "search_ms": 109.59,
+     "total_ms": 113.26
+    },
+    {
+     "search_ms": 129.72,
+     "total_ms": 134.53
+    },
+    {
+     "search_ms": 121.45,
+     "total_ms": 125.28
+    },
+    {
+     "search_ms": 154.46,
+     "total_ms": 158.69
+    },
+    {
+     "search_ms": 146.25,
+     "total_ms": 150.39
+    },
+    {
+     "search_ms": 112.99,
+     "total_ms": 117.38
+    },
+    {
+     "search_ms": 120.72,
+     "total_ms": 124.96
+    },
+    {
+     "search_ms": 100.34,
+     "total_ms": 104.43
+    }
+   ],
+   "summary": {
+    "search_ms": {
+     "p50": 113.66,
+     "p95": 150.8
+    },
+    "total_ms": {
+     "p50": 117.88,
+     "p95": 155.84
+    }
+   }
+  },
+  {
+   "chunks": 25000,
+   "users": 1,
+   "mode": "hybrid_rerank",
+   "samples": [
+    {
+     "search_ms": 205.06,
+     "total_ms": 208.98
+    },
+    {
+     "search_ms": 252.71,
+     "total_ms": 256.81
+    },
+    {
+     "search_ms": 274.42,
+     "total_ms": 278.44
+    },
+    {
+     "search_ms": 262.05,
+     "total_ms": 266.14
+    },
+    {
+     "search_ms": 291.83,
+     "total_ms": 296.01
+    },
+    {
+     "search_ms": 277.09,
+     "total_ms": 281.6
+    },
+    {
+     "search_ms": 244.77,
+     "total_ms": 250.95
+    },
+    {
+     "search_ms": 291.09,
+     "total_ms": 295.72
+    },
+    {
+     "search_ms": 274.77,
+     "total_ms": 279.14
+    },
+    {
+     "search_ms": 276.88,
+     "total_ms": 281.23
+    },
+    {
+     "search_ms": 283.5,
+     "total_ms": 288.14
+    },
+    {
+     "search_ms": 269.86,
+     "total_ms": 274.42
+    },
+    {
+     "search_ms": 254.89,
+     "total_ms": 259.04
+    },
+    {
+     "search_ms": 295.26,
+     "total_ms": 301.5
+    },
+    {
+     "search_ms": 261.96,
+     "total_ms": 267.98
+    },
+    {
+     "search_ms": 352.06,
+     "total_ms": 356.58
+    },
+    {
+     "search_ms": 328.72,
+     "total_ms": 333.2
+    },
+    {
+     "search_ms": 276.67,
+     "total_ms": 281.36
+    },
+    {
+     "search_ms": 256.25,
+     "total_ms": 261.01
+    },
+    {
+     "search_ms": 226.14,
+     "total_ms": 231.37
+    },
+    {
+     "search_ms": 227.86,
+     "total_ms": 232.17
+    },
+    {
+     "search_ms": 279.13,
+     "total_ms": 283.63
+    },
+    {
+     "search_ms": 289.79,
+     "total_ms": 294.74
+    },
+    {
+     "search_ms": 251.88,
+     "total_ms": 256.42
+    },
+    {
+     "search_ms": 220.12,
+     "total_ms": 225.23
+    },
+    {
+     "search_ms": 244.93,
+     "total_ms": 249.02
+    },
+    {
+     "search_ms": 261.65,
+     "total_ms": 265.48
+    },
+    {
+     "search_ms": 323.94,
+     "total_ms": 329.24
+    },
+    {
+     "search_ms": 267.26,
+     "total_ms": 272.24
+    },
+    {
+     "search_ms": 272.82,
+     "total_ms": 277.49
+    },
+    {
+     "search_ms": 267.93,
+     "total_ms": 272.3
+    },
+    {
+     "search_ms": 309.5,
+     "total_ms": 314.21
+    },
+    {
+     "search_ms": 279.06,
+     "total_ms": 284.8
+    },
+    {
+     "search_ms": 310.46,
+     "total_ms": 315.74
+    },
+    {
+     "search_ms": 301.69,
+     "total_ms": 306.88
+    },
+    {
+     "search_ms": 326.14,
+     "total_ms": 330.81
+    },
+    {
+     "search_ms": 343.39,
+     "total_ms": 347.88
+    },
+    {
+     "search_ms": 269.44,
+     "total_ms": 275.06
+    },
+    {
+     "search_ms": 272.25,
+     "total_ms": 276.96
+    },
+    {
+     "search_ms": 229.82,
+     "total_ms": 234.48
+    },
+    {
+     "search_ms": 220.72,
+     "total_ms": 224.52
+    },
+    {
+     "search_ms": 266.31,
+     "total_ms": 270.51
+    },
+    {
+     "search_ms": 304.29,
+     "total_ms": 311.68
+    },
+    {
+     "search_ms": 234.05,
+     "total_ms": 239.69
+    },
+    {
+     "search_ms": 221.79,
+     "total_ms": 226.01
+    },
+    {
+     "search_ms": 282.93,
+     "total_ms": 288.21
+    },
+    {
+     "search_ms": 225.38,
+     "total_ms": 229.16
+    },
+    {
+     "search_ms": 293.16,
+     "total_ms": 297.94
+    },
+    {
+     "search_ms": 279.63,
+     "total_ms": 286.77
+    },
+    {
+     "search_ms": 256.58,
+     "total_ms": 261.83
+    },
+    {
+     "search_ms": 256.06,
+     "total_ms": 260.03
+    },
+    {
+     "search_ms": 288.01,
+     "total_ms": 292.56
+    },
+    {
+     "search_ms": 295.59,
+     "total_ms": 300.13
+    },
+    {
+     "search_ms": 306.64,
+     "total_ms": 312.31
+    },
+    {
+     "search_ms": 269.6,
+     "total_ms": 274.56
+    },
+    {
+     "search_ms": 312.2,
+     "total_ms": 318.14
+    },
+    {
+     "search_ms": 371.47,
+     "total_ms": 376.73
+    },
+    {
+     "search_ms": 257.34,
+     "total_ms": 262.03
+    },
+    {
+     "search_ms": 296.74,
+     "total_ms": 302.22
+    },
+    {
+     "search_ms": 280.54,
+     "total_ms": 285.81
+    }
+   ],
+   "summary": {
+    "search_ms": {
+     "p50": 274.42,
+     "p95": 328.72
+    },
+    "total_ms": {
+     "p50": 278.44,
+     "p95": 333.2
+    }
+   }
+  },
+  {
+   "chunks": 5000,
+   "users": 4,
+   "mode": "vector",
+   "samples": [
+    {
+     "search_ms": 30.95,
+     "total_ms": 38.68
+    },
+    {
+     "search_ms": 47.02,
+     "total_ms": 56.05
+    },
+    {
+     "search_ms": 42.46,
+     "total_ms": 49.22
+    },
+    {
+     "search_ms": 49.84,
+     "total_ms": 57.76
+    },
+    {
+     "search_ms": 34.62,
+     "total_ms": 40.02
+    },
+    {
+     "search_ms": 29.79,
+     "total_ms": 37.48
+    },
+    {
+     "search_ms": 34.65,
+     "total_ms": 39.54
+    },
+    {
+     "search_ms": 36.36,
+     "total_ms": 42.37
+    },
+    {
+     "search_ms": 30.01,
+     "total_ms": 34.2
+    },
+    {
+     "search_ms": 31.1,
+     "total_ms": 35.88
+    },
+    {
+     "search_ms": 31.44,
+     "total_ms": 35.64
+    },
+    {
+     "search_ms": 26.51,
+     "total_ms": 33.61
+    },
+    {
+     "search_ms": 27.54,
+     "total_ms": 33.47
+    },
+    {
+     "search_ms": 30.8,
+     "total_ms": 35.79
+    },
+    {
+     "search_ms": 37.26,
+     "total_ms": 42.54
+    },
+    {
+     "search_ms": 25.61,
+     "total_ms": 31.7
+    },
+    {
+     "search_ms": 22.02,
+     "total_ms": 28.3
+    },
+    {
+     "search_ms": 27.81,
+     "total_ms": 32.5
+    },
+    {
+     "search_ms": 26.37,
+     "total_ms": 34.19
+    },
+    {
+     "search_ms": 27.9,
+     "total_ms": 34.4
+    },
+    {
+     "search_ms": 26.76,
+     "total_ms": 32.69
+    },
+    {
+     "search_ms": 31.08,
+     "total_ms": 35.4
+    },
+    {
+     "search_ms": 31.35,
+     "total_ms": 37.85
+    },
+    {
+     "search_ms": 39.97,
+     "total_ms": 46.6
+    },
+    {
+     "search_ms": 32.33,
+     "total_ms": 39.26
+    },
+    {
+     "search_ms": 37.3,
+     "total_ms": 41.62
+    },
+    {
+     "search_ms": 35.17,
+     "total_ms": 44.54
+    },
+    {
+     "search_ms": 32.66,
+     "total_ms": 41.64
+    },
+    {
+     "search_ms": 28.65,
+     "total_ms": 34.6
+    },
+    {
+     "search_ms": 31.94,
+     "total_ms": 36.74
+    },
+    {
+     "search_ms": 25.44,
+     "total_ms": 34.65
+    },
+    {
+     "search_ms": 26.42,
+     "total_ms": 36.04
+    },
+    {
+     "search_ms": 25.27,
+     "total_ms": 32.67
+    },
+    {
+     "search_ms": 36.08,
+     "total_ms": 41.63
+    },
+    {
+     "search_ms": 32.55,
+     "total_ms": 37.92
+    },
+    {
+     "search_ms": 36.56,
+     "total_ms": 45.0
+    },
+    {
+     "search_ms": 28.57,
+     "total_ms": 33.93
+    },
+    {
+     "search_ms": 28.82,
+     "total_ms": 33.73
+    },
+    {
+     "search_ms": 32.41,
+     "total_ms": 38.57
+    },
+    {
+     "search_ms": 27.85,
+     "total_ms": 33.23
+    },
+    {
+     "search_ms": 33.96,
+     "total_ms": 38.19
+    },
+    {
+     "search_ms": 31.48,
+     "total_ms": 35.86
+    },
+    {
+     "search_ms": 26.5,
+     "total_ms": 31.69
+    },
+    {
+     "search_ms": 27.96,
+     "total_ms": 32.71
+    },
+    {
+     "search_ms": 38.23,
+     "total_ms": 42.19
+    },
+    {
+     "search_ms": 32.91,
+     "total_ms": 37.67
+    },
+    {
+     "search_ms": 36.08,
+     "total_ms": 41.11
+    },
+    {
+     "search_ms": 31.55,
+     "total_ms": 38.41
+    },
+    {
+     "search_ms": 27.08,
+     "total_ms": 32.17
+    },
+    {
+     "search_ms": 23.47,
+     "total_ms": 27.91
+    },
+    {
+     "search_ms": 22.43,
+     "total_ms": 27.15
+    },
+    {
+     "search_ms": 21.92,
+     "total_ms": 26.67
+    },
+    {
+     "search_ms": 26.12,
+     "total_ms": 30.84
+    },
+    {
+     "search_ms": 23.19,
+     "total_ms": 28.13
+    },
+    {
+     "search_ms": 22.06,
+     "total_ms": 26.85
+    },
+    {
+     "search_ms": 20.88,
+     "total_ms": 26.96
+    },
+    {
+     "search_ms": 28.52,
+     "total_ms": 32.94
+    },
+    {
+     "search_ms": 20.47,
+     "total_ms": 25.68
+    },
+    {
+     "search_ms": 21.64,
+     "total_ms": 28.03
+    },
+    {
+     "search_ms": 20.6,
+     "total_ms": 26.63
+    }
+   ],
+   "summary": {
+    "search_ms": {
+     "p50": 29.79,
+     "p95": 39.97
+    },
+    "total_ms": {
+     "p50": 35.4,
+     "p95": 46.6
+    }
+   }
+  },
+  {
+   "chunks": 5000,
+   "users": 4,
+   "mode": "hybrid",
+   "samples": [
+    {
+     "search_ms": 29.44,
+     "total_ms": 37.81
+    },
+    {
+     "search_ms": 35.87,
+     "total_ms": 42.47
+    },
+    {
+     "search_ms": 39.87,
+     "total_ms": 48.15
+    },
+    {
+     "search_ms": 30.55,
+     "total_ms": 39.22
+    },
+    {
+     "search_ms": 35.31,
+     "total_ms": 39.7
+    },
+    {
+     "search_ms": 34.06,
+     "total_ms": 39.26
+    },
+    {
+     "search_ms": 31.28,
+     "total_ms": 36.08
+    },
+    {
+     "search_ms": 51.64,
+     "total_ms": 57.1
+    },
+    {
+     "search_ms": 43.59,
+     "total_ms": 49.71
+    },
+    {
+     "search_ms": 38.94,
+     "total_ms": 47.93
+    },
+    {
+     "search_ms": 32.64,
+     "total_ms": 39.71
+    },
+    {
+     "search_ms": 43.18,
+     "total_ms": 49.15
+    },
+    {
+     "search_ms": 39.06,
+     "total_ms": 43.98
+    },
+    {
+     "search_ms": 44.78,
+     "total_ms": 50.26
+    },
+    {
+     "search_ms": 42.97,
+     "total_ms": 49.4
+    },
+    {
+     "search_ms": 58.46,
+     "total_ms": 63.17
+    },
+    {
+     "search_ms": 51.93,
+     "total_ms": 56.53
+    },
+    {
+     "search_ms": 46.42,
+     "total_ms": 53.46
+    },
+    {
+     "search_ms": 44.67,
+     "total_ms": 49.95
+    },
+    {
+     "search_ms": 36.9,
+     "total_ms": 43.25
+    },
+    {
+     "search_ms": 36.25,
+     "total_ms": 43.2
+    },
+    {
+     "search_ms": 29.34,
+     "total_ms": 34.84
+    },
+    {
+     "search_ms": 33.49,
+     "total_ms": 39.44
+    },
+    {
+     "search_ms": 35.39,
+     "total_ms": 42.28
+    },
+    {
+     "search_ms": 34.85,
+     "total_ms": 40.26
+    },
+    {
+     "search_ms": 41.58,
+     "total_ms": 48.68
+    },
+    {
+     "search_ms": 37.75,
+     "total_ms": 42.54
+    },
+    {
+     "search_ms": 39.91,
+     "total_ms": 46.11
+    },
+    {
+     "search_ms": 36.85,
+     "total_ms": 43.08
+    },
+    {
+     "search_ms": 42.89,
+     "total_ms": 48.28
+    },
+    {
+     "search_ms": 28.79,
+     "total_ms": 34.8
+    },
+    {
+     "search_ms": 41.69,
+     "total_ms": 50.38
+    },
+    {
+     "search_ms": 43.67,
+     "total_ms": 50.13
+    },
+    {
+     "search_ms": 49.92,
+     "total_ms": 58.23
+    },
+    {
+     "search_ms": 39.01,
+     "total_ms": 44.15
+    },
+    {
+     "search_ms": 49.09,
+     "total_ms": 54.37
+    },
+    {
+     "search_ms": 47.04,
+     "total_ms": 53.07
+    },
+    {
+     "search_ms": 36.43,
+     "total_ms": 42.39
+    },
+    {
+     "search_ms": 38.34,
+     "total_ms": 45.12
+    },
+    {
+     "search_ms": 37.4,
+     "total_ms": 43.87
+    },
+    {
+     "search_ms": 38.54,
+     "total_ms": 44.56
+    },
+    {
+     "search_ms": 39.53,
+     "total_ms": 46.11
+    },
+    {
+     "search_ms": 33.87,
+     "total_ms": 40.93
+    },
+    {
+     "search_ms": 35.44,
+     "total_ms": 41.75
+    },
+    {
+     "search_ms": 31.49,
+     "total_ms": 35.86
+    },
+    {
+     "search_ms": 35.57,
+     "total_ms": 40.22
+    },
+    {
+     "search_ms": 29.16,
+     "total_ms": 33.42
+    },
+    {
+     "search_ms": 46.2,
+     "total_ms": 51.18
+    },
+    {
+     "search_ms": 36.82,
+     "total_ms": 44.58
+    },
+    {
+     "search_ms": 44.09,
+     "total_ms": 50.24
+    },
+    {
+     "search_ms": 36.51,
+     "total_ms": 43.86
+    },
+    {
+     "search_ms": 41.88,
+     "total_ms": 47.95
+    },
+    {
+     "search_ms": 42.29,
+     "total_ms": 49.0
+    },
+    {
+     "search_ms": 40.04,
+     "total_ms": 47.67
+    },
+    {
+     "search_ms": 45.56,
+     "total_ms": 50.44
+    },
+    {
+     "search_ms": 60.82,
+     "total_ms": 67.79
+    },
+    {
+     "search_ms": 60.08,
+     "total_ms": 67.5
+    },
+    {
+     "search_ms": 50.81,
+     "total_ms": 58.33
+    },
+    {
+     "search_ms": 51.86,
+     "total_ms": 57.07
+    },
+    {
+     "search_ms": 29.53,
+     "total_ms": 34.15
+    }
+   ],
+   "summary": {
+    "search_ms": {
+     "p50": 39.01,
+     "p95": 51.93
+    },
+    "total_ms": {
+     "p50": 45.12,
+     "p95": 58.33
+    }
+   }
+  },
+  {
+   "chunks": 5000,
+   "users": 4,
+   "mode": "hybrid_rerank",
+   "samples": [
+    {
+     "search_ms": 423.41,
+     "total_ms": 431.42
+    },
+    {
+     "search_ms": 448.89,
+     "total_ms": 455.32
+    },
+    {
+     "search_ms": 456.99,
+     "total_ms": 464.99
+    },
+    {
+     "search_ms": 446.44,
+     "total_ms": 454.82
+    },
+    {
+     "search_ms": 440.92,
+     "total_ms": 448.19
+    },
+    {
+     "search_ms": 446.55,
+     "total_ms": 453.49
+    },
+    {
+     "search_ms": 439.93,
+     "total_ms": 445.51
+    },
+    {
+     "search_ms": 477.24,
+     "total_ms": 485.7
+    },
+    {
+     "search_ms": 497.06,
+     "total_ms": 503.24
+    },
+    {
+     "search_ms": 430.67,
+     "total_ms": 436.52
+    },
+    {
+     "search_ms": 462.47,
+     "total_ms": 467.71
+    },
+    {
+     "search_ms": 513.31,
+     "total_ms": 520.13
+    },
+    {
+     "search_ms": 329.03,
+     "total_ms": 335.41
+    },
+    {
+     "search_ms": 405.11,
+     "total_ms": 412.11
+    },
+    {
+     "search_ms": 479.54,
+     "total_ms": 485.36
+    },
+    {
+     "search_ms": 589.4,
+     "total_ms": 599.11
+    },
+    {
+     "search_ms": 502.01,
+     "total_ms": 508.6
+    },
+    {
+     "search_ms": 490.6,
+     "total_ms": 503.23
+    },
+    {
+     "search_ms": 489.99,
+     "total_ms": 496.41
+    },
+    {
+     "search_ms": 454.05,
+     "total_ms": 475.34
+    },
+    {
+     "search_ms": 387.4,
+     "total_ms": 393.4
+    },
+    {
+     "search_ms": 450.11,
+     "total_ms": 455.27
+    },
+    {
+     "search_ms": 512.28,
+     "total_ms": 517.97
+    },
+    {
+     "search_ms": 351.07,
+     "total_ms": 358.09
+    },
+    {
+     "search_ms": 400.93,
+     "total_ms": 406.12
+    },
+    {
+     "search_ms": 453.9,
+     "total_ms": 459.14
+    },
+    {
+     "search_ms": 402.09,
+     "total_ms": 407.71
+    },
+    {
+     "search_ms": 396.17,
+     "total_ms": 404.9
+    },
+    {
+     "search_ms": 380.28,
+     "total_ms": 385.43
+    },
+    {
+     "search_ms": 372.54,
+     "total_ms": 379.39
+    },
+    {
+     "search_ms": 403.48,
+     "total_ms": 409.37
+    },
+    {
+     "search_ms": 424.35,
+     "total_ms": 432.8
+    },
+    {
+     "search_ms": 419.01,
+     "total_ms": 425.84
+    },
+    {
+     "search_ms": 457.14,
+     "total_ms": 479.64
+    },
+    {
+     "search_ms": 471.07,
+     "total_ms": 478.16
+    },
+    {
+     "search_ms": 443.18,
+     "total_ms": 452.99
+    },
+    {
+     "search_ms": 405.83,
+     "total_ms": 412.47
+    },
+    {
+     "search_ms": 455.16,
+     "total_ms": 462.55
+    },
+    {
+     "search_ms": 452.59,
+     "total_ms": 465.09
+    },
+    {
+     "search_ms": 465.51,
+     "total_ms": 472.79
+    },
+    {
+     "search_ms": 439.02,
+     "total_ms": 443.87
+    },
+    {
+     "search_ms": 459.8,
+     "total_ms": 466.22
+    },
+    {
+     "search_ms": 472.61,
+     "total_ms": 478.72
+    },
+    {
+     "search_ms": 443.24,
+     "total_ms": 449.27
+    },
+    {
+     "search_ms": 440.42,
+     "total_ms": 448.13
+    },
+    {
+     "search_ms": 420.2,
+     "total_ms": 427.53
+    },
+    {
+     "search_ms": 423.28,
+     "total_ms": 428.9
+    },
+    {
+     "search_ms": 482.92,
+     "total_ms": 489.71
+    },
+    {
+     "search_ms": 500.13,
+     "total_ms": 506.85
+    },
+    {
+     "search_ms": 384.18,
+     "total_ms": 391.34
+    },
+    {
+     "search_ms": 380.66,
+     "total_ms": 387.13
+    },
+    {
+     "search_ms": 413.47,
+     "total_ms": 419.69
+    },
+    {
+     "search_ms": 462.55,
+     "total_ms": 470.47
+    },
+    {
+     "search_ms": 378.38,
+     "total_ms": 384.94
+    },
+    {
+     "search_ms": 425.19,
+     "total_ms": 431.85
+    },
+    {
+     "search_ms": 571.46,
+     "total_ms": 577.65
+    },
+    {
+     "search_ms": 504.62,
+     "total_ms": 512.97
+    },
+    {
+     "search_ms": 446.35,
+     "total_ms": 452.37
+    },
+    {
+     "search_ms": 434.63,
+     "total_ms": 440.49
+    },
+    {
+     "search_ms": 280.88,
+     "total_ms": 287.86
+    }
+   ],
+   "summary": {
+    "search_ms": {
+     "p50": 443.24,
+     "p95": 512.28
+    },
+    "total_ms": {
+     "p50": 452.37,
+     "p95": 517.97
+    }
+   }
+  }
+ ]
+}

@@ -1,6 +1,8 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M4 — Questions and answers**.
+> Living document. Updated at the end of each milestone. Current state: **M5 — Hybrid retrieval and evaluation**.
+> Questions and answers (M4) are complete. Vector, keyword and hybrid search are built and evaluated; vector is the
+> default. A reranker was evaluated and rejected. Later milestones, including deployment, are still open.
 
 ## Components
 
@@ -97,6 +99,8 @@ question -> embed locally -> compare with this organization's chunks
 ```
 
 Provider choice, consent, search and limits: [ADR 0008](../decisions/0008-rag-and-llm-provider.md).
+Optional keyword search, merged with vector search (`RETRIEVAL_MODE=hybrid`):
+[ADR 0009](../decisions/0009-hybrid-retrieval.md).
 
 ## Health vs readiness
 

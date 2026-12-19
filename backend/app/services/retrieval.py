@@ -1,9 +1,13 @@
-"""Finds the document chunks closest in meaning to a question, within one organization."""
+"""Finds the document chunks that fit a question, within one organization.
 
-from dataclasses import dataclass
+Two searches are available, one by meaning (vectors) and one by words. See ADR 0008 and 0009.
+"""
+
+from dataclasses import dataclass, replace
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, func, select
+from sqlalchemy import ColumnElement, Select, Text, and_, cast, func, select
+from sqlalchemy.dialects.postgresql import ARRAY, TSQUERY, phraseto_tsquery
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -19,6 +23,9 @@ class RetrievedChunk:
     content: str
     external_ai_allowed: bool
     similarity: float  # 1 = same direction (same meaning), 0 = unrelated
+    # Position in each search's own list, starting at 1. None if that search did not find it.
+    vector_rank: int | None = None
+    keyword_rank: int | None = None
 
 
 def _searchable(context: OrgContext, *, for_external_ai: bool) -> ColumnElement[bool]:
@@ -35,15 +42,85 @@ def _searchable(context: OrgContext, *, for_external_ai: bool) -> ColumnElement[
 
 
 def search(
-    db: Session, context: OrgContext, vector: list[float], *, for_external_ai: bool
+    db: Session, context: OrgContext, question: str, vector: list[float], *, for_external_ai: bool
 ) -> list[RetrievedChunk]:
-    """Return the best matches, best first, leaving out those that are clearly unrelated."""
+    """Return the best matches, best first, leaving out those that are clearly unrelated.
+
+    `vector` is the embedding of `question`. RETRIEVAL_MODE decides which searches are used. Each of
+    them reads only what this organization may use; nothing is filtered out only after merging.
+    """
     settings = get_settings()
+    if settings.retrieval_mode == "vector":
+        ranked = vector_search(
+            db, context, vector, for_external_ai=for_external_ai, limit=settings.retrieval_top_k
+        )
+    else:
+        limit = settings.retrieval_candidates
+        ranked = keyword_search(
+            db, context, question, vector, for_external_ai=for_external_ai, limit=limit
+        )
+        if settings.retrieval_mode == "hybrid":
+            closest = vector_search(
+                db, context, vector, for_external_ai=for_external_ai, limit=limit
+            )
+            ranked = merge_rankings(closest, ranked, settings.retrieval_rrf_k)
+    related = [c for c in ranked if c.similarity >= settings.retrieval_min_similarity]
+    return related[: settings.retrieval_top_k]
+
+
+def vector_search(
+    db: Session, context: OrgContext, vector: list[float], *, for_external_ai: bool, limit: int
+) -> list[RetrievedChunk]:
+    """The chunks closest in meaning to the question, closest first."""
     # Compare with every permitted chunk instead of using the vector index. That index covers all
     # tenants and is approximate: when PostgreSQL uses it, a small organization's chunks can be
     # missed completely next to a large one. The "+ 0" keeps it from being chosen. See ADR 0008.
     distance = DocumentChunk.embedding.cosine_distance(vector) + 0
     rows = db.execute(
+        _permitted_chunks(context, distance, for_external_ai=for_external_ai)
+        .order_by(distance)
+        .limit(limit)
+    )
+    return [
+        RetrievedChunk(*row[:5], similarity=1 - row.distance, vector_rank=rank)
+        for rank, row in enumerate(rows, 1)
+    ]
+
+
+def keyword_search(
+    db: Session,
+    context: OrgContext,
+    question: str,
+    vector: list[float],
+    *,
+    for_external_ai: bool,
+    limit: int,
+) -> list[RetrievedChunk]:
+    """The chunks sharing the most words with the question, best first. May be empty.
+
+    The vector is not used to find chunks. It only puts chunks with equal scores in a fixed order,
+    and gives every chunk a similarity, which `search` needs for its limit.
+    """
+    query = _any_word_of(question)
+    score = func.ts_rank(DocumentChunk.content_tsv, query)
+    distance = DocumentChunk.embedding.cosine_distance(vector) + 0
+    rows = db.execute(
+        _permitted_chunks(context, distance, for_external_ai=for_external_ai)
+        .where(DocumentChunk.content_tsv.bool_op("@@")(query))
+        .order_by(score.desc(), distance)
+        .limit(limit)
+    )
+    return [
+        RetrievedChunk(*row[:5], similarity=1 - row.distance, keyword_rank=rank)
+        for rank, row in enumerate(rows, 1)
+    ]
+
+
+def _permitted_chunks(
+    context: OrgContext, distance: ColumnElement[float], *, for_external_ai: bool
+) -> Select:
+    """The start of BOTH searches: only chunks that this organization may use for this purpose."""
+    return (
         select(
             DocumentChunk.id,
             DocumentChunk.document_id,
@@ -57,11 +134,45 @@ def search(
             DocumentChunk.organization_id == context.organization_id,
             _searchable(context, for_external_ai=for_external_ai),
         )
-        .order_by(distance)
-        .limit(settings.retrieval_top_k)
     )
-    chunks = [RetrievedChunk(*row[:5], similarity=1 - row.distance) for row in rows]
-    return [c for c in chunks if c.similarity >= settings.retrieval_min_similarity]
+
+
+def _any_word_of(question: str) -> ColumnElement:
+    """A text search query that matches chunks containing at least one word of the question.
+
+    PostgreSQL's ready-made functions want ALL words, which a whole question almost never gets.
+    So each word becomes its own query, and these are joined with "|" (or). `phraseto_tsquery`
+    treats its input as plain text, so signs like "!" or "&" in a question have no effect, and it
+    keeps the parts of a code such as E-207 together. Words like "the" give an empty query.
+    """
+    word = func.unnest(cast(question.split(), ARRAY(Text))).column_valued("word")
+    words = select(phraseto_tsquery("english", word).label("query")).distinct().subquery()
+    return (
+        select(cast(func.string_agg(cast(words.c.query, Text), " | "), TSQUERY))
+        .where(func.numnode(words.c.query) > 0)
+        .scalar_subquery()
+    )
+
+
+def merge_rankings(
+    by_meaning: list[RetrievedChunk], by_words: list[RetrievedChunk], k: int
+) -> list[RetrievedChunk]:
+    """Merge two rankings with Reciprocal Rank Fusion (RRF): score = sum of 1 / (k + rank).
+
+    Only positions count. The scores of the two searches have different scales, so adding those up
+    would be meaningless. A chunk found by both searches gets two parts and so tends to win.
+    """
+    merged = {chunk.chunk_id: chunk for chunk in by_meaning}
+    for chunk in by_words:
+        known = merged.get(chunk.chunk_id)
+        merged[chunk.chunk_id] = replace(known, keyword_rank=chunk.keyword_rank) if known else chunk
+
+    def score(chunk: RetrievedChunk) -> float:
+        ranks = (chunk.vector_rank, chunk.keyword_rank)
+        return sum(1 / (k + rank) for rank in ranks if rank is not None)
+
+    # Equal scores are common (first in one list, first in the other): prefer the closer meaning.
+    return sorted(merged.values(), key=lambda c: (score(c), c.similarity), reverse=True)
 
 
 def drop_revoked(

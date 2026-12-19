@@ -20,6 +20,7 @@ os.environ["CELERY_BROKER_URL"] = "memory://"
 os.environ["LLM_PROVIDER"] = "fake"
 os.environ["LLM_API_KEY"] = ""
 os.environ["EMBEDDING_MODEL"] = "BAAI/bge-small-en-v1.5"
+os.environ["RETRIEVAL_MODE"] = "vector"
 os.environ["MAX_CHUNKS_PER_DOCUMENT"] = "20"
 os.environ["JWT_SECRET"] = "test-only-signing-key-" + "x" * 32
 

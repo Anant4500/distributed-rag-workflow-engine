@@ -324,9 +324,10 @@ def test_real_model_finds_the_right_chunk(tenants, sent) -> None:
         _upload(tenants.alice, tenants.org_a, content, name)
     for message in list(sent):
         ingestion.process_job(*message, DocumentStorage(get_settings()), get_embedder)
-    question = next(embedder.embed(["How much holiday do I have?"]))
+    asked = "How much holiday do I have?"
+    question = next(embedder.embed([asked]))
     context = OrgContext(UUID(tenants.org_a), tenants.alice.id, Role.OWNER)
     with tenant_session(context.organization_id) as db:
-        best, *others = search(db, context, question, for_external_ai=False)
+        best, *others = search(db, context, asked, question, for_external_ai=False)
     assert "vacation" in best.content
     assert others == []  # the coffee machine is below the similarity limit

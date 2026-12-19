@@ -58,6 +58,16 @@ def spy(use_llm) -> SpyLLM:
     return use_llm(SpyLLM())
 
 
+@pytest.fixture(params=["vector", "keyword", "hybrid"])
+def retrieval_mode(request, monkeypatch) -> str:
+    monkeypatch.setattr(get_settings(), "retrieval_mode", request.param)
+    return request.param
+
+
+# For every rule about who may see what: it must hold for each kind of search.
+in_every_mode = pytest.mark.usefixtures("retrieval_mode")
+
+
 def _org(org: str) -> str:
     return f"/api/v1/organizations/{org}"
 
@@ -99,6 +109,7 @@ def _ask(user, org: str, question: str = QUESTION, url: str | None = None):
 # --- Consent: nothing leaves without it -----------------------------------------------------------
 
 
+@in_every_mode
 def test_documents_are_private_by_default(tenants, spy, add_document, sql) -> None:
     url = add_document(tenants.alice, tenants.org_a)
     assert tenants.alice.http.get(url).json()["external_ai_allowed"] is False
@@ -109,6 +120,7 @@ def test_documents_are_private_by_default(tenants, spy, add_document, sql) -> No
     assert dict(log) == {"outcome": "no_evidence", "prompt_tokens": None, "retrieved": []}
 
 
+@in_every_mode
 def test_only_consented_documents_reach_an_external_model(tenants, spy, add_document) -> None:
     add_document(tenants.alice, tenants.org_a, LEAVE + ". SECRET-SALARY", name="secret.txt")
     add_document(tenants.alice, tenants.org_a, LEAVE + ". Public handbook", allow=True)
@@ -125,6 +137,7 @@ def test_prompt_contains_no_identities(tenants, spy, add_document) -> None:
         assert private not in spy.everything_sent
 
 
+@in_every_mode
 def test_withdrawing_consent_works_at_once_even_in_an_old_chat(tenants, spy, add_document) -> None:
     url = add_document(tenants.alice, tenants.org_a, LEAVE + ". SECRET-PLAN", allow=True)
     spy.answer = "The plan is SECRET-PLAN [1]."
@@ -202,6 +215,7 @@ def test_ai_info_reports_excluded_documents(tenants, spy, add_document) -> None:
     assert (info["searchable_documents"], info["excluded_documents"]) == (1, 1)
 
 
+@in_every_mode
 def test_search_alone_respects_consent(tenants, add_document) -> None:
     """Tested directly: in a full request the later checks would hide a broken search filter."""
     add_document(tenants.alice, tenants.org_a, LEAVE + ". SECRET-SALARY", name="secret.txt")
@@ -209,8 +223,8 @@ def test_search_alone_respects_consent(tenants, add_document) -> None:
     context = OrgContext(UUID(tenants.org_a), tenants.alice.id, Role.OWNER)
     question = next(WordEmbedder().embed([QUESTION]))
     with tenant_session(context.organization_id) as db:
-        external = search(db, context, question, for_external_ai=True)
-        local = search(db, context, question, for_external_ai=False)
+        external = search(db, context, QUESTION, question, for_external_ai=True)
+        local = search(db, context, QUESTION, question, for_external_ai=False)
     assert [chunk.content for chunk in external] == [LEAVE + ". Public handbook"]
     assert len(local) == 2
 
@@ -248,6 +262,7 @@ def after_search(monkeypatch):
     return install
 
 
+@in_every_mode
 def test_consent_revoked_after_search_sends_nothing(
     tenants, spy, add_document, after_search, sql
 ) -> None:
@@ -263,6 +278,7 @@ def test_consent_revoked_after_search_sends_nothing(
     assert dict(log) == {"outcome": "no_evidence", "retrieved": [], "model_ms": None}
 
 
+@in_every_mode
 @pytest.mark.parametrize("change", ["revoked", "deleted"])
 def test_only_the_changed_document_is_left_out(
     tenants, spy, add_document, after_search, sql, change
@@ -297,6 +313,7 @@ def test_only_the_changed_document_is_left_out(
     assert [used["chunk_id"] for used in log["retrieved"]] == [str(found[1].chunk_id)]
 
 
+@in_every_mode
 def test_consent_is_read_again_only_within_the_organization(
     tenants, add_document, owner_engine
 ) -> None:
@@ -307,12 +324,13 @@ def test_consent_is_read_again_only_within_the_organization(
     other = OrgContext(UUID(tenants.org_b), tenants.bob.id, Role.OWNER)
     with Session(owner_engine) as db:
         question = next(WordEmbedder().embed([QUESTION]))
-        chunks = search(db, own, question, for_external_ai=True)
+        chunks = search(db, own, QUESTION, question, for_external_ai=True)
         assert len(chunks) == 1
         assert drop_revoked(db, own, chunks) == chunks
         assert drop_revoked(db, other, chunks) == []
 
 
+@in_every_mode
 def test_no_lock_or_transaction_is_held_during_the_model_call(
     tenants, spy, add_document, sql, monkeypatch
 ) -> None:
@@ -369,6 +387,7 @@ def gemini_requests(tenants, use_llm, monkeypatch):
     get_llm.cache_clear()
 
 
+@in_every_mode
 def test_gemini_gets_only_documents_with_consent(tenants, gemini_requests, add_document) -> None:
     add_document(tenants.alice, tenants.org_a, LEAVE + ". SECRET", name="secret.txt")
     info = tenants.alice.http.get(f"{_org(tenants.org_a)}/ai-info").json()
@@ -385,6 +404,7 @@ def test_gemini_gets_only_documents_with_consent(tenants, gemini_requests, add_d
     assert "SECRET" not in body
 
 
+@in_every_mode
 @pytest.mark.parametrize("moment", ["before the question", "after the search"])
 def test_gemini_is_not_called_once_consent_is_revoked(
     tenants, gemini_requests, add_document, after_search, moment
@@ -599,6 +619,7 @@ def test_database_isolates_chats_and_usage(tenants, spy, add_document, sql) -> N
     assert visible("usage_logs", org_b, bob) == 0
 
 
+@in_every_mode
 def test_small_tenant_is_found_behind_a_large_one(tenants, sql) -> None:
     """The vector index covers all tenants. Here 500 chunks of Org B are closer than Org A's."""
     for org, count, second in ((tenants.org_b, 500, 0.0), (tenants.org_a, 3, 0.5)):
@@ -635,9 +656,10 @@ def test_small_tenant_is_found_behind_a_large_one(tenants, sql) -> None:
             {"q": str(query)},
         ).scalars()
         assert "ix_document_chunks_embedding" in "".join(plan)
-        assert len(search(db, context, query, for_external_ai=False)) == 3
+        assert len(search(db, context, "text", query, for_external_ai=False)) == 3
 
 
+@in_every_mode
 def test_search_filters_by_organization_without_row_level_security(
     tenants, add_document, owner_engine
 ) -> None:
@@ -652,10 +674,46 @@ def test_search_filters_by_organization_without_row_level_security(
             (tenants.org_b, tenants.bob, LEAVE + ". Org B"),
         ):
             context = OrgContext(UUID(org), user.id, Role.OWNER)
-            found = search(db, context, question, for_external_ai=False)
+            found = search(db, context, QUESTION, question, for_external_ai=False)
             assert [chunk.content for chunk in found] == [expected]
 
 
+@in_every_mode
+def test_asking_for_another_tenants_text_reveals_nothing(tenants, spy, add_document, sql) -> None:
+    """Bob knows the exact words of Alice's document, which is the best case for keyword search."""
+    secret = "Project KR-77 moves to Lisbon in spring"
+    url = add_document(tenants.alice, tenants.org_a, secret, name="kr-77.txt", allow=True)
+    add_document(tenants.bob, tenants.org_b, "The canteen opens at noon", allow=True)
+    chunk_id = sql("SELECT id FROM document_chunks WHERE content = :c", c=secret)[0]["id"]
+
+    response = _ask(tenants.bob, tenants.org_b, secret)
+    assert response.status_code == 201, response.text
+    assert response.json()[1]["content"] == NOT_SUPPORTED_ANSWER
+    assert spy.requests == []
+    logs = sql("SELECT organization_id, retrieved FROM usage_logs")
+    assert [(str(log["organization_id"]), log["retrieved"]) for log in logs] == [
+        (tenants.org_b, [])
+    ]
+    for private in (str(chunk_id), str(_document_id(url)), "kr-77.txt", tenants.org_a):
+        assert private not in response.text
+
+    assert _ask(tenants.alice, tenants.org_a, secret).json()[1]["citations"] != []  # it is findable
+
+
+def test_usage_log_tells_which_search_found_a_chunk(
+    tenants, spy, add_document, sql, retrieval_mode
+) -> None:
+    add_document(tenants.alice, tenants.org_a, allow=True)
+    _ask(tenants.alice, tenants.org_a)
+    (used,) = sql("SELECT retrieved FROM usage_logs")[0]["retrieved"]
+    assert (used["vector_rank"], used["keyword_rank"]) == {
+        "vector": (1, None),
+        "keyword": (None, 1),
+        "hybrid": (1, 1),
+    }[retrieval_mode]
+
+
+@in_every_mode
 def test_chunks_of_another_embedding_model_are_ignored(tenants, spy, add_document, sql) -> None:
     add_document(tenants.alice, tenants.org_a, allow=True)
     sql("UPDATE documents SET index_version = 'other/model|v1'")

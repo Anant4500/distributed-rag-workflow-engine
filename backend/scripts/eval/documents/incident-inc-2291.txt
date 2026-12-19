@@ -1,0 +1,15 @@
+Incident Report INC-2291 - Cloud Outage on 11 March 2026
+
+Summary. On 11 March 2026 the Larkfield Cloud did not accept readings from HX-210 loggers for 3 hours and 42 minutes. No readings were lost, because the devices stored them and sent them later. Alarm notifications were not delivered during the outage. 412 customers were affected.
+
+Timeline. 06:10 A routine change to the message broker is deployed. 06:18 The number of connections begins to fall. 06:55 A customer calls support; this is the first report. 07:20 The engineer on call is alerted. 08:05 The cause is identified. 09:40 The change is rolled back. 09:52 All devices are connected again.
+
+Cause. The change lowered the limit for open connections from 50,000 to 5,000, because a zero was missing in the configuration file. The value was reviewed by a colleague, who did not notice it. The test environment has only 40 devices, so the limit was never reached there.
+
+Why it took so long to notice. Monitoring checked whether the broker was running, but not how many devices were connected. The broker was running the whole time.
+
+Consequences. Three pharmacies had to discard vaccines, because they noticed too late that their refrigerators were too warm. Larkfield compensated them with a total of 18,600 pounds. All affected customers received a credit of one month.
+
+Actions. An alert now fires when the number of connected devices falls by more than 10 percent in five minutes. Changes to limits are checked automatically against the previous value. Changes to the broker are first rolled out to 2 percent of the devices. The mobile app now shows a warning if a logger has not reported for 60 minutes. The owner of these actions is Ines Albrecht, and all of them were completed by 30 April 2026.
+
+Lessons. A running service is not the same as a working service. Measure what customers experience.

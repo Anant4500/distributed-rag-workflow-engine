@@ -174,7 +174,7 @@ def ask(
 
     started = time.perf_counter()
     vector = next(embedder.embed([question]))
-    chunks = search(db, context, vector, for_external_ai=llm.is_external)
+    chunks = search(db, context, question, vector, for_external_ai=llm.is_external)
     if llm.is_external:
         # Consent may have been withdrawn, or a document deleted, since the search. A new
         # transaction sees every change committed until now. Everything below (source numbers,
@@ -189,7 +189,13 @@ def ask(
         model=llm.model,
         retrieval_ms=_milliseconds_since(started),
         retrieved=[
-            {"chunk_id": str(c.chunk_id), "similarity": round(c.similarity, 4)} for c in chunks
+            {
+                "chunk_id": str(c.chunk_id),
+                "similarity": round(c.similarity, 4),
+                "vector_rank": c.vector_rank,
+                "keyword_rank": c.keyword_rank,
+            }
+            for c in chunks
         ],
     )
     # End the transaction: a model can take many seconds, and waiting requests would otherwise

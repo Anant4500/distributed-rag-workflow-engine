@@ -78,7 +78,15 @@ class Settings(BaseSettings):
     # US dollars per million tokens, for cost ESTIMATES. Leave empty if unknown.
     llm_input_price_per_million: Decimal | None = None
     llm_output_price_per_million: Decimal | None = None
+    # "vector" finds similar meaning, "keyword" finds the same words, "hybrid" merges both lists.
+    # All three are supported; "vector" is the default. See ADR 0009.
+    retrieval_mode: Literal["vector", "keyword", "hybrid"] = "vector"
     retrieval_top_k: int = Field(default=6, ge=1, le=20)
+    # For "keyword" and "hybrid": how many chunks each search finds at most. Only for "hybrid": the
+    # constant k of the merge formula 1 / (k + rank). A larger k makes the exact position in a list
+    # matter less.
+    retrieval_candidates: int = Field(default=20, ge=20, le=100)  # never below top_k
+    retrieval_rrf_k: int = Field(default=60, ge=1)
     # Cosine similarity below which a chunk is considered unrelated. Depends on the embedding
     # model; measured for the default one in ADR 0008.
     retrieval_min_similarity: float = 0.5
