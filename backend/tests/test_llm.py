@@ -3,6 +3,7 @@ import logging
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from app.core.config import Settings, get_settings
 from app.llm import LLMError, LLMRequest, create_provider
@@ -39,6 +40,19 @@ def _answering(body, status: int = 200) -> GeminiProvider:
 def test_default_provider_is_fake() -> None:
     assert Settings.model_fields["llm_provider"].default == "fake"
     assert isinstance(create_provider(get_settings()), FakeProvider)
+
+
+def test_only_the_local_provider_is_not_external() -> None:
+    """All consent rules depend on this flag. If it were False for Gemini, every document could be
+    sent to Google without consent."""
+    assert create_provider(get_settings()).is_external is False
+    gemini = create_provider(
+        get_settings().model_copy(
+            update={"llm_provider": "gemini", "llm_api_key": SecretStr("test-key")}
+        )
+    )
+    assert isinstance(gemini, GeminiProvider)
+    assert gemini.is_external is True
 
 
 def test_gemini_needs_a_key() -> None:
