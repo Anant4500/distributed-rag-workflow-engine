@@ -5,13 +5,23 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, UploadFile, status
 
-from app.schemas.documents import DocumentListResponse, DocumentResponse, DownloadResponse
+from app.schemas.documents import (
+    DocumentListResponse,
+    DocumentResponse,
+    DocumentStatusResponse,
+    DownloadResponse,
+)
 from app.security.dependencies import AppSettings, DbSession, MemberContext, OrgContext
 from app.services import documents as service
+from app.services.ingestion import ERROR_MESSAGES
 from app.services.storage import DocumentStorage, get_storage
 
 router = APIRouter(prefix="/organizations/{organization_id}/documents", tags=["documents"])
 Storage = Annotated[DocumentStorage, Depends(get_storage)]
+
+
+def _error(code: str | None) -> str | None:
+    return ERROR_MESSAGES.get(code, ERROR_MESSAGES["processing_failed"]) if code else None
 
 
 def _document(context: OrgContext, row: service.DocumentRow) -> DocumentResponse:
@@ -22,8 +32,9 @@ def _document(context: OrgContext, row: service.DocumentRow) -> DocumentResponse
         mime_type=document.mime_type,
         size_bytes=document.size_bytes,
         status=document.status,
+        error=_error(document.error_code),
         uploaded_by_email=uploader_email,
-        can_delete=service.can_delete(context, document),
+        can_manage=service.can_manage(context, document),
         created_at=document.created_at,
     )
 
@@ -36,7 +47,7 @@ def upload_document(
     storage: Storage,
     settings: AppSettings,
 ) -> DocumentResponse:
-    """Upload one PDF or TXT file."""
+    """Upload one PDF or TXT file. It is processed in the background; see its `status`."""
     row = service.upload_document(
         db,
         storage,
@@ -64,6 +75,26 @@ def list_documents(
 @router.get("/{document_id}")
 def read_document(document_id: UUID, context: MemberContext, db: DbSession) -> DocumentResponse:
     return _document(context, service.get_document(db, context, document_id))
+
+
+@router.get("/{document_id}/status")
+def read_status(document_id: UUID, context: MemberContext, db: DbSession) -> DocumentStatusResponse:
+    document, job, chunk_count = service.get_status(db, context, document_id)
+    return DocumentStatusResponse(
+        status=document.status,
+        error=_error(document.error_code),
+        chunk_count=chunk_count,
+        job_status=job.status if job else None,
+        attempts=job.attempts if job else 0,
+        started_at=job.started_at if job else None,
+        completed_at=job.completed_at if job else None,
+    )
+
+
+@router.post("/{document_id}/retry", status_code=status.HTTP_202_ACCEPTED)
+def retry_document(document_id: UUID, context: MemberContext, db: DbSession) -> DocumentResponse:
+    """Process a failed document again: admins and owners, or the member who uploaded it."""
+    return _document(context, service.retry_document(db, context, document_id))
 
 
 @router.post("/{document_id}/download")

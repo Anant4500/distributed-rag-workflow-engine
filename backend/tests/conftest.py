@@ -14,6 +14,9 @@ if not _db.endswith("_test"):
 os.environ["S3_BUCKET"] = "documents-test"
 os.environ["S3_PUBLIC_ENDPOINT_URL"] = ""  # tests open signed links from where the API runs
 os.environ["MAX_UPLOAD_BYTES"] = "200000"  # small, so limits can be tested quickly
+# An in-process queue: test jobs must never reach the development worker.
+os.environ["CELERY_BROKER_URL"] = "memory://"
+os.environ["MAX_CHUNKS_PER_DOCUMENT"] = "20"
 os.environ["JWT_SECRET"] = "test-only-signing-key-" + "x" * 32
 
 from collections.abc import Callable, Iterator  # noqa: E402

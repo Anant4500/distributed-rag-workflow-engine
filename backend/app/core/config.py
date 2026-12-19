@@ -58,6 +58,12 @@ class Settings(BaseSettings):
     download_url_seconds: int = 60
     max_upload_bytes: int = 20 * 1024 * 1024
 
+    # --- Ingestion ------------------------------------------------------------
+    # Where the embedding model is stored. The Docker image contains it; elsewhere it is
+    # downloaded on first use (about 70 MB).
+    embedding_cache_dir: str | None = None
+    max_chunks_per_document: int = 5000  # roughly 1,500 full pages
+
     # --- Authentication -------------------------------------------------------
     # Signs access tokens. Optional here because only the API needs it: the worker is not given it.
     # At least 32 characters, so the placeholder in .env.example is rejected at startup.

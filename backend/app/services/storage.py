@@ -69,6 +69,17 @@ class DocumentStorage:
         except (BotoCoreError, ClientError) as exc:
             raise _unavailable("put", key, exc) from exc
 
+    def get(self, key: str) -> bytes | None:
+        """Read a whole file (uploads are limited to 20 MB), or None if it does not exist."""
+        try:
+            return self._client.get_object(Bucket=self._bucket, Key=key)["Body"].read()
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") in {"404", "NoSuchKey"}:
+                return None
+            raise _unavailable("get", key, exc) from exc
+        except BotoCoreError as exc:
+            raise _unavailable("get", key, exc) from exc
+
     def delete(self, key: str) -> None:
         """Delete a file. Succeeds if it is already gone, so it is safe to retry."""
         try:

@@ -8,7 +8,12 @@ export const PAGE_SIZE = 20
 
 const DOCUMENTS_PATH = '/api/v1/organizations/{organization_id}/documents'
 const DOCUMENT_PATH = '/api/v1/organizations/{organization_id}/documents/{document_id}'
+const RETRY_PATH = '/api/v1/organizations/{organization_id}/documents/{document_id}/retry'
 const DOWNLOAD_PATH = '/api/v1/organizations/{organization_id}/documents/{document_id}/download'
+
+/** Still being worked on, so its status will change without the user doing anything. */
+const isBusy = (document: Document) =>
+  document.status === 'uploaded' || document.status === 'processing'
 
 /** The organization is part of the key, so one tenant's cached list is never shown for another. */
 const documentsKey = (organizationId: string) => ['organizations', organizationId, 'documents']
@@ -27,6 +32,8 @@ export function useDocuments(organizationId: string, page: number) {
       ),
     placeholderData: keepPreviousData, // keep the old page visible while the next one loads
     retry: false,
+    // Ask for news every 2 seconds, but only while something is being processed.
+    refetchInterval: (query) => (query.state.data?.items.some(isBusy) ? 2000 : false),
   })
 }
 
@@ -59,6 +66,13 @@ export function useDocumentActions(organizationId: string) {
     // The link answers with "attachment", so the browser saves the file and stays on this page.
     onSuccess: ({ url }) => window.location.assign(url),
   })
+  const retry = useMutation({
+    mutationFn: async (documentId: string) =>
+      unwrap(
+        await api.POST(RETRY_PATH, { params: { path: { ...path, document_id: documentId } } }),
+      ),
+    onSettled,
+  })
   const remove = useMutation({
     mutationFn: async (documentId: string) =>
       unwrap(
@@ -66,5 +80,5 @@ export function useDocumentActions(organizationId: string) {
       ),
     onSettled,
   })
-  return { upload, download, remove }
+  return { upload, download, retry, remove }
 }

@@ -12,6 +12,13 @@ import {
 /** Same limit as MAX_UPLOAD_BYTES on the server, which has the final say. */
 const MAX_MEGABYTES = 20
 
+const STATUS: Record<Document['status'], { label: string; style: string }> = {
+  uploaded: { label: 'Waiting', style: 'bg-slate-100 text-slate-700' },
+  processing: { label: 'Processing…', style: 'bg-blue-100 text-blue-800' },
+  ready: { label: 'Ready', style: 'bg-green-100 text-green-800' },
+  failed: { label: 'Failed', style: 'bg-red-100 text-red-800' },
+}
+
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -28,9 +35,9 @@ function Documents({ organizationId }: { organizationId: string }) {
   const [page, setPage] = useState(0)
   const [fileError, setFileError] = useState<string | null>(null)
   const { data, error, isPending } = useDocuments(organizationId, page)
-  const { upload, download, remove } = useDocumentActions(organizationId)
+  const { upload, download, retry, remove } = useDocumentActions(organizationId)
   const actionError =
-    fileError ?? (upload.error ?? download.error ?? remove.error)?.message ?? null
+    fileError ?? (upload.error ?? download.error ?? retry.error ?? remove.error)?.message ?? null
 
   if (isPending) return <p className="text-sm text-slate-500">Loading…</p>
   if (error) return <ErrorNote>{error.message}</ErrorNote>
@@ -39,6 +46,7 @@ function Documents({ organizationId }: { organizationId: string }) {
     setFileError(null)
     upload.reset()
     download.reset()
+    retry.reset()
     remove.reset()
   }
 
@@ -113,10 +121,27 @@ function Documents({ organizationId }: { organizationId: string }) {
                   {new Date(document.created_at).toLocaleString()} ·{' '}
                   {document.uploaded_by_email ?? 'former user'}
                 </p>
+                {document.error && <p className="text-red-700">{document.error}</p>}
               </div>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-                {document.status}
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs ${STATUS[document.status].style}`}
+              >
+                {STATUS[document.status].label}
               </span>
+              {document.can_manage && document.status === 'failed' && (
+                <button
+                  type="button"
+                  aria-label={`Retry ${document.filename}`}
+                  className="text-blue-700 hover:underline disabled:opacity-50"
+                  disabled={retry.isPending}
+                  onClick={() => {
+                    resetMessages()
+                    retry.mutate(document.id)
+                  }}
+                >
+                  Retry
+                </button>
+              )}
               <button
                 type="button"
                 aria-label={`Download ${document.filename}`}
@@ -129,7 +154,7 @@ function Documents({ organizationId }: { organizationId: string }) {
               >
                 Download
               </button>
-              {document.can_delete && (
+              {document.can_manage && (
                 <button
                   type="button"
                   aria-label={`Delete ${document.filename}`}

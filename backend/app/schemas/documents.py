@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from app.models import DocumentStatus
+from app.models import DocumentStatus, JobStatus
 
 
 class DocumentResponse(BaseModel):
@@ -14,9 +14,22 @@ class DocumentResponse(BaseModel):
     mime_type: str
     size_bytes: int
     status: DocumentStatus
+    error: str | None  # why processing failed, in words for the user
     uploaded_by_email: str | None
-    can_delete: bool
+    can_manage: bool  # may delete or retry this document
     created_at: datetime
+
+
+class DocumentStatusResponse(BaseModel):
+    """Details of the latest processing job."""
+
+    status: DocumentStatus
+    error: str | None
+    chunk_count: int
+    job_status: JobStatus | None
+    attempts: int
+    started_at: datetime | None
+    completed_at: datetime | None
 
 
 class DocumentListResponse(BaseModel):

@@ -3,8 +3,8 @@
 Start it with:  celery -A worker.celery_app:celery_app worker --loglevel=INFO
 (On a Windows host add `--pool=solo`; inside Docker the default pool is fine.)
 
-The worker imports the same `app.core.config` settings and, from Week 4, the same models and
-repositories as the API (see ADR 0001).
+The worker imports the same `app.core.config` settings and, the same models and
+services as the API (see ADR 0001).
 """
 
 from typing import Any
@@ -23,7 +23,7 @@ celery_app = Celery(
     "rag_engine",
     broker=settings.celery_broker_url,
     backend=settings.celery_result_backend,
-    include=["worker.tasks.system"],
+    include=["worker.tasks.system", "worker.tasks.ingestion"],
 )
 
 celery_app.conf.update(
@@ -32,8 +32,8 @@ celery_app.conf.update(
     result_serializer="json",
     accept_content=["json"],
     # Acknowledge a task only AFTER it finishes. If a worker crashes mid-task, the broker
-    # re-delivers it. This means a task can run more than once, which is why the Week 4
-    # ingestion task must be idempotent (safe to repeat).
+    # re-delivers it. This means a task can run more than once, which is why
+    # tasks must be idempotent (safe to repeat); see app/services/ingestion.py.
     task_acks_late=True,
     task_reject_on_worker_lost=True,
     # Take one task at a time, so long ingestion jobs aren't hoarded by one busy worker.
@@ -42,6 +42,19 @@ celery_app.conf.update(
     result_expires=3600,
     broker_connection_retry_on_startup=True,
     timezone="UTC",
+    # Don't let an API request hang while Redis is unreachable.
+    broker_transport_options={"socket_connect_timeout": 2},
+    # Stop a task that never ends: first with an exception it can handle, then by force.
+    task_soft_time_limit=15 * 60,
+    task_time_limit=16 * 60,
+    # Runs in every worker started with `--beat`. Several sweeps at once are harmless.
+    beat_schedule={
+        "sweep-ingestion-jobs": {
+            "task": "ingestion.sweep",
+            "schedule": 30.0,
+            "options": {"expires": 25},  # don't pile up while no worker is running
+        }
+    },
 )
 
 

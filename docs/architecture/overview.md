@@ -1,6 +1,6 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M2 — Document management**.
+> Living document. Updated at the end of each milestone. Current state: **M3 — Asynchronous ingestion**.
 
 ## Components
 
@@ -27,7 +27,7 @@
 | `minio` | `cgr.dev/chainguard/minio` | S3-compatible private object storage | 9000 (API), 9001 (console) |
 | `migrate` | backend image | One-shot: `alembic upgrade head` + create bucket, then exits | — |
 | `api` | backend image | FastAPI via uvicorn | 8000 |
-| `worker` | backend image | Celery worker | — |
+| `worker` | backend image | Celery worker; also starts the 30-second job sweep | — |
 | `frontend` | `node:24-alpine` | Vite dev server; proxies `/api`, `/health`, `/ready` to `api` | 5173 |
 
 Startup order is enforced by Compose:
@@ -63,7 +63,7 @@ Details: [ADR 0004](../decisions/0004-authentication-tokens.md) (tokens) and
 | Table | Scope | Protected by RLS |
 |---|---|---|
 | `users`, `refresh_tokens` | Global identity | No (see ADR 0005) |
-| `organizations`, `memberships`, `audit_logs`, `documents` | Tenant | Yes |
+| `organizations`, `memberships`, `audit_logs`, `documents`, `ingestion_jobs`, `document_chunks` | Tenant | Yes |
 
 ## Uploading and downloading a document
 
@@ -74,6 +74,17 @@ Download:  browser -> membership -> signed link (60 s) -> browser fetches the fi
 
 The database stores metadata, object storage the bytes. Reasons and failure handling:
 [ADR 0006](../decisions/0006-document-storage.md).
+
+## Processing a document
+
+```
+uploaded -> processing -> ready
+                |-------> failed (reason shown; "Retry" creates a new job)
+```
+
+The upload request stores the file and a job, then returns. A worker extracts the text, splits it
+into chunks, computes an embedding for each, and saves everything in one transaction. Duplicate
+messages, crashes and retries: [ADR 0007](../decisions/0007-async-ingestion.md).
 
 ## Health vs readiness
 
@@ -101,3 +112,4 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0004 — Authentication tokens](../decisions/0004-authentication-tokens.md)
 - [ADR 0005 — Tenant context and row-level security](../decisions/0005-tenant-context-and-rls.md)
 - [ADR 0006 — Document storage](../decisions/0006-document-storage.md)
+- [ADR 0007 — Asynchronous ingestion](../decisions/0007-async-ingestion.md)
