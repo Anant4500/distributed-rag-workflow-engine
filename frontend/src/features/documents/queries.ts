@@ -1,0 +1,70 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { api, type Schema, unwrap } from '../../api/client'
+
+export type Document = Schema<'DocumentResponse'>
+
+export const PAGE_SIZE = 20
+
+const DOCUMENTS_PATH = '/api/v1/organizations/{organization_id}/documents'
+const DOCUMENT_PATH = '/api/v1/organizations/{organization_id}/documents/{document_id}'
+const DOWNLOAD_PATH = '/api/v1/organizations/{organization_id}/documents/{document_id}/download'
+
+/** The organization is part of the key, so one tenant's cached list is never shown for another. */
+const documentsKey = (organizationId: string) => ['organizations', organizationId, 'documents']
+
+export function useDocuments(organizationId: string, page: number) {
+  return useQuery({
+    queryKey: [...documentsKey(organizationId), page],
+    queryFn: async () =>
+      unwrap(
+        await api.GET(DOCUMENTS_PATH, {
+          params: {
+            path: { organization_id: organizationId },
+            query: { limit: PAGE_SIZE, offset: page * PAGE_SIZE },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData, // keep the old page visible while the next one loads
+    retry: false,
+  })
+}
+
+export function useDocumentActions(organizationId: string) {
+  const queryClient = useQueryClient()
+  // Also after a failure: someone else may have changed the list in the meantime.
+  const onSettled = () => queryClient.invalidateQueries({ queryKey: documentsKey(organizationId) })
+  const path = { organization_id: organizationId }
+
+  const upload = useMutation({
+    mutationFn: async (file: File) =>
+      unwrap(
+        await api.POST(DOCUMENTS_PATH, {
+          params: { path },
+          body: { file: file.name }, // only satisfies the generated type; see bodySerializer
+          bodySerializer: () => {
+            const form = new FormData()
+            form.append('file', file)
+            return form
+          },
+        }),
+      ),
+    onSettled,
+  })
+  const download = useMutation({
+    mutationFn: async (documentId: string) =>
+      unwrap(
+        await api.POST(DOWNLOAD_PATH, { params: { path: { ...path, document_id: documentId } } }),
+      ),
+    // The link answers with "attachment", so the browser saves the file and stays on this page.
+    onSuccess: ({ url }) => window.location.assign(url),
+  })
+  const remove = useMutation({
+    mutationFn: async (documentId: string) =>
+      unwrap(
+        await api.DELETE(DOCUMENT_PATH, { params: { path: { ...path, document_id: documentId } } }),
+      ),
+    onSettled,
+  })
+  return { upload, download, remove }
+}

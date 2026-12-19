@@ -3,7 +3,7 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **Week 2 — Authentication and multi-tenancy complete.** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
+> Status: **Week 3 — Private document management complete.** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
 > and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
@@ -27,7 +27,7 @@ curl http://127.0.0.1:8000/health     # {"status":"ok"}         - process is ali
 curl http://127.0.0.1:8000/ready      # {"status":"ready",...}  - Postgres, Redis, storage reachable
 ```
 
-- Web app: <http://127.0.0.1:5173> (sign in, organizations, members, system status)
+- Web app: <http://127.0.0.1:5173> (sign in, documents, members, system status)
 - API docs (Swagger UI): <http://127.0.0.1:8000/docs>
 - MinIO console: <http://127.0.0.1:9001> (log in with `S3_ACCESS_KEY` / `S3_SECRET_KEY` from `.env`)
 
@@ -47,7 +47,7 @@ Frontend details: [frontend/README.md](frontend/README.md).
 ## Tests
 
 ```powershell
-# Inside Docker (uses the separate ragengine_test database)
+# Inside Docker (uses the separate ragengine_test database and documents-test bucket)
 docker compose run --rm tests
 
 # Or on the host, from backend/ (needs the compose services running)
@@ -92,10 +92,11 @@ docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation 
 
 - Tenant isolation has two independent layers: membership and role checks in the API, and
   row-level security in PostgreSQL ([ADR 0005](docs/decisions/0005-tenant-context-and-rls.md)).
-  `backend/tests/test_tenant_isolation.py` attacks both.
+  `backend/tests/test_tenant_isolation.py` and `test_documents.py` attack both.
+- Uploaded files are checked by content, stored in a private bucket, and downloaded through signed
+  links that expire after a minute ([ADR 0006](docs/decisions/0006-document-storage.md)).
 - **Not ready for public use yet:** login has no rate limiting, and there is no email verification
   ([ADR 0004](docs/decisions/0004-authentication-tokens.md)).
-
 - The API and worker connect as `app_user`, which is not a superuser, cannot bypass row-level
   security and cannot alter the schema. Only migrations use the owner role ([ADR 0003](docs/decisions/0003-database-roles.md)).
 - All published ports bind to `127.0.0.1` only.

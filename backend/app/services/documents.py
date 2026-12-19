@@ -1,0 +1,162 @@
+"""Upload, list, download and delete an organization's documents.
+
+A document lives in two places, a database row and a stored file, and no transaction covers both.
+The order of steps therefore decides what a crash can leave behind:
+
+- Upload: reserve the row, store the file, commit. A failure leaves at worst an unlisted file,
+  never a listed document without a file.
+- Delete: remove the file, then commit the row's removal. A failure leaves at worst a listed
+  document that can be deleted again, never a "deleted" document whose content is still stored.
+"""
+
+import logging
+import uuid
+from typing import BinaryIO
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
+from app.models import Document, Role, User
+from app.security.dependencies import OrgContext
+from app.services.file_validation import validate_upload
+from app.services.organizations import record_audit
+from app.services.storage import DocumentStorage
+
+logger = logging.getLogger(__name__)
+
+DocumentRow = tuple[Document, str | None]  # a document and its uploader's email
+
+
+def _select_documents(context: OrgContext):
+    # Explicit filter in addition to RLS: two independent layers (ADR 0005).
+    return (
+        select(Document, User.email)
+        .outerjoin(User, User.id == Document.uploaded_by)
+        .where(Document.organization_id == context.organization_id)
+    )
+
+
+def upload_document(
+    db: Session,
+    storage: DocumentStorage,
+    context: OrgContext,
+    *,
+    stream: BinaryIO,
+    filename: str,
+    content_type: str,
+    max_bytes: int,
+) -> DocumentRow:
+    file = validate_upload(stream, filename, content_type, max_bytes)
+    document_id = uuid.uuid4()
+    document = Document(
+        id=document_id,
+        organization_id=context.organization_id,
+        uploaded_by=context.user_id,
+        # Built from our own IDs only, so a filename can never influence where a file goes.
+        storage_key=f"organizations/{context.organization_id}/documents/{document_id}",
+        filename=file.filename,
+        mime_type=file.mime_type,
+        size_bytes=file.size_bytes,
+        checksum=file.checksum,
+    )
+    db.add(document)
+    record_audit(db, context, "document.uploaded", "document", document_id)
+    try:
+        db.flush()  # the UNIQUE constraint also catches two identical uploads at once
+    except IntegrityError as exc:
+        db.rollback()
+        existing = db.scalar(
+            select(Document.filename).where(
+                Document.organization_id == context.organization_id,
+                Document.checksum == file.checksum,
+            )
+        )
+        raise ConflictError(
+            "duplicate_document", f'This file was already uploaded as "{existing}".'
+        ) from exc
+
+    try:
+        storage.put(document.storage_key, stream, file.mime_type)
+        db.commit()
+    except Exception:
+        db.rollback()
+        _discard(storage, document.storage_key)
+        raise
+    logger.info(
+        "document uploaded",
+        extra={"document_id": document_id, "size_bytes": file.size_bytes, "mime": file.mime_type},
+    )
+    return get_document(db, context, document_id)
+
+
+def _discard(storage: DocumentStorage, key: str) -> None:
+    """Best effort clean-up after a failed upload; the original error matters more."""
+    try:
+        storage.delete(key)
+    except AppError:
+        logger.error("orphaned file left in storage", extra={"storage_key": key})
+
+
+def list_documents(
+    db: Session, context: OrgContext, limit: int, offset: int
+) -> tuple[list[DocumentRow], int]:
+    total = db.scalar(
+        select(func.count())
+        .select_from(Document)
+        .where(Document.organization_id == context.organization_id)
+    )
+    rows = db.execute(
+        _select_documents(context)
+        .order_by(Document.created_at.desc(), Document.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return [(document, email) for document, email in rows], total or 0
+
+
+def get_document(db: Session, context: OrgContext, document_id: uuid.UUID) -> DocumentRow:
+    row = db.execute(_select_documents(context).where(Document.id == document_id)).one_or_none()
+    if row is None:
+        raise NotFoundError("document_not_found", "Document not found.")
+    return row[0], row[1]
+
+
+def create_download_url(
+    db: Session, storage: DocumentStorage, context: OrgContext, document_id: uuid.UUID
+) -> str:
+    """Return a short-lived link. Anyone holding it can download the file until it expires."""
+    document, _ = get_document(db, context, document_id)
+    url = storage.signed_download_url(document.storage_key, document.filename, document.mime_type)
+    record_audit(db, context, "document.download", "document", document_id)
+    db.commit()
+    return url
+
+
+def can_delete(context: OrgContext, document: Document) -> bool:
+    """Admins and owners may delete any document; members only their own uploads."""
+    return context.role.rank >= Role.ADMIN.rank or document.uploaded_by == context.user_id
+
+
+def delete_document(
+    db: Session, storage: DocumentStorage, context: OrgContext, document_id: uuid.UUID
+) -> None:
+    document = db.scalar(
+        select(Document)
+        .where(Document.organization_id == context.organization_id, Document.id == document_id)
+        .with_for_update()
+    )
+    if document is None:
+        raise NotFoundError("document_not_found", "Document not found.")
+    if not can_delete(context, document):
+        raise ForbiddenError(
+            "insufficient_role", "Only admins and the person who uploaded a document can delete it."
+        )
+    key = document.storage_key
+    db.delete(document)
+    record_audit(db, context, "document.deleted", "document", document_id)
+    db.flush()  # surface database errors before the irreversible step
+    storage.delete(key)
+    db.commit()
+    logger.info("document deleted", extra={"document_id": document_id})

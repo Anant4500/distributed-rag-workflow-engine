@@ -3,8 +3,10 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './features/auth/RequireAuth'
 import { AuthPage } from './pages/AuthPage'
+import { DocumentsPage } from './pages/DocumentsPage'
 import { MembersPage } from './pages/MembersPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { OrganizationLayout } from './pages/OrganizationLayout'
 import { OrganizationsPage } from './pages/OrganizationsPage'
 import { StatusPage } from './pages/StatusPage'
 
@@ -21,7 +23,15 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="/organizations" replace /> },
           { path: '/organizations', element: <OrganizationsPage /> },
-          { path: '/organizations/:organizationId', element: <MembersPage /> },
+          {
+            path: '/organizations/:organizationId',
+            element: <OrganizationLayout />,
+            children: [
+              { index: true, element: <Navigate to="documents" replace /> },
+              { path: 'documents', element: <DocumentsPage /> },
+              { path: 'members', element: <MembersPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

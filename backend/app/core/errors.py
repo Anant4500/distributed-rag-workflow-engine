@@ -39,6 +39,22 @@ class ConflictError(AppError):
     status_code = 409
 
 
+class PayloadTooLargeError(AppError):
+    status_code = 413
+
+
+class UnprocessableError(AppError):
+    """The request is well-formed, but its content is not acceptable."""
+
+    status_code = 422
+
+
+class ServiceUnavailableError(AppError):
+    """A dependency failed. Trying again later may work."""
+
+    status_code = 503
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
