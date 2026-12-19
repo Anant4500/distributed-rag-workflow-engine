@@ -1,0 +1,51 @@
+[project]
+name = "rag-engine-backend"
+version = "0.1.0"
+description = "API and background worker for the multi-tenant RAG & agentic workflow engine"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "boto3>=1.45.5",
+    "celery[redis]>=5.7.0",
+    "fastapi>=0.168.3",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "redis>=8.2.1",
+    "sqlalchemy>=2.1.10",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[tool.uv]
+# This is an application, not a library: don't build/install it as a package.
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "integration: needs the real Postgres/Redis/MinIO services from docker compose",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+ignore = [
+    "B008", # FastAPI's Depends() in default arguments is the intended pattern
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"] # assert is how pytest works
+# DDL needs identifiers (role names) in the SQL text; they are validated against a strict
+# pattern before use (see _runtime_role in 0001_baseline.py).
+"migrations/versions/**" = ["S608"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

@@ -1,0 +1,35 @@
+# syntax=docker/dockerfile:1
+# One image for the API, the Celery worker, migrations and tests (see ADR 0001).
+#   target "dev"  : includes test/lint tools; used by docker compose
+#   target "prod" : runtime dependencies only; used for deployment (Week 11)
+
+FROM python:3.12-slim AS base
+COPY --from=ghcr.io/astral-sh/uv:0.12.6 /uv /usr/local/bin/uv
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /app
+# Run as an unprivileged user, never as root.
+RUN useradd --create-home --uid 1000 appuser
+# Copy only the dependency files first: this layer is cached until dependencies change,
+# so editing code doesn't trigger a full reinstall.
+COPY pyproject.toml uv.lock .python-version ./
+
+FROM base AS dev
+RUN uv sync --frozen
+COPY . .
+USER appuser
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+
+FROM base AS prod
+RUN uv sync --frozen --no-dev
+COPY . .
+USER appuser
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

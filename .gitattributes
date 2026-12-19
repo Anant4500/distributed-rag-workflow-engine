@@ -1,0 +1,5 @@
+# Normalise line endings in the repo. Shell scripts MUST stay LF because they
+# run inside Linux containers (a CRLF script fails with "bad interpreter").
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf

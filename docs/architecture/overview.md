@@ -1,0 +1,72 @@
+# Architecture overview
+
+> Living document. Updated at the end of each milestone. Current state: **M0 — Foundation**.
+
+## Components
+
+```
+                React + TypeScript UI (Vite)          [M0 shell, screens from M1]
+                            |
+                            v
+                   FastAPI REST API  (backend/app)     container: api
+              /            |              \
+             v             v               v
+     PostgreSQL 17     Redis 7         MinIO (S3 API)
+     + pgvector        |  db0 cache    private bucket "documents"
+        ^              |  db1 broker
+        |              v
+        |        Celery worker  (backend/worker)       container: worker
+        |              |
+        +--------------+  (same code, same settings, same DB role)
+```
+
+| Container | Image | Purpose | Port (host, localhost only) |
+|---|---|---|---|
+| `postgres` | `pgvector/pgvector:pg17` | Relational data + vectors | 5432 |
+| `redis` | `redis:7-alpine` | Celery broker/results, later cache + rate limits | 6379 |
+| `minio` | `cgr.dev/chainguard/minio` | S3-compatible private object storage | 9000 (API), 9001 (console) |
+| `migrate` | backend image | One-shot: `alembic upgrade head` + create bucket, then exits | — |
+| `api` | backend image | FastAPI via uvicorn | 8000 |
+| `worker` | backend image | Celery worker | — |
+
+Startup order is enforced by Compose:
+`postgres, redis (healthy) + minio (started) → migrate (completed) → api, worker`.
+
+The official `minio/minio` image stopped being published in 2025, so we use Chainguard's build of
+MinIO (same server, rebuilt regularly, non-root, no shell). Because it has no shell or `mc`,
+it has no container healthcheck; instead `migrate` retries the bucket setup with backoff until
+the S3 API answers. In AWS this is replaced by a private S3 bucket.
+
+## Request flow (today)
+
+1. A request enters `RequestContextMiddleware` (`backend/app/core/middleware.py`).
+   It takes a safe `X-Request-ID` from the client or generates one, stores it in a context
+   variable and returns it in the response header.
+2. Every log line written while handling the request includes that `correlation_id`, so all logs
+   for one request can be found together. Worker logs use the Celery task ID the same way.
+3. After the response, one structured `request` log line is written with method, path, status and
+   duration. Query strings are deliberately not logged (they may contain sensitive values).
+
+## Health vs readiness
+
+| Endpoint | Question it answers | Touches dependencies? |
+|---|---|---|
+| `GET /health` | "Is the API process alive?" | No — must stay fast and never fail because of Postgres/Redis |
+| `GET /ready` | "Can this instance serve real traffic?" | Yes — checks Postgres, Redis and the storage bucket in parallel with 2 s timeouts; returns 503 if any fails |
+
+A load balancer restarts containers that fail `/health` and stops sending traffic to ones that fail
+`/ready`. Mixing them up causes restart loops whenever the database blips.
+
+Readiness errors only report the exception *type* (for example `OperationalError`), never the
+message, because messages can contain hostnames or credentials.
+
+## Database roles
+
+See [ADR 0003](../decisions/0003-database-roles.md). The API and worker connect as `app_user`,
+which cannot bypass row-level security and cannot change the schema.
+
+## Decisions
+
+- [ADR 0001 — Modular monolith with a separately running worker](../decisions/0001-modular-monolith-and-shared-image.md)
+- [ADR 0002 — Synchronous database access](../decisions/0002-synchronous-database-access.md)
+- [ADR 0003 — Separate database roles](../decisions/0003-database-roles.md)
