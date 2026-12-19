@@ -5,7 +5,7 @@
 ## Components
 
 ```
-                React + TypeScript UI (Vite)          [M0 shell, screens from M1]
+                React + TypeScript UI (Vite)          container: frontend (status page today)
                             |
                             v
                    FastAPI REST API  (backend/app)     container: api
@@ -28,6 +28,7 @@
 | `migrate` | backend image | One-shot: `alembic upgrade head` + create bucket, then exits | — |
 | `api` | backend image | FastAPI via uvicorn | 8000 |
 | `worker` | backend image | Celery worker | — |
+| `frontend` | `node:24-alpine` | Vite dev server; proxies `/api`, `/health`, `/ready` to `api` | 5173 |
 
 Startup order is enforced by Compose:
 `postgres, redis (healthy) + minio (started) → migrate (completed) → api, worker`.

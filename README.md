@@ -3,13 +3,13 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **Week 1 — Foundation (in progress).** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
+> Status: **Week 1 — Foundation complete.** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
 > and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
 
 FastAPI · PostgreSQL 17 + pgvector · Redis · Celery · S3-compatible object storage (MinIO locally, Chainguard image) ·
-React + TypeScript + Vite (coming in Week 1) · Docker Compose
+React 19 + TypeScript + Vite + Tailwind · Docker Compose · GitHub Actions CI
 
 ## Run locally
 
@@ -19,7 +19,7 @@ Prerequisites: Docker Desktop, and (optional, for running tests outside Docker) 
 # 1. Configure: copy the template, then replace every change-me value
 Copy-Item .env.example .env
 
-# 2. Start everything: postgres, redis, minio, migrate (one-shot), api, worker
+# 2. Start everything: postgres, redis, minio, migrate (one-shot), api, worker, frontend
 docker compose up --build -d
 
 # 3. Check it
@@ -27,7 +27,11 @@ curl http://127.0.0.1:8000/health     # {"status":"ok"}         - process is ali
 curl http://127.0.0.1:8000/ready      # {"status":"ready",...}  - Postgres, Redis, storage reachable
 ```
 
-API docs (Swagger UI): <http://127.0.0.1:8000/docs>
+- Web app: <http://127.0.0.1:5173> (shows live system status)
+- API docs (Swagger UI): <http://127.0.0.1:8000/docs>
+- MinIO console: <http://127.0.0.1:9001> (log in with `S3_ACCESS_KEY` / `S3_SECRET_KEY` from `.env`)
+
+Frontend details: [frontend/README.md](frontend/README.md).
 
 ## Tests
 
@@ -49,6 +53,15 @@ cd backend
 uv run python -c "from worker.tasks.system import ping; print(ping.delay().get(timeout=30))"   # pong
 ```
 
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request:
+
+- **Backend:** builds the image, runs ruff, then runs pytest through the same Docker Compose stack
+  used locally (with freshly generated throwaway credentials).
+- **Frontend:** oxlint, TypeScript typecheck, production build, and a check that the generated API
+  types match the backend's OpenAPI schema.
+
 ## Repository layout
 
 ```
@@ -58,6 +71,8 @@ backend/
   worker/         Celery app and tasks (shares code with app/, see ADR 0001)
   migrations/     Alembic migrations (run as the owner role)
   tests/
+  scripts/        export_openapi.py (feeds the frontend's generated API types)
+frontend/         React app: api/, components/, features/, pages/
 infrastructure/   Postgres first-start script (roles + databases)
 docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation plan
 ```

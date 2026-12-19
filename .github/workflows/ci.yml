@@ -1,0 +1,84 @@
+# Runs on every push and pull request. A pull request should only be merged when this is green.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Read-only token: CI never needs to write to the repository.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the previous, now outdated run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint + tests in Docker Compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # Throwaway credentials for this run only, generated fresh each time.
+      - name: Create .env with random secrets
+        run: |
+          cp .env.example .env
+          for name in change-me-superuser change-me-owner change-me-app change-me-minio-secret; do
+            sed -i "s/${name}/$(openssl rand -hex 16)/" .env
+          done
+
+      - name: Build backend image
+        run: docker compose build migrate
+
+      - name: Lint (ruff)
+        run: docker compose run --rm --no-deps tests sh -c "ruff check --no-cache . && ruff format --no-cache --check ."
+
+      # Starts postgres, redis, minio and the migrate job, then runs pytest against the
+      # separate *_test database -- the same command developers run locally.
+      - name: Tests (pytest)
+        run: docker compose run --rm tests pytest -p no:cacheprovider
+
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop services
+        if: always()
+        run: docker compose down -v
+
+  frontend:
+    name: Frontend (lint, typecheck, build, API types up to date)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+      # The frontend's API types are generated from the backend's OpenAPI schema. Regenerate both
+      # and fail if they differ from what is committed (someone changed the API without
+      # running `npm run gen:api`).
+      - uses: astral-sh/setup-uv@v7
+      - name: Check generated API types are up to date
+        run: |
+          (cd ../backend && uv run --frozen python scripts/export_openapi.py)
+          npm run gen:api
+          git diff --exit-code -- src/api/ || {
+            echo "::error::frontend/src/api is out of date. Run: (cd backend && uv run python scripts/export_openapi.py) && (cd frontend && npm run gen:api)"
+            exit 1
+          }
