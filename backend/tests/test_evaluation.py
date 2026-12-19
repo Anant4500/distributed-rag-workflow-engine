@@ -1,4 +1,5 @@
 import json
+import math
 from collections import Counter
 
 import pytest
@@ -136,12 +137,24 @@ def test_runs_that_differ_are_reported() -> None:
 # --- The whole command ----------------------------------------------------------------------------
 
 
+class TieFreeEmbedder(WordEmbedder):
+    """WordEmbedder gives some passages exactly the same similarity, and PostgreSQL may return those
+    in any order. Then two equal runs could differ by chance. So here each word has its own weight.
+    The real model gave no such ties for these documents."""
+
+    def embed(self, texts: list[str]):
+        for vector in super().embed(texts):
+            weighted = [x * (1 + math.sqrt(place) / 100) for place, x in enumerate(vector)]
+            length = math.hypot(*weighted) or 1.0
+            yield [x / length for x in weighted]
+
+
 @pytest.fixture
 def command(migrated_db, monkeypatch):
     """Run the command as a user would, but with the instant test embedder."""
 
     def call(*arguments: str) -> None:
-        monkeypatch.setattr(run, "get_embedder", WordEmbedder)
+        monkeypatch.setattr(run, "get_embedder", TieFreeEmbedder)
         monkeypatch.setattr(run, "REPEATS", 1)
         monkeypatch.setattr("sys.argv", ["run", *arguments])
         run.main()
