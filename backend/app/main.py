@@ -19,7 +19,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Multi-Tenant RAG & Agentic Workflow Engine",
-        version="0.3.0",
+        version="0.4.0",
     )
 
     app.add_middleware(BodyLimitMiddleware, max_upload_bytes=settings.max_upload_bytes)

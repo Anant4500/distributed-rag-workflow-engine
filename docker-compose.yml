@@ -117,7 +117,9 @@ services:
 
   worker:
     <<: *backend-image
-    command: ["celery", "-A", "worker.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    command: ["celery", "-A", "worker.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "--beat", "--schedule=/tmp/celerybeat-schedule"]
+    restart: on-failure
+    mem_limit: 2g # a malicious PDF may exhaust the worker's memory, but not the computer's
     environment: *backend-env
     volumes:
       - ./backend:/app

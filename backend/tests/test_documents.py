@@ -212,7 +212,7 @@ def test_members_delete_only_their_own_uploads(new_user) -> None:
     members_doc = _upload(member, org, b"by member", "m.txt").json()["id"]
     second_doc = _upload(member, org, b"by member 2", "m2.txt").json()["id"]
 
-    flags = {d["id"]: d["can_delete"] for d in member.http.get(_url(org)).json()["items"]}
+    flags = {d["id"]: d["can_manage"] for d in member.http.get(_url(org)).json()["items"]}
     assert flags == {owners_doc: False, members_doc: True, second_doc: True}
     assert member.http.delete(_url(org, owners_doc)).status_code == 403
     assert member.http.delete(_url(org, members_doc)).status_code == 204

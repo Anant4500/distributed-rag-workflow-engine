@@ -3,12 +3,13 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **Week 3 — Private document management complete.** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
+> Status: **Week 4 — Background document processing complete.** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
 > and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
 
 FastAPI · PostgreSQL 17 + pgvector · Redis · Celery · S3-compatible object storage (MinIO locally, Chainguard image) ·
+pypdf · fastembed (local embeddings) ·
 React 19 + TypeScript + Vite + Tailwind · Docker Compose · GitHub Actions CI
 
 ## Run locally
@@ -56,6 +57,8 @@ uv run pytest                      # everything
 uv run pytest -m "not integration" # only tests that need no services
 uv run ruff check . ; uv run ruff format --check .
 ```
+
+After changing worker code, restart it: `docker compose restart worker` (only the API reloads itself).
 
 Check the worker end to end (host → Redis → worker container → result):
 

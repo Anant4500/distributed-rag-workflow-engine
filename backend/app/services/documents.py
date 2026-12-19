@@ -3,8 +3,8 @@
 A document lives in two places, a database row and a stored file, and no transaction covers both.
 The order of steps therefore decides what a crash can leave behind:
 
-- Upload: reserve the row, store the file, commit. A failure leaves at worst an unlisted file,
-  never a listed document without a file.
+- Upload: reserve the row and its processing job, store the file, commit, then notify a worker.
+  A failure leaves at worst an unlisted file, never a listed document without a file.
 - Delete: remove the file, then commit the row's removal. A failure leaves at worst a listed
   document that can be deleted again, never a "deleted" document whose content is still stored.
 """
@@ -18,8 +18,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
-from app.models import Document, Role, User
+from app.models import Document, DocumentStatus, IngestionJob, Role, User
 from app.security.dependencies import OrgContext
+from app.services import ingestion
 from app.services.file_validation import validate_upload
 from app.services.organizations import record_audit
 from app.services.storage import DocumentStorage
@@ -77,6 +78,7 @@ def upload_document(
             "duplicate_document", f'This file was already uploaded as "{existing}".'
         ) from exc
 
+    job = ingestion.create_job(db, document)
     try:
         storage.put(document.storage_key, stream, file.mime_type)
         db.commit()
@@ -88,6 +90,7 @@ def upload_document(
         "document uploaded",
         extra={"document_id": document_id, "size_bytes": file.size_bytes, "mime": file.mime_type},
     )
+    ingestion.send_job(context.organization_id, job.id)
     return get_document(db, context, document_id)
 
 
@@ -134,14 +137,12 @@ def create_download_url(
     return url
 
 
-def can_delete(context: OrgContext, document: Document) -> bool:
-    """Admins and owners may delete any document; members only their own uploads."""
+def can_manage(context: OrgContext, document: Document) -> bool:
+    """Admins and owners may delete or retry any document; members only their own uploads."""
     return context.role.rank >= Role.ADMIN.rank or document.uploaded_by == context.user_id
 
 
-def delete_document(
-    db: Session, storage: DocumentStorage, context: OrgContext, document_id: uuid.UUID
-) -> None:
+def _lock_managed_document(db: Session, context: OrgContext, document_id: uuid.UUID) -> Document:
     document = db.scalar(
         select(Document)
         .where(Document.organization_id == context.organization_id, Document.id == document_id)
@@ -149,10 +150,39 @@ def delete_document(
     )
     if document is None:
         raise NotFoundError("document_not_found", "Document not found.")
-    if not can_delete(context, document):
+    if not can_manage(context, document):
         raise ForbiddenError(
-            "insufficient_role", "Only admins and the person who uploaded a document can delete it."
+            "insufficient_role", "Only admins and the person who uploaded a document can do this."
         )
+    return document
+
+
+def get_status(
+    db: Session, context: OrgContext, document_id: uuid.UUID
+) -> tuple[Document, IngestionJob | None, int]:
+    document, _ = get_document(db, context, document_id)
+    return document, ingestion.latest_job(db, document), ingestion.count_chunks(db, document)
+
+
+def retry_document(db: Session, context: OrgContext, document_id: uuid.UUID) -> DocumentRow:
+    """Process a failed document again, with a new job and fresh attempts."""
+    document = _lock_managed_document(db, context, document_id)
+    if document.status != DocumentStatus.FAILED:
+        raise ConflictError("not_failed", "Only documents that failed can be retried.")
+    document.status = DocumentStatus.UPLOADED
+    document.error_code = None
+    job = ingestion.create_job(db, document)
+    record_audit(db, context, "document.retried", "document", document_id)
+    db.commit()
+    ingestion.send_job(context.organization_id, job.id)
+    return get_document(db, context, document_id)
+
+
+def delete_document(
+    db: Session, storage: DocumentStorage, context: OrgContext, document_id: uuid.UUID
+) -> None:
+    """Delete the file and the row; its jobs and chunks go with it (ON DELETE CASCADE)."""
+    document = _lock_managed_document(db, context, document_id)
     key = document.storage_key
     db.delete(document)
     record_audit(db, context, "document.deleted", "document", document_id)

@@ -9,9 +9,9 @@ from app.models.base import Base, text_enum
 
 
 class DocumentStatus(enum.StrEnum):
-    UPLOADED = "uploaded"  # stored, waiting for ingestion (Week 4 adds the steps below)
+    UPLOADED = "uploaded"  # stored, waiting for a worker
     PROCESSING = "processing"
-    READY = "ready"
+    READY = "ready"  # every chunk is stored and searchable
     FAILED = "failed"
 
 
@@ -23,6 +23,8 @@ class Document(Base):
         # The same file twice in one organization would only add cost and duplicate answers.
         # Per organization: a global rule would reveal that another tenant has the file.
         UniqueConstraint("organization_id", "checksum", name="uq_documents_organization_checksum"),
+        # Lets other tables reference (organization, document) as a pair; see models/ingestion.py.
+        UniqueConstraint("organization_id", "id", name="uq_documents_organization_id"),
         Index("ix_documents_organization_created", "organization_id", "created_at"),
     )
 
@@ -41,4 +43,7 @@ class Document(Base):
     status: Mapped[DocumentStatus] = mapped_column(
         text_enum(DocumentStatus), default=DocumentStatus.UPLOADED, server_default="uploaded"
     )
+    error_code: Mapped[str | None] = mapped_column(String(50))  # why processing failed
+    # Embedding model and chunker that produced the chunks, to find outdated documents later.
+    index_version: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

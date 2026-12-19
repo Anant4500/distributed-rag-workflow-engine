@@ -131,7 +131,7 @@ export interface paths {
         put?: never;
         /**
          * Upload Document
-         * @description Upload one PDF or TXT file.
+         * @description Upload one PDF or TXT file. It is processed in the background; see its `status`.
          */
         post: operations["upload_document_api_v1_organizations__organization_id__documents_post"];
         delete?: never;
@@ -175,6 +175,43 @@ export interface paths {
          * @description Create a signed link to the file. POST, because every link is logged and is temporary.
          */
         post: operations["create_download_api_v1_organizations__organization_id__documents__document_id__download_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/documents/{document_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Document
+         * @description Process a failed document again: admins and owners, or the member who uploaded it.
+         */
+        post: operations["retry_document_api_v1_organizations__organization_id__documents__document_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/documents/{document_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Status */
+        get: operations["read_status_api_v1_organizations__organization_id__documents__document_id__status_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -315,13 +352,15 @@ export interface components {
          * @description `storage_key` is internal and deliberately not exposed.
          */
         DocumentResponse: {
-            /** Can Delete */
-            can_delete: boolean;
+            /** Can Manage */
+            can_manage: boolean;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /** Error */
+            error: string | null;
             /** Filename */
             filename: string;
             /**
@@ -342,6 +381,24 @@ export interface components {
          * @enum {string}
          */
         DocumentStatus: "uploaded" | "processing" | "ready" | "failed";
+        /**
+         * DocumentStatusResponse
+         * @description Details of the latest processing job.
+         */
+        DocumentStatusResponse: {
+            /** Attempts */
+            attempts: number;
+            /** Chunk Count */
+            chunk_count: number;
+            /** Completed At */
+            completed_at: string | null;
+            /** Error */
+            error: string | null;
+            job_status: components["schemas"]["JobStatus"] | null;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["DocumentStatus"];
+        };
         /** DownloadResponse */
         DownloadResponse: {
             /** Expires In */
@@ -364,6 +421,11 @@ export interface components {
              */
             status: "ok";
         };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "queued" | "running" | "succeeded" | "failed";
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -864,6 +926,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DownloadResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_document_api_v1_organizations__organization_id__documents__document_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_status_api_v1_organizations__organization_id__documents__document_id__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentStatusResponse"];
                 };
             };
             /** @description Error with a stable `code` */
