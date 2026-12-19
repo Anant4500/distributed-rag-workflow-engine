@@ -20,6 +20,9 @@ export function OrganizationLayout() {
             <NavLink to="documents" className={tab}>
               Documents
             </NavLink>
+            <NavLink to="chat" className={tab}>
+              Chat
+            </NavLink>
             <NavLink to="members" className={tab}>
               Members
             </NavLink>

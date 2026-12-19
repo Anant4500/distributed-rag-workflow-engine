@@ -9,6 +9,8 @@ export const PAGE_SIZE = 20
 const DOCUMENTS_PATH = '/api/v1/organizations/{organization_id}/documents'
 const DOCUMENT_PATH = '/api/v1/organizations/{organization_id}/documents/{document_id}'
 const RETRY_PATH = '/api/v1/organizations/{organization_id}/documents/{document_id}/retry'
+const EXTERNAL_AI_PATH =
+  '/api/v1/organizations/{organization_id}/documents/{document_id}/external-ai'
 const DOWNLOAD_PATH = '/api/v1/organizations/{organization_id}/documents/{document_id}/download'
 
 /** Still being worked on, so its status will change without the user doing anything. */
@@ -40,7 +42,12 @@ export function useDocuments(organizationId: string, page: number) {
 export function useDocumentActions(organizationId: string) {
   const queryClient = useQueryClient()
   // Also after a failure: someone else may have changed the list in the meantime.
-  const onSettled = () => queryClient.invalidateQueries({ queryKey: documentsKey(organizationId) })
+  // `ai-info` counts the documents that a question may use, so it changes as well.
+  const onSettled = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: documentsKey(organizationId) }),
+      queryClient.invalidateQueries({ queryKey: ['organizations', organizationId, 'ai-info'] }),
+    ])
   const path = { organization_id: organizationId }
 
   const upload = useMutation({
@@ -73,6 +80,16 @@ export function useDocumentActions(organizationId: string) {
       ),
     onSettled,
   })
+  const setExternalAI = useMutation({
+    mutationFn: async ({ documentId, allowed }: { documentId: string; allowed: boolean }) =>
+      unwrap(
+        await api.PUT(EXTERNAL_AI_PATH, {
+          params: { path: { ...path, document_id: documentId } },
+          body: { allowed },
+        }),
+      ),
+    onSettled,
+  })
   const remove = useMutation({
     mutationFn: async (documentId: string) =>
       unwrap(
@@ -80,5 +97,5 @@ export function useDocumentActions(organizationId: string) {
       ),
     onSettled,
   })
-  return { upload, download, retry, remove }
+  return { upload, download, retry, setExternalAI, remove }
 }

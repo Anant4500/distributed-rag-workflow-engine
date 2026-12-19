@@ -11,6 +11,7 @@ dependencies = [
     "email-validator>=2.4.0",
     "fastapi>=0.168.3",
     "fastembed>=0.10.0",
+    "httpx>=0.29.0",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
@@ -52,7 +53,6 @@ ignore = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]

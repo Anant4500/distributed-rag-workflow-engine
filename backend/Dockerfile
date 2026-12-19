@@ -24,7 +24,9 @@ COPY pyproject.toml uv.lock .python-version ./
 FROM base AS dev
 RUN uv sync --frozen
 # Put the embedding model in the image, so a worker never depends on a download at runtime.
-RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5', cache_dir='/opt/models')" \
+ARG EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+ENV EMBEDDING_MODEL=$EMBEDDING_MODEL
+RUN python -c "import os; from fastembed import TextEmbedding; TextEmbedding(os.environ['EMBEDDING_MODEL'], cache_dir='/opt/models')" \
     && chmod -R a+rX /opt/models
 ENV HF_HUB_OFFLINE=1
 COPY . .
@@ -35,7 +37,9 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-acc
 FROM base AS prod
 RUN uv sync --frozen --no-dev
 # Put the embedding model in the image, so a worker never depends on a download at runtime.
-RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5', cache_dir='/opt/models')" \
+ARG EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+ENV EMBEDDING_MODEL=$EMBEDDING_MODEL
+RUN python -c "import os; from fastembed import TextEmbedding; TextEmbedding(os.environ['EMBEDDING_MODEL'], cache_dir='/opt/models')" \
     && chmod -R a+rX /opt/models
 ENV HF_HUB_OFFLINE=1
 COPY . .

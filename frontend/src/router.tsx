@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './features/auth/RequireAuth'
 import { AuthPage } from './pages/AuthPage'
+import { ChatPage } from './pages/ChatPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { MembersPage } from './pages/MembersPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <Navigate to="documents" replace /> },
               { path: 'documents', element: <DocumentsPage /> },
+              { path: 'chat/:conversationId?', element: <ChatPage /> },
               { path: 'members', element: <MembersPage /> },
             ],
           },

@@ -2,7 +2,17 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    false,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, text_enum
@@ -46,4 +56,8 @@ class Document(Base):
     error_code: Mapped[str | None] = mapped_column(String(50))  # why processing failed
     # Embedding model and chunker that produced the chunks, to find outdated documents later.
     index_version: Mapped[str | None] = mapped_column(String(100))
+    # Consent by an owner or admin to send this document's text to an external AI provider.
+    external_ai_allowed: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

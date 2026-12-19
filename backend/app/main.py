@@ -10,16 +10,21 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
+from app.llm import create_provider
+from app.services.embeddings import check_embedding_model
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     setup_logging(settings.log_level)
-    _ = settings.jwt_signing_key  # fail at startup, not on the first login, if it is missing
+    # Fail now, with a clear message, rather than on the first login or question.
+    _ = settings.jwt_signing_key
+    check_embedding_model(settings.embedding_model)
+    create_provider(settings)
 
     app = FastAPI(
         title="Multi-Tenant RAG & Agentic Workflow Engine",
-        version="0.4.0",
+        version="0.5.0",
     )
 
     app.add_middleware(BodyLimitMiddleware, max_upload_bytes=settings.max_upload_bytes)

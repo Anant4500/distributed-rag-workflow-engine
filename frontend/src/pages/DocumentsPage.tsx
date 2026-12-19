@@ -8,6 +8,13 @@ import {
   useDocumentActions,
   useDocuments,
 } from '../features/documents/queries'
+import { useOrganizations } from '../features/organizations/queries'
+
+const CONSENT_QUESTION = `Allow "{name}" to be sent to an external AI provider?
+
+Passages from it may be sent with any member's question. On a free tier, such as Google Gemini's, the provider may use them to improve its products, and people may review them.
+
+Only continue if the document contains nothing confidential or personal.`
 
 /** Same limit as MAX_UPLOAD_BYTES on the server, which has the final say. */
 const MAX_MEGABYTES = 20
@@ -35,9 +42,13 @@ function Documents({ organizationId }: { organizationId: string }) {
   const [page, setPage] = useState(0)
   const [fileError, setFileError] = useState<string | null>(null)
   const { data, error, isPending } = useDocuments(organizationId, page)
-  const { upload, download, retry, remove } = useDocumentActions(organizationId)
+  const { upload, download, retry, setExternalAI, remove } = useDocumentActions(organizationId)
+  const { data: organizations } = useOrganizations()
+  const myRole = organizations?.find((item) => item.id === organizationId)?.my_role
+  // Only hides the switch; the server refuses members as well.
+  const canSetExternalAI = myRole === 'owner' || myRole === 'admin'
   const actionError =
-    fileError ?? (upload.error ?? download.error ?? retry.error ?? remove.error)?.message ?? null
+    fileError ?? (upload.error ?? download.error ?? retry.error ?? setExternalAI.error ?? remove.error)?.message ?? null
 
   if (isPending) return <p className="text-sm text-slate-500">Loading…</p>
   if (error) return <ErrorNote>{error.message}</ErrorNote>
@@ -47,6 +58,7 @@ function Documents({ organizationId }: { organizationId: string }) {
     upload.reset()
     download.reset()
     retry.reset()
+    setExternalAI.reset()
     remove.reset()
   }
 
@@ -75,6 +87,14 @@ function Documents({ organizationId }: { organizationId: string }) {
         if (wasLastOnPage) setPage(page - 1)
       },
     })
+  }
+
+  function changeExternalAI(document: Document, allowed: boolean) {
+    // A function, so that a "$" in the filename is not treated as a replacement pattern.
+    const question = CONSENT_QUESTION.replace('{name}', () => document.filename)
+    if (allowed && !window.confirm(question)) return
+    resetMessages()
+    setExternalAI.mutate({ documentId: document.id, allowed })
   }
 
   const hasMore = (page + 1) * PAGE_SIZE < data.total
@@ -121,6 +141,22 @@ function Documents({ organizationId }: { organizationId: string }) {
                   {new Date(document.created_at).toLocaleString()} ·{' '}
                   {document.uploaded_by_email ?? 'former user'}
                 </p>
+                {canSetExternalAI ? (
+                  <label className="mt-1 flex w-fit items-center gap-2 text-slate-600">
+                    <input
+                      type="checkbox"
+                      aria-label={`Allow external AI for ${document.filename}`}
+                      checked={document.external_ai_allowed}
+                      disabled={setExternalAI.isPending}
+                      onChange={(event) => changeExternalAI(document, event.target.checked)}
+                    />
+                    Allow external AI
+                  </label>
+                ) : (
+                  <p className="mt-1 text-slate-600">
+                    External AI: {document.external_ai_allowed ? 'allowed' : 'not allowed'}
+                  </p>
+                )}
                 {document.error && <p className="text-red-700">{document.error}</p>}
               </div>
               <span

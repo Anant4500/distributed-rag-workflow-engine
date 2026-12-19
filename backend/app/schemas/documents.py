@@ -16,8 +16,13 @@ class DocumentResponse(BaseModel):
     status: DocumentStatus
     error: str | None  # why processing failed, in words for the user
     uploaded_by_email: str | None
+    external_ai_allowed: bool
     can_manage: bool  # may delete or retry this document
     created_at: datetime
+
+
+class ExternalAIUpdate(BaseModel):
+    allowed: bool
 
 
 class DocumentStatusResponse(BaseModel):

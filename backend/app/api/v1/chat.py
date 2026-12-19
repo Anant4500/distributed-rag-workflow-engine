@@ -1,0 +1,102 @@
+"""Questions about an organization's documents. A chat is visible only to its owner."""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, status
+
+from app.llm import LLMProvider, get_llm
+from app.models import Conversation
+from app.schemas.chat import (
+    AIInfoResponse,
+    CitationResponse,
+    ConversationCreate,
+    ConversationResponse,
+    MessageResponse,
+    QuestionCreate,
+)
+from app.security.dependencies import AppSettings, DbSession, MemberContext
+from app.services import chat as service
+from app.services.embeddings import Embedder, get_embedder
+from app.services.retrieval import count_documents
+
+router = APIRouter(prefix="/organizations/{organization_id}", tags=["chat"])
+Model = Annotated[LLMProvider, Depends(get_llm)]
+
+
+def _conversation(conversation: Conversation) -> ConversationResponse:
+    return ConversationResponse(
+        id=conversation.id, title=conversation.title, created_at=conversation.created_at
+    )
+
+
+def _messages(views: list[service.MessageView]) -> list[MessageResponse]:
+    return [
+        MessageResponse(
+            id=view.message.id,
+            role=view.message.role,
+            content=view.message.content,
+            citations=[CitationResponse(**vars(citation)) for citation in view.citations],
+            created_at=view.message.created_at,
+        )
+        for view in views
+    ]
+
+
+@router.get("/ai-info")
+def read_ai_info(
+    context: MemberContext, db: DbSession, llm: Model, settings: AppSettings
+) -> AIInfoResponse:
+    searchable, excluded = count_documents(db, context, for_external_ai=llm.is_external)
+    return AIInfoResponse(
+        provider=llm.name,
+        model=llm.model,
+        is_external=llm.is_external,
+        is_free_tier=llm.is_external and settings.llm_free_tier,
+        searchable_documents=searchable,
+        excluded_documents=excluded,
+    )
+
+
+@router.post("/conversations", status_code=status.HTTP_201_CREATED)
+def create_conversation(
+    body: ConversationCreate, context: MemberContext, db: DbSession
+) -> ConversationResponse:
+    return _conversation(service.create_conversation(db, context, body.title))
+
+
+@router.get("/conversations")
+def list_conversations(context: MemberContext, db: DbSession) -> list[ConversationResponse]:
+    """Your 50 newest conversations in this organization."""
+    return [_conversation(c) for c in service.list_conversations(db, context, limit=50)]
+
+
+@router.get("/conversations/{conversation_id}/messages")
+def list_messages(
+    conversation_id: UUID, context: MemberContext, db: DbSession
+) -> list[MessageResponse]:
+    return _messages(service.list_messages(db, context, conversation_id))
+
+
+@router.post("/conversations/{conversation_id}/messages", status_code=status.HTTP_201_CREATED)
+def ask_question(
+    conversation_id: UUID,
+    body: QuestionCreate,
+    context: MemberContext,
+    db: DbSession,
+    llm: Model,
+    settings: AppSettings,
+    embedder: Annotated[Embedder, Depends(get_embedder)],
+) -> list[MessageResponse]:
+    """Ask a question. Returns the stored question and its answer."""
+    return _messages(
+        service.ask(
+            db,
+            context,
+            conversation_id,
+            body.question,
+            embedder=embedder,
+            llm=llm,
+            settings=settings,
+        )
+    )
