@@ -116,6 +116,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/ai-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Ai Info */
+        get: operations["read_ai_info_api_v1_organizations__organization_id__ai_info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Conversations
+         * @description Your 50 newest conversations in this organization.
+         */
+        get: operations["list_conversations_api_v1_organizations__organization_id__conversations_get"];
+        put?: never;
+        /** Create Conversation */
+        post: operations["create_conversation_api_v1_organizations__organization_id__conversations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Messages */
+        get: operations["list_messages_api_v1_organizations__organization_id__conversations__conversation_id__messages_get"];
+        put?: never;
+        /**
+         * Ask Question
+         * @description Ask a question. Returns the stored question and its answer.
+         */
+        post: operations["ask_question_api_v1_organizations__organization_id__conversations__conversation_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/documents": {
         parameters: {
             query?: never;
@@ -175,6 +234,26 @@ export interface paths {
          * @description Create a signed link to the file. POST, because every link is logged and is temporary.
          */
         post: operations["create_download_api_v1_organizations__organization_id__documents__document_id__download_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/documents/{document_id}/external-ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set External Ai
+         * @description Allow or forbid using this document with an external AI provider. Owners and admins only.
+         */
+        put: operations["set_external_ai_api_v1_organizations__organization_id__documents__document_id__external_ai_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -321,6 +400,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AIInfoResponse
+         * @description What happens to a question, so that the UI can warn people before they ask.
+         */
+        AIInfoResponse: {
+            /** Excluded Documents */
+            excluded_documents: number;
+            /** Is External */
+            is_external: boolean;
+            /** Is Free Tier */
+            is_free_tier: boolean;
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+            /** Searchable Documents */
+            searchable_documents: number;
+        };
         /** Body_upload_document_api_v1_organizations__organization_id__documents_post */
         Body_upload_document_api_v1_organizations__organization_id__documents_post: {
             /**
@@ -328,6 +425,42 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** CitationResponse */
+        CitationResponse: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Filename */
+            filename: string | null;
+            /** Number */
+            number: number;
+            /** Page Number */
+            page_number: number | null;
+            /** Snippet */
+            snippet: string | null;
+        };
+        /** ConversationCreate */
+        ConversationCreate: {
+            /** Title */
+            title: string;
+        };
+        /** ConversationResponse */
+        ConversationResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
         };
         /** DependencyStatus */
         DependencyStatus: {
@@ -361,6 +494,8 @@ export interface components {
             created_at: string;
             /** Error */
             error: string | null;
+            /** External Ai Allowed */
+            external_ai_allowed: boolean;
             /** Filename */
             filename: string;
             /**
@@ -412,6 +547,11 @@ export interface components {
             code: string;
             /** Detail */
             detail: string;
+        };
+        /** ExternalAIUpdate */
+        ExternalAIUpdate: {
+            /** Allowed */
+            allowed: boolean;
         };
         /** HealthResponse */
         HealthResponse: {
@@ -472,6 +612,29 @@ export interface components {
          * @enum {string}
          */
         MembershipStatus: "active" | "suspended";
+        /** MessageResponse */
+        MessageResponse: {
+            /** Citations */
+            citations: components["schemas"]["CitationResponse"][];
+            /** Content */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            role: components["schemas"]["MessageRole"];
+        };
+        /**
+         * MessageRole
+         * @enum {string}
+         */
+        MessageRole: "user" | "assistant";
         /** OrganizationCreate */
         OrganizationCreate: {
             /** Name */
@@ -494,6 +657,11 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** QuestionCreate */
+        QuestionCreate: {
+            /** Question */
+            question: string;
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -776,6 +944,171 @@ export interface operations {
             };
         };
     };
+    read_ai_info_api_v1_organizations__organization_id__ai_info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIInfoResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_conversations_api_v1_organizations__organization_id__conversations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"][];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_conversation_api_v1_organizations__organization_id__conversations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_messages_api_v1_organizations__organization_id__conversations__conversation_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"][];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ask_question_api_v1_organizations__organization_id__conversations__conversation_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"][];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_documents_api_v1_organizations__organization_id__documents_get: {
         parameters: {
             query?: {
@@ -926,6 +1259,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DownloadResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_external_ai_api_v1_organizations__organization_id__documents__document_id__external_ai_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalAIUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentResponse"];
                 };
             };
             /** @description Error with a stable `code` */

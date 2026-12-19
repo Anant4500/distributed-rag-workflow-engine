@@ -6,10 +6,11 @@ A missing required value (for example a database password) stops the process imm
 a clear error instead of failing later in the middle of a request.
 """
 
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -59,10 +60,35 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 20 * 1024 * 1024
 
     # --- Ingestion ------------------------------------------------------------
+    # Supported models and their vector dimensions: app/services/embeddings.py.
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
     # Where the embedding model is stored. The Docker image contains it; elsewhere it is
     # downloaded on first use (about 70 MB).
     embedding_cache_dir: str | None = None
     max_chunks_per_document: int = 5000  # roughly 1,500 full pages
+
+    # --- Questions and answers ------------------------------------------------
+    # "fake" needs no key and sends nothing anywhere. Any other value contacts a real provider.
+    llm_provider: Literal["fake", "gemini"] = "fake"
+    llm_model: str = "gemini-3.8-flash"
+    llm_api_key: SecretStr | None = Field(default=None, min_length=1)
+    llm_timeout_seconds: float = 45
+    # Only controls the warning shown to users. Consent is needed for paid providers as well.
+    llm_free_tier: bool = True
+    # US dollars per million tokens, for cost ESTIMATES. Leave empty if unknown.
+    llm_input_price_per_million: Decimal | None = None
+    llm_output_price_per_million: Decimal | None = None
+    retrieval_top_k: int = Field(default=6, ge=1, le=20)
+    # Cosine similarity below which a chunk is considered unrelated. Depends on the embedding
+    # model; measured for the default one in ADR 0008.
+    retrieval_min_similarity: float = 0.5
+
+    @field_validator(
+        "llm_api_key", "llm_input_price_per_million", "llm_output_price_per_million", mode="before"
+    )
+    @classmethod
+    def _empty_means_unset(cls, value: object) -> object:
+        return None if value == "" else value
 
     # --- Authentication -------------------------------------------------------
     # Signs access tokens. Optional here because only the API needs it: the worker is not given it.

@@ -10,8 +10,15 @@ from app.schemas.documents import (
     DocumentResponse,
     DocumentStatusResponse,
     DownloadResponse,
+    ExternalAIUpdate,
 )
-from app.security.dependencies import AppSettings, DbSession, MemberContext, OrgContext
+from app.security.dependencies import (
+    AdminContext,
+    AppSettings,
+    DbSession,
+    MemberContext,
+    OrgContext,
+)
 from app.services import documents as service
 from app.services.ingestion import ERROR_MESSAGES
 from app.services.storage import DocumentStorage, get_storage
@@ -34,6 +41,7 @@ def _document(context: OrgContext, row: service.DocumentRow) -> DocumentResponse
         status=document.status,
         error=_error(document.error_code),
         uploaded_by_email=uploader_email,
+        external_ai_allowed=document.external_ai_allowed,
         can_manage=service.can_manage(context, document),
         created_at=document.created_at,
     )
@@ -95,6 +103,14 @@ def read_status(document_id: UUID, context: MemberContext, db: DbSession) -> Doc
 def retry_document(document_id: UUID, context: MemberContext, db: DbSession) -> DocumentResponse:
     """Process a failed document again: admins and owners, or the member who uploaded it."""
     return _document(context, service.retry_document(db, context, document_id))
+
+
+@router.put("/{document_id}/external-ai")
+def set_external_ai(
+    document_id: UUID, body: ExternalAIUpdate, context: AdminContext, db: DbSession
+) -> DocumentResponse:
+    """Allow or forbid using this document with an external AI provider. Owners and admins only."""
+    return _document(context, service.set_external_ai(db, context, document_id, body.allowed))
 
 
 @router.post("/{document_id}/download")

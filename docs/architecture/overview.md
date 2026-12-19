@@ -1,11 +1,11 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M3 — Asynchronous ingestion**.
+> Living document. Updated at the end of each milestone. Current state: **M4 — Questions and answers**.
 
 ## Components
 
 ```
-                React + TypeScript UI (Vite)          container: frontend (sign-in, documents, members, status)
+                React + TypeScript UI (Vite)          container: frontend (sign-in, documents, chat, members, status)
                             |
                             v
                    FastAPI REST API  (backend/app)     container: api
@@ -63,7 +63,8 @@ Details: [ADR 0004](../decisions/0004-authentication-tokens.md) (tokens) and
 | Table | Scope | Protected by RLS |
 |---|---|---|
 | `users`, `refresh_tokens` | Global identity | No (see ADR 0005) |
-| `organizations`, `memberships`, `audit_logs`, `documents`, `ingestion_jobs`, `document_chunks` | Tenant | Yes |
+| `organizations`, `memberships`, `audit_logs`, `documents`, `ingestion_jobs`, `document_chunks`, `usage_logs` | Tenant | Yes |
+| `conversations`, `messages` | Tenant **and** user: chats are private to their owner | Yes |
 
 ## Uploading and downloading a document
 
@@ -85,6 +86,17 @@ uploaded -> processing -> ready
 The upload request stores the file and a job, then returns. A worker extracts the text, splits it
 into chunks, computes an embedding for each, and saves everything in one transaction. Duplicate
 messages, crashes and retries: [ADR 0007](../decisions/0007-async-ingestion.md).
+
+## Answering a question
+
+```
+question -> embed locally -> compare with this organization's chunks
+         -> external provider? only documents with "Allow external AI"
+         -> nothing relevant: "could not find an answer" (nothing is sent)
+         -> prompt (sources as JSON) -> model -> check citations -> store answer + usage
+```
+
+Provider choice, consent, search and limits: [ADR 0008](../decisions/0008-rag-and-llm-provider.md).
 
 ## Health vs readiness
 
@@ -113,3 +125,4 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0005 — Tenant context and row-level security](../decisions/0005-tenant-context-and-rls.md)
 - [ADR 0006 — Document storage](../decisions/0006-document-storage.md)
 - [ADR 0007 — Asynchronous ingestion](../decisions/0007-async-ingestion.md)
+- [ADR 0008 — Answering questions](../decisions/0008-rag-and-llm-provider.md)

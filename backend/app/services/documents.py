@@ -178,6 +178,24 @@ def retry_document(db: Session, context: OrgContext, document_id: uuid.UUID) -> 
     return get_document(db, context, document_id)
 
 
+def set_external_ai(
+    db: Session, context: OrgContext, document_id: uuid.UUID, allowed: bool
+) -> DocumentRow:
+    """Allow or forbid sending a document's text to an external AI provider.
+
+    Owners and admins only, even for a member's own upload. The route checks this as well.
+    """
+    if context.role.rank < Role.ADMIN.rank:
+        raise ForbiddenError("insufficient_role", "Only owners and admins can change this.")
+    document = _lock_managed_document(db, context, document_id)
+    if document.external_ai_allowed != allowed:
+        document.external_ai_allowed = allowed
+        action = "document.external_ai_allowed" if allowed else "document.external_ai_forbidden"
+        record_audit(db, context, action, "document", document_id)
+    db.commit()
+    return get_document(db, context, document_id)
+
+
 def delete_document(
     db: Session, storage: DocumentStorage, context: OrgContext, document_id: uuid.UUID
 ) -> None:

@@ -1,0 +1,281 @@
+"""Conversations, and answering a question from the organization's documents.
+
+Each question is answered on its own: earlier messages are not sent to the model. They could
+contain text from a document whose consent has been withdrawn since, or an answer made while a
+local model was in use.
+"""
+
+import logging
+import time
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.core.errors import NotFoundError, ServiceUnavailableError
+from app.core.request_context import get_correlation_id
+from app.llm import LLMError, LLMProvider, LLMResponse
+from app.models import (
+    Conversation,
+    Document,
+    DocumentChunk,
+    Message,
+    MessageRole,
+    UsageLog,
+    UsageOutcome,
+)
+from app.security.dependencies import OrgContext
+from app.services.embeddings import Embedder
+from app.services.grounding import build_request, check_answer
+from app.services.retrieval import RetrievedChunk, search
+
+logger = logging.getLogger(__name__)
+
+NOT_SUPPORTED_ANSWER = (
+    "I could not find an answer to this in the documents that I am allowed to use."
+)
+SNIPPET_LENGTH = 300
+
+ERROR_MESSAGES = {
+    "model_quota_exceeded": "The AI provider's usage limit is reached. Please try again later.",
+    "model_timeout": "The AI model took too long to answer. Please try again.",
+    "model_declined": "The AI model declined to answer this question.",
+    "model_incomplete": "The AI model's answer was cut off. Please ask a more specific question.",
+    "model_misconfigured": "The AI model is not set up correctly. Please contact an administrator.",
+    "model_unavailable": "The AI model is temporarily unavailable. Please try again.",
+}
+
+
+@dataclass(frozen=True)
+class Citation:
+    number: int
+    document_id: uuid.UUID
+    filename: str | None  # None once the document is deleted
+    page_number: int | None
+    snippet: str | None  # None once the document is deleted or processed again
+
+
+@dataclass(frozen=True)
+class MessageView:
+    message: Message
+    citations: list[Citation]
+
+
+# --- Conversations --------------------------------------------------------------------------------
+
+
+def create_conversation(db: Session, context: OrgContext, title: str) -> Conversation:
+    conversation = Conversation(
+        organization_id=context.organization_id, user_id=context.user_id, title=title
+    )
+    db.add(conversation)
+    db.commit()
+    return conversation
+
+
+def list_conversations(db: Session, context: OrgContext, limit: int) -> list[Conversation]:
+    return list(
+        db.scalars(
+            select(Conversation)
+            .where(
+                Conversation.organization_id == context.organization_id,
+                Conversation.user_id == context.user_id,
+            )
+            .order_by(Conversation.created_at.desc())
+            .limit(limit)
+        )
+    )
+
+
+def _get_conversation(db: Session, context: OrgContext, conversation_id: uuid.UUID) -> Conversation:
+    conversation = db.scalar(
+        select(Conversation).where(
+            Conversation.organization_id == context.organization_id,
+            Conversation.user_id == context.user_id,
+            Conversation.id == conversation_id,
+        )
+    )
+    if conversation is None:
+        raise NotFoundError("conversation_not_found", "Conversation not found.")
+    return conversation
+
+
+def list_messages(
+    db: Session, context: OrgContext, conversation_id: uuid.UUID
+) -> list[MessageView]:
+    _get_conversation(db, context, conversation_id)
+    messages = list(
+        db.scalars(
+            select(Message)
+            .where(
+                Message.organization_id == context.organization_id,
+                Message.conversation_id == conversation_id,
+            )
+            .order_by(Message.created_at)
+        )
+    )
+    return _with_citations(db, context, messages)
+
+
+def _with_citations(db: Session, context: OrgContext, messages: list[Message]) -> list[MessageView]:
+    """Look up what each citation points to now."""
+    references = [reference for message in messages for reference in message.citations]
+    filenames = dict(
+        db.execute(
+            select(Document.id, Document.filename).where(
+                Document.organization_id == context.organization_id,
+                Document.id.in_({uuid.UUID(r["document_id"]) for r in references}),
+            )
+        ).all()
+    )
+    contents = dict(
+        db.execute(
+            select(DocumentChunk.id, DocumentChunk.content).where(
+                DocumentChunk.organization_id == context.organization_id,
+                DocumentChunk.id.in_({uuid.UUID(r["chunk_id"]) for r in references}),
+            )
+        ).all()
+    )
+
+    def resolve(reference: dict) -> Citation:
+        document_id = uuid.UUID(reference["document_id"])
+        content = contents.get(uuid.UUID(reference["chunk_id"]))
+        return Citation(
+            number=reference["number"],
+            document_id=document_id,
+            filename=filenames.get(document_id),
+            page_number=reference["page_number"],
+            snippet=content[:SNIPPET_LENGTH] if content else None,
+        )
+
+    return [MessageView(m, [resolve(r) for r in m.citations]) for m in messages]
+
+
+# --- Answering ------------------------------------------------------------------------------------
+
+
+def ask(
+    db: Session,
+    context: OrgContext,
+    conversation_id: uuid.UUID,
+    question: str,
+    *,
+    embedder: Embedder,
+    llm: LLMProvider,
+    settings: Settings,
+) -> list[MessageView]:
+    """Answer a question and store both messages. Stores neither if the model fails."""
+    _get_conversation(db, context, conversation_id)
+    asked_at = datetime.now(UTC)
+
+    started = time.perf_counter()
+    vector = next(embedder.embed([question]))
+    chunks = search(db, context, vector, for_external_ai=llm.is_external)
+    usage = UsageLog(
+        organization_id=context.organization_id,
+        user_id=context.user_id,
+        request_id=get_correlation_id(),
+        provider=llm.name,
+        model=llm.model,
+        retrieval_ms=_milliseconds_since(started),
+        retrieved=[
+            {"chunk_id": str(c.chunk_id), "similarity": round(c.similarity, 4)} for c in chunks
+        ],
+    )
+    # End the transaction: a model can take many seconds, and waiting requests would otherwise
+    # keep all database connections busy.
+    db.commit()
+
+    answer, cited = NOT_SUPPORTED_ANSWER, []
+    if not chunks:
+        usage.outcome = UsageOutcome.NO_EVIDENCE  # nothing to send, so nothing is sent
+    else:
+        request = build_request(question, chunks, is_external=llm.is_external)
+        started = time.perf_counter()
+        try:
+            response = llm.generate(request)
+        except LLMError as exc:
+            usage.outcome = UsageOutcome.ERROR
+            usage.error_code = exc.code
+            usage.model_ms = _milliseconds_since(started)
+            db.add(usage)
+            db.commit()
+            message = ERROR_MESSAGES.get(exc.code, ERROR_MESSAGES["model_unavailable"])
+            raise ServiceUnavailableError(exc.code, message) from exc
+        usage.model_ms = _milliseconds_since(started)
+        usage.prompt_tokens = response.input_tokens
+        usage.completion_tokens = response.output_tokens
+        usage.estimated_cost_usd = estimate_cost(response, settings)
+        checked = check_answer(response.text, len(chunks))
+        usage.outcome = UsageOutcome.ANSWERED if checked else UsageOutcome.UNSUPPORTED
+        if checked:
+            answer, cited = checked
+
+    messages = [
+        _message(context, conversation_id, MessageRole.USER, question, asked_at),
+        _message(context, conversation_id, MessageRole.ASSISTANT, answer, datetime.now(UTC)),
+    ]
+    messages[1].citations = [_reference(number, chunks[number - 1]) for number in cited]
+    db.add_all([*messages, usage])
+    db.commit()
+    logger.info(
+        "question answered",
+        extra={
+            "outcome": usage.outcome,
+            "provider": llm.name,
+            "model": llm.model,
+            "chunks": len(chunks),
+            "retrieval_ms": usage.retrieval_ms,
+            "model_ms": usage.model_ms,
+        },
+    )
+    return _with_citations(db, context, messages)
+
+
+def _milliseconds_since(started: float) -> int:
+    return round((time.perf_counter() - started) * 1000)
+
+
+def _message(
+    context: OrgContext,
+    conversation_id: uuid.UUID,
+    role: MessageRole,
+    content: str,
+    created_at: datetime,
+) -> Message:
+    return Message(
+        organization_id=context.organization_id,
+        conversation_id=conversation_id,
+        role=role,
+        content=content,
+        citations=[],
+        created_at=created_at,
+    )
+
+
+def _reference(number: int, chunk: RetrievedChunk) -> dict:
+    return {
+        "number": number,
+        "chunk_id": str(chunk.chunk_id),
+        "document_id": str(chunk.document_id),
+        "page_number": chunk.page_number,
+    }
+
+
+def estimate_cost(response: LLMResponse, settings: Settings) -> Decimal | None:
+    """Cost at the configured prices, or None if a price or a token count is unknown."""
+    input_price = settings.llm_input_price_per_million
+    output_price = settings.llm_output_price_per_million
+    if (
+        input_price is None
+        or output_price is None
+        or response.input_tokens is None
+        or response.output_tokens is None
+    ):
+        return None
+    total = response.input_tokens * input_price + response.output_tokens * output_price
+    return total / 1_000_000

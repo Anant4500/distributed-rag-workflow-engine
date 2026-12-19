@@ -30,6 +30,8 @@ x-backend-image: &backend-image
   build:
     context: ./backend
     target: dev
+    args:
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
   image: ragengine-backend:dev
 
 services:
@@ -102,6 +104,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env} # API only; the worker never needs it
       # Signed download links are opened by the browser, which cannot resolve "minio".
       S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:9000
+      # Only the API talks to a language model. "fake" contacts nobody.
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_FREE_TIER: ${LLM_FREE_TIER:-true}
+      LLM_INPUT_PRICE_PER_MILLION: ${LLM_INPUT_PRICE_PER_MILLION:-}
+      LLM_OUTPUT_PRICE_PER_MILLION: ${LLM_OUTPUT_PRICE_PER_MILLION:-}
     volumes:
       - ./backend:/app # live code reload in development
     ports:

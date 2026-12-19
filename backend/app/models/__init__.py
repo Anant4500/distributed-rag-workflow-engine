@@ -1,6 +1,7 @@
 """ORM models. Import every model module here so Alembic autogenerate can discover it."""
 
 from app.models.base import Base
+from app.models.chat import Conversation, Message, MessageRole, UsageLog, UsageOutcome
 from app.models.document import Document, DocumentStatus
 from app.models.identity import RefreshToken, User
 from app.models.ingestion import DocumentChunk, IngestionJob, JobStatus
@@ -9,12 +10,17 @@ from app.models.organization import AuditLog, Membership, MembershipStatus, Orga
 __all__ = [
     "AuditLog",
     "Base",
+    "Conversation",
     "Document",
     "DocumentChunk",
     "DocumentStatus",
     "IngestionJob",
     "JobStatus",
     "Membership",
+    "Message",
+    "MessageRole",
+    "UsageLog",
+    "UsageOutcome",
     "MembershipStatus",
     "Organization",
     "RefreshToken",

@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.db.session import get_sessionmaker, tenant_session
 from app.models import Document, DocumentChunk, DocumentStatus, IngestionJob, JobStatus
-from app.services.embeddings import EMBEDDING_MODEL, MAX_TOKENS, Embedder
+from app.services.embeddings import Embedder
 from app.services.storage import DocumentStorage
 from app.services.text_processing import (
     CHUNKER_VERSION,
@@ -39,7 +39,6 @@ from app.services.text_processing import (
 logger = logging.getLogger(__name__)
 
 TASK_NAME = "ingestion.process_document"
-INDEX_VERSION = f"{EMBEDDING_MODEL}|{CHUNKER_VERSION}"
 
 MAX_ATTEMPTS = 3
 LEASE = timedelta(minutes=2)  # a worker that is silent for this long is considered dead
@@ -56,6 +55,11 @@ ERROR_MESSAGES = {
     "timed_out": "Processing took too long.",
     "processing_failed": "Something went wrong while processing this document. Please try again.",
 }
+
+
+def index_version() -> str:
+    """What produced a document's chunks: "<embedding model>|<chunker>"."""
+    return f"{get_settings().embedding_model}|{CHUNKER_VERSION}"
 
 
 class JobLostError(Exception):
@@ -222,7 +226,10 @@ class _Claim:
         pages = extract_pages(data, self.mime_type, on_page=self.heartbeat)
         embedder = load_embedder()
         chunks = chunk_pages(
-            pages, embedder.count_tokens, MAX_TOKENS, get_settings().max_chunks_per_document
+            pages,
+            embedder.count_tokens,
+            embedder.max_tokens,
+            get_settings().max_chunks_per_document,
         )
         rows = []
         vectors = embedder.embed([chunk.content for chunk in chunks])
@@ -279,7 +286,7 @@ class _Claim:
             db.execute(insert(DocumentChunk), rows)
             document.status = DocumentStatus.READY
             document.error_code = None
-            document.index_version = INDEX_VERSION
+            document.index_version = index_version()
             job.status = JobStatus.SUCCEEDED
             job.error_code = None
             job.completed_at = _now()

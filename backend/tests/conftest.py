@@ -16,6 +16,10 @@ os.environ["S3_PUBLIC_ENDPOINT_URL"] = ""  # tests open signed links from where 
 os.environ["MAX_UPLOAD_BYTES"] = "200000"  # small, so limits can be tested quickly
 # An in-process queue: test jobs must never reach the development worker.
 os.environ["CELERY_BROKER_URL"] = "memory://"
+# Tests never contact a real provider, whatever the developer's .env says.
+os.environ["LLM_PROVIDER"] = "fake"
+os.environ["LLM_API_KEY"] = ""
+os.environ["EMBEDDING_MODEL"] = "BAAI/bge-small-en-v1.5"
 os.environ["MAX_CHUNKS_PER_DOCUMENT"] = "20"
 os.environ["JWT_SECRET"] = "test-only-signing-key-" + "x" * 32
 

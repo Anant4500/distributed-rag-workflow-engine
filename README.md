@@ -3,7 +3,7 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **Week 4 — Background document processing complete.** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
+> Status: **Week 5 — Questions and answers with citations (tested with a fake model).** See [the implementation plan](docs/IMPLEMENTATION_PLAN.md)
 > and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
@@ -28,7 +28,7 @@ curl http://127.0.0.1:8000/health     # {"status":"ok"}         - process is ali
 curl http://127.0.0.1:8000/ready      # {"status":"ready",...}  - Postgres, Redis, storage reachable
 ```
 
-- Web app: <http://127.0.0.1:5173> (sign in, documents, members, system status)
+- Web app: <http://127.0.0.1:5173> (sign in, documents, chat, members, system status)
 - API docs (Swagger UI): <http://127.0.0.1:8000/docs>
 - MinIO console: <http://127.0.0.1:9001> (log in with `S3_ACCESS_KEY` / `S3_SECRET_KEY` from `.env`)
 
@@ -42,6 +42,12 @@ uv run python scripts/seed_demo.py
 Creates two organizations (Acme Corp and Globex) with three users: `alice@example.com`,
 `bob@example.com` and `carol@example.com`, who belongs to both. The shared password is
 `DEMO_PASSWORD` in [the script](backend/scripts/seed_demo.py).
+
+### Language model
+
+By default, answers come from a built-in fake that only quotes the closest passage. It needs no account
+and sends nothing anywhere. To use Google Gemini, read [the guide](docs/guides/gemini.md) first: free-tier
+prompts may be used by Google and read by people.
 
 Frontend details: [frontend/README.md](frontend/README.md).
 
@@ -80,7 +86,7 @@ uv run python -c "from worker.tasks.system import ping; print(ping.delay().get(t
 
 ```
 backend/
-  app/            FastAPI app: api/, core/ (config, logging, errors), db/ (sessions, tenant
+  app/            FastAPI app: api/, llm/ (language model providers), core/ (config, logging, errors), db/ (sessions, tenant
                   context), models/, schemas/, security/ (passwords, tokens, access rules), services/
   worker/         Celery app and tasks (shares code with app/, see ADR 0001)
   migrations/     Alembic migrations (run as the owner role)
@@ -98,6 +104,8 @@ docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation 
   `backend/tests/test_tenant_isolation.py` and `test_documents.py` attack both.
 - Uploaded files are checked by content, stored in a private bucket, and downloaded through signed
   links that expire after a minute ([ADR 0006](docs/decisions/0006-document-storage.md)).
+- A document's text is sent to an external AI provider only after an owner or admin allows it for that
+  document; off by default, and every change is logged ([ADR 0008](docs/decisions/0008-rag-and-llm-provider.md)).
 - **Not ready for public use yet:** login has no rate limiting, and there is no email verification
   ([ADR 0004](docs/decisions/0004-authentication-tokens.md)).
 - The API and worker connect as `app_user`, which is not a superuser, cannot bypass row-level

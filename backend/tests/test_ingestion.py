@@ -8,7 +8,10 @@ from sqlalchemy.exc import DBAPIError
 from app.core.config import get_settings
 from app.core.errors import ServiceUnavailableError
 from app.db.session import get_sessionmaker, tenant_session
+from app.models import Role
+from app.security.dependencies import OrgContext
 from app.services import ingestion
+from app.services.retrieval import search
 from app.services.storage import DocumentStorage
 from tests.pdf_files import make_pdf
 
@@ -17,6 +20,8 @@ pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("bucket")]
 
 class FakeEmbedder:
     """Instant and predictable. `on_embed` lets a test act in the middle of a job."""
+
+    max_tokens = 512
 
     def __init__(self, on_embed=lambda: None) -> None:
         self.on_embed = on_embed
@@ -92,7 +97,7 @@ def test_upload_is_processed_into_chunks_with_pages(tenants, sent, sql) -> None:
     rows = sql("SELECT chunk_index, page_number, content FROM document_chunks ORDER BY chunk_index")
     assert [tuple(row) for row in rows] == [(0, 1, "Page one"), (1, 2, "Page two")]
     (version,) = sql("SELECT index_version FROM documents")[0]
-    assert version == ingestion.INDEX_VERSION
+    assert version == ingestion.index_version()
 
 
 def test_unprocessable_document_fails_at_once_and_can_be_retried(tenants, sent) -> None:
@@ -308,10 +313,10 @@ def test_sweep_function_is_not_public(sql) -> None:
 
 
 def test_real_model_finds_the_right_chunk(tenants, sent) -> None:
-    from app.services.embeddings import MAX_TOKENS, get_embedder
+    from app.services.embeddings import get_embedder
 
     embedder = get_embedder()
-    assert embedder.count_tokens("कर्मचारी वार्षिक अवकाश ले सकते हैं। " * 40) > MAX_TOKENS
+    assert embedder.count_tokens("कर्मचारी वार्षिक अवकाश ले सकते हैं। " * 40) > embedder.max_tokens
     for name, content in {
         "leave.txt": b"Employees get twenty days of paid vacation every year.",
         "coffee.txt": b"The coffee machine is cleaned on Fridays.",
@@ -320,9 +325,8 @@ def test_real_model_finds_the_right_chunk(tenants, sent) -> None:
     for message in list(sent):
         ingestion.process_job(*message, DocumentStorage(get_settings()), get_embedder)
     question = next(embedder.embed(["How much holiday do I have?"]))
-    with tenant_session(UUID(tenants.org_a)) as db:
-        best = db.execute(
-            text("SELECT content FROM document_chunks ORDER BY embedding <=> :q ::vector LIMIT 1"),
-            {"q": str(question)},
-        ).scalar_one()
-    assert "vacation" in best
+    context = OrgContext(UUID(tenants.org_a), tenants.alice.id, Role.OWNER)
+    with tenant_session(context.organization_id) as db:
+        best, *others = search(db, context, question, for_external_ai=False)
+    assert "vacation" in best.content
+    assert others == []  # the coffee machine is below the similarity limit
