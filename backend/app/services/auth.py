@@ -1,0 +1,124 @@
+"""Registration, login and refresh-token rotation.
+
+Rotation: each refresh token works once and is replaced by a new one. If an already used token
+shows up again, someone has a copy, and we cannot tell the thief from the owner. So the whole
+login session (the token "family") is revoked and the user must sign in again.
+
+Exception: two browser tabs can refresh at the same instant with the same cookie. A reuse within
+a few seconds is therefore treated as that race and not as theft.
+"""
+
+import logging
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.core.errors import ConflictError, UnauthorizedError
+from app.models import RefreshToken, User
+from app.security.passwords import hash_password, verify_password
+from app.security.tokens import hash_refresh_token, new_refresh_token
+
+logger = logging.getLogger(__name__)
+
+REUSE_LEEWAY = timedelta(seconds=10)
+
+
+def register_user(db: Session, email: str, password: str) -> User:
+    user = User(email=email.lower(), password_hash=hash_password(password))
+    db.add(user)
+    try:
+        # Rely on the UNIQUE constraint: a "check first, then insert" could race.
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise ConflictError("email_taken", "An account with this email already exists.") from exc
+    logger.info("user registered", extra={"user_id": user.id})
+    return user
+
+
+def authenticate(db: Session, email: str, password: str) -> User:
+    user = db.scalar(select(User).where(User.email == email.lower()))
+    password_ok = verify_password(user.password_hash if user else None, password)
+    if user is None or not password_ok or not user.is_active:
+        logger.warning("login failed", extra={"user_id": user.id if user else None})
+        # One message for every case, so it does not reveal whether the email exists.
+        raise UnauthorizedError("invalid_credentials", "Incorrect email or password.")
+    return user
+
+
+def _issue(db: Session, settings: Settings, user_id: uuid.UUID, family_id: uuid.UUID) -> str:
+    token = new_refresh_token()
+    db.add(
+        RefreshToken(
+            user_id=user_id,
+            family_id=family_id,
+            token_hash=hash_refresh_token(token),
+            expires_at=datetime.now(UTC) + timedelta(days=settings.refresh_token_days),
+        )
+    )
+    return token
+
+
+def start_session(db: Session, settings: Settings, user: User) -> str:
+    """Create the first refresh token of a new login and return it (the only time it is seen)."""
+    db.execute(
+        delete(RefreshToken).where(
+            RefreshToken.user_id == user.id, RefreshToken.expires_at < datetime.now(UTC)
+        )
+    )
+    token = _issue(db, settings, user.id, family_id=uuid.uuid4())
+    db.commit()
+    return token
+
+
+def _revoke_family(db: Session, family_id: uuid.UUID) -> None:
+    db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+
+
+def rotate_session(db: Session, settings: Settings, token: str | None) -> tuple[User, str]:
+    """Exchange a refresh token for a new one. Returns the user and the new token."""
+    invalid = UnauthorizedError("invalid_refresh_token", "Please sign in again.")
+    if not token:
+        raise invalid
+    # FOR UPDATE: if the same token arrives twice at once, the second waits for the first.
+    stored = db.scalar(
+        select(RefreshToken)
+        .where(RefreshToken.token_hash == hash_refresh_token(token))
+        .with_for_update()
+    )
+    now = datetime.now(UTC)
+    if stored is None or stored.revoked_at is not None or stored.expires_at <= now:
+        raise invalid
+    if stored.used_at is not None and now - stored.used_at > REUSE_LEEWAY:
+        _revoke_family(db, stored.family_id)
+        db.commit()
+        logger.warning("refresh token reuse: session revoked", extra={"user_id": stored.user_id})
+        raise invalid
+    user = db.get(User, stored.user_id)
+    if user is None or not user.is_active:
+        raise invalid
+    if stored.used_at is None:
+        stored.used_at = now
+    new_token = _issue(db, settings, user.id, stored.family_id)
+    db.commit()
+    return user, new_token
+
+
+def end_session(db: Session, token: str | None) -> None:
+    """Log out: revoke this login session. Unknown tokens are ignored."""
+    if not token:
+        return
+    family_id = db.scalar(
+        select(RefreshToken.family_id).where(RefreshToken.token_hash == hash_refresh_token(token))
+    )
+    if family_id is not None:
+        _revoke_family(db, family_id)
+        db.commit()

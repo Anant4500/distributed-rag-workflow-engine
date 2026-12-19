@@ -14,6 +14,7 @@ from pathlib import Path
 
 # Building the schema never connects to anything, but Settings requires these values to exist.
 os.environ.setdefault("DB_APP_PASSWORD", "not-used-for-openapi-export")
+os.environ.setdefault("JWT_SECRET", "not-used-for-openapi-export-" + "x" * 32)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 

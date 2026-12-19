@@ -1,0 +1,48 @@
+"""Application errors that map to a clean JSON response: {"detail": ..., "code": ...}.
+
+Services raise these instead of FastAPI's HTTPException, so the same service code can be used by
+the worker, which has no HTTP. `code` is stable and machine-readable; `detail` is for people.
+"""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+
+class AppError(Exception):
+    status_code = 400
+
+    def __init__(self, code: str, detail: str) -> None:
+        super().__init__(detail)
+        self.code = code
+        self.detail = detail
+
+
+class UnauthorizedError(AppError):
+    """Not signed in, or the credentials are invalid."""
+
+    status_code = 401
+
+
+class ForbiddenError(AppError):
+    """Signed in and a member, but the role does not allow this action."""
+
+    status_code = 403
+
+
+class NotFoundError(AppError):
+    """Missing, or not visible to this user. Deliberately the same answer for both."""
+
+    status_code = 404
+
+
+class ConflictError(AppError):
+    status_code = 409
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
+        headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
+        return JSONResponse(
+            {"detail": exc.detail, "code": exc.code}, status_code=exc.status_code, headers=headers
+        )
