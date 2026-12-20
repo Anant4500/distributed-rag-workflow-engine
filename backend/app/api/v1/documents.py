@@ -101,7 +101,7 @@ def read_status(document_id: UUID, context: MemberContext, db: DbSession) -> Doc
 
 @router.post("/{document_id}/retry", status_code=status.HTTP_202_ACCEPTED)
 def retry_document(document_id: UUID, context: MemberContext, db: DbSession) -> DocumentResponse:
-    """Process a failed document again: admins and owners, or the member who uploaded it."""
+    """Process a failed or outdated document again: admins, owners, or the uploading member."""
     return _document(context, service.retry_document(db, context, document_id))
 
 

@@ -164,7 +164,7 @@ function Documents({ organizationId }: { organizationId: string }) {
               >
                 {STATUS[document.status].label}
               </span>
-              {document.can_manage && document.status === 'failed' && (
+              {document.can_manage && document.error && (
                 <button
                   type="button"
                   aria-label={`Retry ${document.filename}`}

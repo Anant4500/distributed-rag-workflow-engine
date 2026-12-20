@@ -198,7 +198,9 @@ def _set_failed(document: Document, job: IngestionJob, code: str) -> None:
     job.status = JobStatus.FAILED
     job.error_code = code
     job.completed_at = _now()
-    document.status = DocumentStatus.FAILED
+    # If it was processed before, its old chunks are still complete: they are only ever replaced
+    # together with a success. So it stays usable, and the error tells that the new attempt failed.
+    document.status = DocumentStatus.READY if document.index_version else DocumentStatus.FAILED
     document.error_code = code
 
 

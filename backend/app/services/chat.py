@@ -38,7 +38,6 @@ logger = logging.getLogger(__name__)
 NOT_SUPPORTED_ANSWER = (
     "I could not find an answer to this in the documents that I am allowed to use."
 )
-SNIPPET_LENGTH = 300
 
 ERROR_MESSAGES = {
     "model_quota_exceeded": "The AI provider's usage limit is reached. Please try again later.",
@@ -56,7 +55,7 @@ class Citation:
     document_id: uuid.UUID
     filename: str | None  # None once the document is deleted
     page_number: int | None
-    snippet: str | None  # None once the document is deleted or processed again
+    snippet: str | None  # the whole passage; None once the document is deleted or processed again
 
 
 @dataclass(frozen=True)
@@ -143,13 +142,12 @@ def _with_citations(db: Session, context: OrgContext, messages: list[Message]) -
 
     def resolve(reference: dict) -> Citation:
         document_id = uuid.UUID(reference["document_id"])
-        content = contents.get(uuid.UUID(reference["chunk_id"]))
         return Citation(
             number=reference["number"],
             document_id=document_id,
             filename=filenames.get(document_id),
             page_number=reference["page_number"],
-            snippet=content[:SNIPPET_LENGTH] if content else None,
+            snippet=contents.get(uuid.UUID(reference["chunk_id"])),
         )
 
     return [MessageView(m, [resolve(r) for r in m.citations]) for m in messages]

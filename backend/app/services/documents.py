@@ -165,10 +165,18 @@ def get_status(
 
 
 def retry_document(db: Session, context: OrgContext, document_id: uuid.UUID) -> DocumentRow:
-    """Process a failed document again, with a new job and fresh attempts."""
+    """Process a document again, with a new job and fresh attempts.
+
+    Possible if it failed, or if its chunks were made by an older version of the chunker or by
+    another embedding model.
+    """
     document = _lock_managed_document(db, context, document_id)
-    if document.status != DocumentStatus.FAILED:
-        raise ConflictError("not_failed", "Only documents that failed can be retried.")
+    outdated = (
+        document.status == DocumentStatus.READY
+        and document.index_version != ingestion.index_version()
+    )
+    if document.status != DocumentStatus.FAILED and not outdated:
+        raise ConflictError("not_failed", "Only failed or outdated documents can be retried.")
     document.status = DocumentStatus.UPLOADED
     document.error_code = None
     job = ingestion.create_job(db, document)

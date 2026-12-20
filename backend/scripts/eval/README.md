@@ -51,7 +51,8 @@ contains the whole quote. Quotes stay valid if the chunk size changes; chunk num
 
 **Splits.** Each type is divided equally into `tune` (30) and `test` (30), before the first search was run.
 Settings may only be chosen by looking at `tune`. `test` then shows whether the choice also works for
-other questions. `--details` therefore never shows single `test` questions. The table by type mixes both
+other questions. That is convincing only the first time: `test` has been used for several comparisons by now, so
+it is [no longer an independent holdout](../../../docs/benchmarks/week6-retrieval.md#limits). `--details` therefore never shows single `test` questions. The table by type mixes both
 splits, so it is for describing results, not for choosing settings.
 
 ## Metrics

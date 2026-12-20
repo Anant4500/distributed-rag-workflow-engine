@@ -7,6 +7,29 @@ Full result, with every question and timing: [week6-comparison.json](week6-compa
 [evaluation README](../../backend/scripts/eval/README.md). How the searches work:
 [ADR 0009](../decisions/0009-hybrid-retrieval.md).
 
+**Measured with version 1 of the chunker.** Version 2 cuts documents differently. One run with it, on the same
+questions, is in [passage-splitting-v2.json](passage-splitting-v2.json):
+
+| Split, mode | Recall@6, v1 -> v2 | MRR@6, v1 -> v2 | First result relevant, v1 -> v2 |
+|---|---|---|---|
+| tune, vector | 0.958 -> 0.958 | 0.758 -> 0.755 | 16 -> 15 of 24 |
+| tune, keyword | 0.958 -> 0.958 | 0.821 -> 0.847 | 18 -> 19 of 24 |
+| tune, hybrid | 0.958 -> 0.958 | 0.802 -> 0.842 | 17 -> 19 of 24 |
+| test, vector | 0.875 -> 0.917 | 0.722 -> 0.713 | 15 -> 14 of 24 |
+| test, keyword | 0.875 -> 0.833 | 0.772 -> 0.760 | 17 -> 17 of 24 |
+| test, hybrid | 0.958 -> 0.958 | 0.799 -> 0.802 | 17 -> 17 of 24 |
+
+**The same 60 questions were used again, including the test split.** So this shows only that search did not
+clearly change on these questions. It is not an independent test of version 2. The results file does not name the
+chunker version; it was measured with version 2.
+
+**Version 3 was not measured separately.** It only changes how underlined titles are split. None of the 14 documents
+here has one: their passages are the same as with version 2, so its results still apply. For the same reason, they
+say nothing about the effect of that change.
+
+These are differences of one or two questions, in both directions: no proof of better or worse search. These
+documents have no numbered headings, so they do not show the effect of that rule. Everything below is version 1.
+
 ## Results
 
 **Test split** (24 questions with an answer, 6 without). It was measured only after all settings were fixed.
@@ -203,10 +226,11 @@ approved comparison above, for every question.
 - Small, made-up collection, written by one author. Scores would probably be lower with thousands of chunks.
 - One answerable question moves recall by up to 4 points, one unanswerable question its share by 17.
 - Equal runs show that the result is reproducible, not that it is statistically certain.
-- **The test split is no longer untouched.** It was used for the vector baselines, for the comparison of vector,
-  keyword and hybrid search, and for the reranker experiment. Settings were chosen on tune only, but the test
-  results are known now and could influence later decisions. The results here stay valid as a record. Future
-  tuning or optimization should be confirmed with new, independent questions.
+- **The test split is no longer an independent holdout.** The same questions were used for the vector baselines,
+  for the comparison of vector, keyword and hybrid search, for the reranker experiment, and for version 2 of the
+  chunker. Settings were chosen on tune only, but the test results are known now and could influence later
+  decisions. Repeated tuning against them would make the numbers look better than search really is. The results
+  here stay valid as a record. Future tuning or optimization should be confirmed with new, independent questions.
 - Some questions are easier than their type suggests: see the
   [validation report](../../backend/scripts/eval/VALIDATION.md).
 
