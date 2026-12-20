@@ -41,6 +41,10 @@ our servers only with consent:
   numbered again. `grounding.py` then stops if a passage is marked as not allowed; that check uses the
   value from the search and only guards against mistakes in our code.
 - If no allowed passage is left, nothing is sent, not even the question.
+- If there is no answer, the user reads why. Three texts: no document may be sent, so none was searched; the searched
+  documents have no answer; or they have none, and N other documents were left out. The app never says that the answer
+  *is* in a document that was left out, because it has not looked. Every member can see the list of documents, so the
+  number reveals nothing new.
 - Prompts contain no names, emails, filenames or organization names.
 - Earlier messages are not sent: they may quote a document whose consent was withdrawn since.
 
@@ -127,7 +131,8 @@ often PostgreSQL would choose it.
   - an answer without any citation,
   - a number of a source that was not given, such as `[7]` or `[1, 7]`,
   - ranges and broken references: `[1-3]`, `[1;2]`, `[^1]`, `[]`, `[Source 1]`, `[1`.
-- **"Not found" is not an error.** If the answer starts with `NOT_FOUND`, the user reads "I could not find an answer".
+- **"Not found" is not an error.** If the answer starts with `NOT_FOUND`, the user reads "I could not find an answer"
+  and, if documents were left out, how many.
 - **What stays ordinary text:** brackets with letters (`[a-z]`, `[HX-200]`), and those where every number has four or more
   digits (`[2020-2021]`). Round brackets never count as a citation.
 - **The price: some good answers are hidden.** "It takes [1-3] days [2]" is rejected, because nothing tells such a

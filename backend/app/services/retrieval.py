@@ -207,3 +207,14 @@ def count_documents(db: Session, context: OrgContext, *, for_external_ai: bool) 
         )
     ).one()
     return searchable, total - searchable
+
+
+def count_by_consent(db: Session, context: OrgContext) -> tuple[int, int]:
+    """Documents that could be searched: those allowed for external AI, and those not allowed."""
+    allowed, not_allowed = db.execute(
+        select(
+            func.count().filter(Document.external_ai_allowed.is_(True)),
+            func.count().filter(Document.external_ai_allowed.is_(False)),
+        ).where(_searchable(context, for_external_ai=False))
+    ).one()
+    return allowed, not_allowed
