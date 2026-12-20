@@ -268,7 +268,7 @@ def test_command_saves_the_answers(migrated_db, command, log, tmp_path, capsys) 
     live.main(["--send-to-google", "--only", "C01", "I01", "--pause", "0", "--save", str(path)])
     report = json.loads(path.read_text(encoding="utf-8"))
     assert (report["requests"], report["stopped_early"], report["not_asked"]) == (2, None, [])
-    assert (report["model"], report["thinking_level"]) == ("gemini-3.8-flash", "low")
+    assert (report["model"], report["thinking_level"]) == ("gemini-3.5-flash-lite", "low")
     assert [(r["id"], r["outcome"]) for r in report["results"]] == [
         ("C01", "answered"),
         ("I01", "answered"),

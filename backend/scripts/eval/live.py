@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import ServiceUnavailableError
+from app.core.logging import setup_logging
 from app.db.session import get_engine, get_sessionmaker, set_tenant_context
 from app.llm import LLMProvider
 from app.llm.gemini import GeminiProvider
@@ -362,4 +363,5 @@ def main(argv: list[str] | None = None) -> None:
 
 
 if __name__ == "__main__":
+    setup_logging("WARNING")  # shows details of a failed call, such as its HTTP status
     main()

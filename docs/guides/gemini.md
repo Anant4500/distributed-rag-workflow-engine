@@ -17,7 +17,7 @@ Use only made-up sample documents.
 Free access is not guaranteed. It depends on the model, your country and your account.
 
 1. Sign in to [Google AI Studio](https://aistudio.google.com).
-2. Open the [pricing page](https://ai.google.dev/gemini-api/docs/pricing), find `gemini-3.8-flash` and
+2. Open the [pricing page](https://ai.google.dev/gemini-api/docs/pricing), find `gemini-3.5-flash-lite` and
    confirm that "Free Tier" still says "Free of charge".
 3. Check that the model is not listed as deprecated on the
    [deprecations page](https://ai.google.dev/gemini-api/docs/deprecations).
@@ -38,7 +38,7 @@ put it in chat, code, screenshots or the frontend.
 
 ```
 LLM_PROVIDER=gemini
-LLM_MODEL=gemini-3.8-flash
+LLM_MODEL=gemini-3.5-flash-lite
 LLM_API_KEY=<your key>
 LLM_FREE_TIER=true
 ```
@@ -51,10 +51,12 @@ These have good defaults and are optional:
 | `LLM_THINKING_LEVEL` | low | `low`, `medium` or `high`. More takes longer and uses more tokens. Models before Gemini 3 refuse this setting |
 
 Optional, for cost estimates: copy the current prices per million tokens from the pricing page into
-`LLM_INPUT_PRICE_PER_MILLION` and `LLM_OUTPUT_PRICE_PER_MILLION`. Google lists a price change for
-this model on 1 January 2027.
+`LLM_INPUT_PRICE_PER_MILLION` and `LLM_OUTPUT_PRICE_PER_MILLION`.
 
-Apply it with `docker compose up -d api`. **From now on, questions really go to Google.**
+**Why this model?** In [our first test](../benchmarks/gemini-first-use.md) it usually replied in 1 to 2 seconds. The larger
+`gemini-3.8-flash` needed 28 to 59 seconds on the free tier, and half of its calls failed.
+
+Apply it with `docker compose up -d --no-deps api`. Saving `.env` alone changes nothing. **From now on, questions really go to Google.**
 
 To test with made-up documents first, leave `LLM_PROVIDER=fake` and set only the key. Then use the script in the
 [evaluation README](../../backend/scripts/eval/README.md#ask-a-real-model). It sends at most 50 requests in total.
@@ -74,5 +76,5 @@ yellow privacy warning must be visible.
 
 ## Go back
 
-Set `LLM_PROVIDER=fake` and run `docker compose up -d api`. If a key may have leaked, delete it in AI
+Set `LLM_PROVIDER=fake` and run `docker compose up -d --no-deps api`. If a key may have leaked, delete it in AI
 Studio.

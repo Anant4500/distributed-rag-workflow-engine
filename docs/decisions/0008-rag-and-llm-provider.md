@@ -3,20 +3,26 @@
 - Status: accepted
 - Date: 2026-12-19 (corrected the same day after two reviews: evidence about the vector index, consent
   re-check, citation format, meaning of the timeout). 2026-12-20: limit for the whole call, thinking
-  level, rules for sources that disagree, answers with a bad citation are rejected
+  level, rules for sources that disagree, answers with a bad citation are rejected,
+  first real calls and `gemini-3.5-flash-lite` as default model
 
 ## Provider
 
 - The app talks to an `LLMProvider` (`backend/app/llm/`): send a prompt, get text and token counts.
   Adapters: `fake` (default, offline) and `gemini`. Groq, Anthropic or OpenAI need one new file.
 - Chosen by `LLM_PROVIDER`, `LLM_MODEL` and `LLM_API_KEY`. One model, no routing.
+- **Default model: `gemini-3.5-flash-lite`** (since 2026-12-20). On the free tier, 4 of 8 calls to `gemini-3.8-flash` failed and its
+  replies took 28 to 59 seconds. Of 37 calls to the smaller model 1 failed, and replies took 0.7 to 4.7 seconds. It once said
+  "not found" although it had the passage. These are few calls, and mostly different questions:
+  [results and limits](../benchmarks/gemini-first-use.md).
 - Gemini is called over plain HTTPS with `httpx`. A failed call is never repeated automatically and
   there is no fallback to another model or plan, so the app cannot cause surprise costs by itself.
 - Tests always use fakes; the Gemini adapter is tested against simulated responses. `conftest.py` protects
   this twice: it removes the key and selects `fake`, and it stops the adapter from contacting any other
   computer.
 - `LLM_THINKING_LEVEL` is `low`, `medium` or `high`; other values stop the app at startup. We begin with `low`:
-  Google suggests it for fast chat, and thinking uses up the tokens of the answer. **Not measured yet.**
+  Google suggests it for fast chat, and thinking uses up the tokens of the answer. Only `low` was used with real calls, so we
+  do not know whether more would help.
 - An answer that is empty, cut off, blocked or unreadable is an error. It is never shown, stored or reported
   as "not found".
 
@@ -110,8 +116,8 @@ often PostgreSQL would choose it.
 - **Sources that disagree:** the instructions tell the model to state each claim with its own citation and not
   to choose one. Claims about different companies, places or periods are not a disagreement. The model sees
   only the text of a passage, no filename (see above). If that text does not name its company, the model cannot
-  know it, and is told to say that this is unclear. These are instructions, not a guarantee: whether the model
-  follows them can only be seen with real calls.
+  know it, and is told to say that this is unclear. These are instructions, not a guarantee. With
+  real calls the model followed them in the one example of each kind that we tried.
 - **Citation format: single numbers only.** `[1]`, `[2][3]`, `[1, 2]` and `【1】` are citations; they are
   stored as `[1][2]`.
 - **One bad reference rejects the whole answer** (decided 2026-12-20). Before, only the wrong number was removed. Its
@@ -125,8 +131,8 @@ often PostgreSQL would choose it.
 - **What stays ordinary text:** brackets with letters (`[a-z]`, `[HX-200]`), and those where every number has four or more
   digits (`[2020-2021]`). Round brackets never count as a citation.
 - **The price: some good answers are hidden.** "It takes [1-3] days [2]" is rejected, because nothing tells such a
-  range from a citation. The instructions tell the model to use square brackets only for citations. How often
-  it fails to do so is not known yet.
+  range from a citation. The instructions tell the model to use square brackets only for citations. In the first
+  40 real replies no answer was rejected.
 - **A citation is not proof.** The check sees that the source exists, not that it supports the sentence. It also
   cannot tell whether *every* sentence has a citation: one valid citation and no bad one is enough.
   Readers have to open the source to check.

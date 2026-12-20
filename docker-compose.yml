@@ -106,7 +106,7 @@ services:
       S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:9000
       # Only the API talks to a language model. "fake" contacts nobody.
       LLM_PROVIDER: ${LLM_PROVIDER:-fake}
-      LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
       LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL:-low}
