@@ -1,14 +1,14 @@
-import { type FormEvent, useState } from 'react'
-import { NavLink, useNavigate, useParams } from 'react-router'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
 
-import { Button, Card, ErrorNote } from '../components/ui'
+import { Button, ErrorNote } from '../components/ui'
+import { ConversationList } from '../features/chat/ConversationList'
 import {
   type AIInfo,
   type ChatMessage,
   type Citation,
   useAIInfo,
   useAsk,
-  useConversations,
   useCreateConversation,
   useMessages,
 } from '../features/chat/queries'
@@ -18,28 +18,19 @@ const PROVIDER_NAMES: Record<string, string> = { gemini: 'Google' }
 export function ChatPage() {
   const { organizationId = '', conversationId } = useParams()
   const { data: info, error } = useAIInfo(organizationId)
-  const { data: conversations } = useConversations(organizationId)
   if (error) return <ErrorNote>{error.message}</ErrorNote>
   if (!info) return <p className="text-sm text-slate-500">Loading…</p>
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:flex md:min-h-0 md:grow md:flex-col">
       <PrivacyNotice info={info} />
-      <div className="grid gap-6 md:grid-cols-[14rem_1fr]">
-        <nav aria-label="Conversations" className="space-y-1 text-sm">
-          <NavLink to={`/organizations/${organizationId}/chat`} end className={conversationLink}>
-            + New chat
-          </NavLink>
-          {conversations?.map((conversation) => (
-            <NavLink
-              key={conversation.id}
-              to={`/organizations/${organizationId}/chat/${conversation.id}`}
-              className={conversationLink}
-            >
-              {conversation.title}
-            </NavLink>
-          ))}
-        </nav>
+      {/* minmax(0, …) keeps long titles and words from making the page wider than the screen. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:min-h-72 md:grow md:basis-0 md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
+        <ConversationList
+          key={organizationId}
+          organizationId={organizationId}
+          activeId={conversationId}
+        />
         {/* `key` resets the text field and errors when switching conversation. */}
         <Thread
           key={`${organizationId}/${conversationId ?? 'new'}`}
@@ -51,13 +42,10 @@ export function ChatPage() {
   )
 }
 
-const conversationLink = ({ isActive }: { isActive: boolean }) =>
-  `block truncate rounded-lg px-3 py-2 ${isActive ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100'}`
-
 function PrivacyNotice({ info }: { info: AIInfo }) {
   const provider = PROVIDER_NAMES[info.provider] ?? info.provider
   return (
-    <div className="space-y-3 text-sm">
+    <div className="space-y-2 text-sm">
       {info.is_free_tier && (
         <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
           <p className="font-semibold">Do not enter confidential or personal information.</p>
@@ -107,6 +95,18 @@ function Thread({
   const isBusy = create.isPending || ask.isPending
   const actionError = create.error ?? ask.error
 
+  // Show the newest part when a chat is opened and after each question or answer. "nearest" does
+  // not scroll if it is already visible, and shows the beginning of a long answer.
+  const newest = useRef<HTMLDivElement>(null)
+  const thread = useRef<HTMLElement>(null)
+  const exchanges = inPairs(messages ?? [])
+  const hasPending = isBusy || actionError !== null
+  useEffect(() => {
+    if (!newest.current) return
+    newest.current.scrollIntoView({ block: 'nearest' })
+    thread.current?.scrollIntoView({ block: 'nearest' }) // on a phone: show the question box too
+  }, [exchanges.length, isBusy, actionError])
+
   if (error) return <ErrorNote>{error.message}</ErrorNote>
 
   async function submit(event: FormEvent) {
@@ -130,28 +130,52 @@ function Thread({
   }
 
   return (
-    <Card>
-      <div className="space-y-4" aria-live="polite">
+    <section
+      ref={thread}
+      className="flex max-h-[85dvh] flex-col rounded-xl border border-slate-200 bg-white shadow-sm md:max-h-none"
+    >
+      {/* Only this part scrolls. `tabIndex`: so that the arrow keys work here too. */}
+      <div
+        role="log"
+        aria-label="Messages"
+        tabIndex={0}
+        className="min-h-0 grow space-y-4 overflow-y-auto rounded-t-xl p-6 focus-visible:outline-2 focus-visible:outline-blue-600 md:overscroll-contain"
+      >
         {isLoading && <p className="text-sm text-slate-500">Loading…</p>}
         {!conversationId && !isBusy && (
           <p className="text-sm text-slate-500">
             Ask a question about this organization&apos;s documents.
           </p>
         )}
-        {messages?.map((message) => (
-          <MessageItem key={message.id} message={message} />
+        {exchanges.map((exchange, index) => (
+          <div
+            key={exchange[0].id}
+            ref={!hasPending && index === exchanges.length - 1 ? newest : undefined}
+            className={EXCHANGE}
+          >
+            {exchange.map((message) => (
+              <MessageItem key={message.id} message={message} />
+            ))}
+          </div>
         ))}
-        {isBusy && (
-          <>
-            <p className="ml-auto w-fit max-w-prose rounded-xl bg-slate-900 px-4 py-2 text-sm text-white">
-              {question}
-            </p>
-            <p className="text-sm text-slate-500">Searching the documents…</p>
-          </>
+        {hasPending && (
+          <div ref={newest} className={EXCHANGE}>
+            {isBusy && (
+              <>
+                <p className="ml-auto w-fit max-w-prose rounded-xl bg-slate-900 px-4 py-2 text-sm break-words whitespace-pre-wrap text-white">
+                  {question}
+                </p>
+                <p className="text-sm text-slate-500">Searching the documents…</p>
+              </>
+            )}
+            {actionError && <ErrorNote>{actionError.message}</ErrorNote>}
+          </div>
         )}
-        {actionError && <ErrorNote>{actionError.message}</ErrorNote>}
       </div>
-      <form className="mt-6 flex items-end gap-3" onSubmit={(event) => void submit(event)}>
+      <form
+        className="flex items-end gap-3 border-t border-slate-200 px-6 py-4"
+        onSubmit={(event) => void submit(event)}
+      >
         <label className="grow space-y-1">
           <span className="text-sm font-medium text-slate-700">Your question</span>
           <textarea
@@ -168,8 +192,15 @@ function Thread({
           Ask
         </Button>
       </form>
-    </Card>
+    </section>
   )
+}
+
+const EXCHANGE = 'scroll-my-4 space-y-4'
+
+/** A question and its answer are always stored together. */
+function inPairs(messages: ChatMessage[]): ChatMessage[][] {
+  return messages.flatMap((_, index) => (index % 2 ? [] : [messages.slice(index, index + 2)]))
 }
 
 const citationId = (message: ChatMessage, number: number) => `source-${message.id}-${number}`
@@ -222,7 +253,7 @@ function MessageItem({ message }: { message: ChatMessage }) {
 
 function Source({ id, citation }: { id: string; citation: Citation }) {
   return (
-    <details id={id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+    <details id={id} className="scroll-my-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
       <summary className="cursor-pointer text-slate-700">
         [{citation.number}] {citation.filename ?? 'Deleted document'}
         {citation.page_number !== null && `, page ${citation.page_number}`}

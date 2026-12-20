@@ -2,11 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, type Schema, unwrap } from '../../api/client'
 
+export type Conversation = Schema<'ConversationResponse'>
 export type ChatMessage = Schema<'MessageResponse'>
 export type Citation = Schema<'CitationResponse'>
 export type AIInfo = Schema<'AIInfoResponse'>
 
 const CONVERSATIONS_PATH = '/api/v1/organizations/{organization_id}/conversations'
+const CONVERSATION_PATH =
+  '/api/v1/organizations/{organization_id}/conversations/{conversation_id}'
 const MESSAGES_PATH =
   '/api/v1/organizations/{organization_id}/conversations/{conversation_id}/messages'
 
@@ -65,6 +68,28 @@ export function useCreateConversation(organizationId: string) {
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: chatKey(organizationId) }),
   })
+}
+
+export function useConversationActions(organizationId: string) {
+  const queryClient = useQueryClient()
+  // `exact`: only the list. Also after an error: the chat may have been deleted in another tab.
+  const onSettled = () =>
+    queryClient.invalidateQueries({ queryKey: chatKey(organizationId), exact: true })
+  const path = (conversationId: string) => ({
+    path: { organization_id: organizationId, conversation_id: conversationId },
+  })
+  return {
+    rename: useMutation({
+      mutationFn: async ({ conversationId, title }: { conversationId: string; title: string }) =>
+        unwrap(await api.PATCH(CONVERSATION_PATH, { params: path(conversationId), body: { title } })),
+      onSettled,
+    }),
+    remove: useMutation({
+      mutationFn: async (conversationId: string) =>
+        unwrap(await api.DELETE(CONVERSATION_PATH, { params: path(conversationId) })),
+      onSettled,
+    }),
+  }
 }
 
 export function useAsk(organizationId: string) {

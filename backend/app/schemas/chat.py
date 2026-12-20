@@ -6,9 +6,15 @@ from pydantic import BaseModel, StringConstraints
 
 from app.models import MessageRole
 
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
 
 class ConversationCreate(BaseModel):
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    title: Title
+
+
+class ConversationUpdate(BaseModel):
+    title: Title
 
 
 class ConversationResponse(BaseModel):

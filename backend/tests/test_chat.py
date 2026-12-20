@@ -866,6 +866,84 @@ def test_chats_are_private_to_their_owner(new_user, use_llm_for, add_document) -
     assert len(member.http.get(f"{_org(org)}/conversations").json()) == 1
 
 
+# --- Renaming and deleting a chat -----------------------------------------------------------------
+
+
+def test_rename_and_delete_a_chat(tenants, spy, add_document, sql) -> None:
+    add_document(tenants.alice, tenants.org_a, allow=True)
+    http, chats = tenants.alice.http, f"{_org(tenants.org_a)}/conversations"
+    first, other = (_conversation(tenants.alice, tenants.org_a) for _ in range(2))
+    for messages in (first, other):
+        _ask(tenants.alice, tenants.org_a, url=messages)
+    chat = first.removesuffix("/messages")
+
+    renamed = http.patch(chat, json={"title": "  Holidays  "})
+    assert (renamed.status_code, renamed.json()["title"]) == (200, "Holidays")
+    assert sorted(c["title"] for c in http.get(chats).json()) == ["Holidays", "Leave"]
+    assert len(http.get(first).json()) == 2  # the messages are still there
+
+    assert http.delete(chat).status_code == 204
+    assert [c["title"] for c in http.get(chats).json()] == ["Leave"]
+    assert len(http.get(other).json()) == 2
+    for gone in (http.get(first), http.delete(chat), http.patch(chat, json={"title": "x"})):
+        assert (gone.status_code, gone.json()["code"]) == (404, "conversation_not_found")
+    assert sql("SELECT count(*) AS n FROM messages")[0]["n"] == 2  # only those of the other chat
+    assert sql("SELECT count(*) AS n FROM usage_logs")[0]["n"] == 2  # what was used stays known
+
+
+@pytest.mark.parametrize("title", ["", "   ", "x" * 101, None])
+def test_invalid_titles(tenants, title) -> None:
+    chat = _conversation(tenants.alice, tenants.org_a).removesuffix("/messages")
+    assert tenants.alice.http.patch(chat, json={"title": title}).status_code == 422
+
+
+def test_only_its_owner_can_rename_or_delete_a_chat(new_user) -> None:
+    """Not even the organization's owner, and nobody from outside."""
+    owner, member, outsider = new_user("owner"), new_user("member"), new_user("outsider")
+    org, other_org = owner.create_org("Acme"), outsider.create_org("Other")
+    owner.add_member(org, member.email)
+    chat = _conversation(member, org).removesuffix("/messages")
+    through_other_org = chat.replace(org, other_org)
+    for user, url in ((owner, chat), (outsider, chat), (outsider, through_other_org)):
+        assert user.http.patch(url, json={"title": "Mine"}).status_code == 404
+        assert user.http.delete(url).status_code == 404
+    assert [c["title"] for c in member.http.get(f"{_org(org)}/conversations").json()] == ["Leave"]
+
+
+@pytest.mark.parametrize(
+    "statement", ["UPDATE conversations SET title = 'Mine'", "DELETE FROM conversations"]
+)
+def test_database_protects_chats_even_without_a_filter(tenants, sql, statement) -> None:
+    _conversation(tenants.alice, tenants.org_a)
+    org_a, org_b = UUID(tenants.org_a), UUID(tenants.org_b)
+    for organization_id, user_id in (
+        (org_a, tenants.bob.id),
+        (org_b, tenants.alice.id),
+        (org_a, None),
+    ):
+        with tenant_session(organization_id, user_id) as db:
+            assert db.execute(text(statement)).rowcount == 0
+    assert [row["title"] for row in sql("SELECT title FROM conversations")] == ["Leave"]
+
+
+def test_chat_deleted_while_the_model_answers(tenants, spy, add_document, sql, monkeypatch) -> None:
+    add_document(tenants.alice, tenants.org_a, allow=True)
+    messages = _conversation(tenants.alice, tenants.org_a)
+    generate = spy.generate
+
+    def delete_while_answering(request):
+        deleted = tenants.alice.http.delete(messages.removesuffix("/messages"))
+        assert deleted.status_code == 204
+        return generate(request)
+
+    monkeypatch.setattr(spy, "generate", delete_while_answering)
+    response = _ask(tenants.alice, tenants.org_a, url=messages)
+    assert (response.status_code, response.json()["code"]) == (404, "conversation_not_found")
+    assert sql("SELECT count(*) AS n FROM messages")[0]["n"] == 0
+    (log,) = sql("SELECT outcome, prompt_tokens FROM usage_logs")
+    assert tuple(log.values()) == ("answered", 1000)  # the tokens were used all the same
+
+
 @pytest.fixture
 def use_llm_for():
     apps = []

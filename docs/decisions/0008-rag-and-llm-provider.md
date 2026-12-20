@@ -150,6 +150,12 @@ often PostgreSQL would choose it.
 answer. Token counts come only from the provider (empty if not reported). Cost is an **estimate** at
 the configured prices; on a free tier nothing is charged.
 
+## Deleting a chat
+
+Only the person who started a chat can rename or delete it, not even the organization's owner. Deleting is permanent and
+removes its messages. The usage log stays, because it contains no text. If a chat is deleted while the model is answering,
+the answer is not stored and the user reads "Conversation not found"; the tokens are still logged.
+
 ## Embeddings
 
 | `EMBEDDING_MODEL` | Dimensions | Languages | Status |

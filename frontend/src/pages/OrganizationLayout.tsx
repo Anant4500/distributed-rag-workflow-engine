@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useParams } from 'react-router'
 
+import { useFillsScreen } from '../components/useFillsScreen'
 import { useOrganizations } from '../features/organizations/queries'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
@@ -10,8 +11,9 @@ export function OrganizationLayout() {
   const { organizationId } = useParams()
   const { data: organizations } = useOrganizations()
   const organization = organizations?.find((item) => item.id === organizationId)
+  const fillsScreen = useFillsScreen()
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${fillsScreen ? 'md:flex md:min-h-0 md:grow md:flex-col' : ''}`}>
       {organization && (
         <div>
           <h1 className="text-2xl font-semibold">{organization.name}</h1>
