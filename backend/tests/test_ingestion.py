@@ -100,6 +100,49 @@ def test_upload_is_processed_into_chunks_with_pages(tenants, sent, sql) -> None:
     assert version == ingestion.index_version()
 
 
+def test_outdated_document_can_be_processed_again(tenants, sent, sql) -> None:
+    url = _upload(tenants.alice, tenants.org_a, b"Some text", "a.txt")
+    _work(sent[0])
+    current = tenants.alice.http.post(f"{url}/retry")  # nothing to improve
+    assert (current.status_code, current.json()["code"]) == (409, "not_failed")
+
+    sql("UPDATE documents SET index_version = 'some-model|v0'")
+    assert tenants.alice.http.post(f"{url}/retry").status_code == 202
+    _work(sent[1])
+    status = _status(tenants.alice, url)
+    assert (status["status"], status["chunk_count"]) == ("ready", 1)
+    assert sql("SELECT index_version FROM documents")[0][0] == ingestion.index_version()
+
+
+def test_failed_update_keeps_the_old_passages_usable(tenants, sent, sql) -> None:
+    """Something that worked must not vanish because improving it failed, and not silently."""
+    url = _upload(tenants.alice, tenants.org_a, b"Some text", "a.txt")
+    _work(sent[0])
+    before = sql("SELECT id, content FROM document_chunks")
+    old = f"{get_settings().embedding_model}|v0"
+    sql(f"UPDATE documents SET index_version = '{old}', external_ai_allowed = true")  # noqa: S608
+    tenants.alice.http.post(f"{url}/retry")
+    for _ in range(ingestion.MAX_ATTEMPTS):
+        _work(sent[-1], storage=_BrokenStorage())
+        _make_overdue(sql)
+        ingestion.requeue_overdue_jobs()
+
+    status = _status(tenants.alice, url)
+    assert (status["status"], status["job_status"], status["chunk_count"]) == ("ready", "failed", 1)
+    assert status["error"].startswith("Something went wrong")
+    assert sql("SELECT id, content FROM document_chunks") == before
+    assert sql("SELECT index_version, external_ai_allowed FROM documents") == [(old, True)]
+    context = OrgContext(UUID(tenants.org_a), tenants.alice.id, Role.OWNER)
+    with tenant_session(context.organization_id) as db:
+        vector = next(FakeEmbedder().embed(["Some text"]))
+        assert len(search(db, context, "Some text", vector, for_external_ai=False)) == 1
+
+    assert tenants.alice.http.post(f"{url}/retry").status_code == 202  # and it can be repeated
+    _work(sent[-1])
+    status = _status(tenants.alice, url)
+    assert (status["status"], status["error"]) == ("ready", None)
+
+
 def test_unprocessable_document_fails_at_once_and_can_be_retried(tenants, sent) -> None:
     url = _upload(tenants.alice, tenants.org_a, make_pdf(""), "scan.pdf")
     _work(sent[0])

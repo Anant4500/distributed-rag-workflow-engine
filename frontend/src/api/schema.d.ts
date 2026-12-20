@@ -271,7 +271,7 @@ export interface paths {
         put?: never;
         /**
          * Retry Document
-         * @description Process a failed document again: admins and owners, or the member who uploaded it.
+         * @description Process a failed or outdated document again: admins, owners, or the uploading member.
          */
         post: operations["retry_document_api_v1_organizations__organization_id__documents__document_id__retry_post"];
         delete?: never;

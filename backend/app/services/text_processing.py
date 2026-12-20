@@ -2,12 +2,14 @@
 
 Chunks are the unit of search: the question is compared with each chunk, and an answer cites the
 chunk's page. Too large and they mix topics; too small and they lose context. Neighbours overlap
-a little, so a sentence at a boundary is complete in at least one of them.
+a little, so a sentence at a boundary is complete in at least one of them. A numbered heading
+starts a new chunk, so that "6. Sudoku solver" is not hidden behind the end of a long section 5.
 """
 
 import io
 import re
 import unicodedata
+from bisect import bisect_left
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -17,7 +19,18 @@ from pypdf.errors import FileNotDecryptedError
 CHUNK_SIZE = 1000  # characters: roughly 150-200 English words
 CHUNK_OVERLAP = 150
 # Change this whenever extraction or chunking changes, so old chunks can be recognised.
-CHUNKER_VERSION = f"v1-{CHUNK_SIZE}-{CHUNK_OVERLAP}"
+CHUNKER_VERSION = f"v3-{CHUNK_SIZE}-{CHUNK_OVERLAP}"
+
+MIN_SECTION = 200  # a shorter section shares its chunk with the next one
+MAX_POINT = CHUNK_SIZE // 2  # a longer numbered paragraph is a section, not a point of a list
+MAX_INDENT = 40
+_NUMBERED = re.compile(r"\d{1,3}[.)] \S")  # "6. Title" or "6) Title"
+# The same with a drawn line such as "=====" below it, and maybe another one above it.
+_RULE = r"[=\-_*─━═]{3,}"
+_UNDERLINED = re.compile(rf"(?:{_RULE}\n)?\d{{1,3}}[.)] \S.*\n{_RULE}(?=\n|\Z)")
+# Characters without an official meaning. Other programs use them for their own symbols and they
+# show up as empty boxes, for example where a web page had a copy button.
+_PRIVATE_USE = re.compile("[\ue000-\uf8ff\U000f0000-\U0010fffd]+")
 
 
 class UnprocessableDocumentError(Exception):
@@ -92,9 +105,27 @@ def normalize(text: str) -> str:
     # PostgreSQL cannot store NUL or lone surrogates, and broken PDFs do contain them.
     text = text.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8")
     text = text.replace("\r\n", "\n").replace("\r", "\n").removeprefix("\ufeff")
-    text = re.sub(r"[^\S\n]+", " ", text)
-    text = re.sub(r" ?\n ?", "\n", text)
-    return re.sub(r"\n{3,}", "\n\n", text).strip()
+    text = _PRIVATE_USE.sub(_gap, text)
+    text = re.sub(r"(?<=\S)[^\S\n]+", " ", text).replace(" \n", "\n")
+    text = re.sub(r"(?m)^[^\S\n]+", _indent, text)
+    text = re.sub(r"(?m)^ +$", "", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip("\n").rstrip()
+
+
+def _gap(match: re.Match[str]) -> str:
+    """What replaces removed symbols: a space if two words would otherwise be joined.
+
+    Nowhere else: at the start of a line, a space would change the indentation.
+    """
+    start, end = match.span()
+    before, after = match.string[max(start - 1, 0) : start], match.string[end : end + 1]
+    return " " if before.strip() and after.strip() else ""
+
+
+def _indent(match: re.Match[str]) -> str:
+    """Keep the space before a line: in program code and nested lists it has a meaning."""
+    width = len(match[0].expandtabs(4))
+    return " " * min(width, MAX_INDENT) if width > 1 else ""  # a single space is an accident
 
 
 def chunk_pages(
@@ -111,21 +142,65 @@ def chunk_pages(
 
 
 def _split(text: str, count_tokens: Callable[[str], int], max_tokens: int):
-    start = 0
+    headings = _find_headings(text)
+    start = section = 0
     while start < len(text):
-        end = _end_of_chunk(text, start, CHUNK_SIZE)
+        heading = _next_heading(headings, start, section)
+        end = heading or _end_of_chunk(text, start, CHUNK_SIZE)
         # The embedding model ignores everything after its token limit. English stays well below
         # it, but numbers and other scripts need more tokens per character.
         while count_tokens(text[start:end]) > max_tokens and end - start > 1:
             end = _end_of_chunk(text, start, (end - start) * 3 // 4)
-        if content := text[start:end].strip():
+        if content := text[start:end].strip("\n").rstrip():  # keeps the first line's indentation
             yield content
         if end >= len(text):
             return
-        overlap = min(CHUNK_OVERLAP, (end - start) // 4)
-        # Begin at a whole word, and always move forward.
-        space = text.find(" ", end - overlap, end)
-        start = space + 1 if space != -1 else end
+        if end == heading:
+            start = section = end  # no overlap: a new section has a new topic
+        else:
+            overlap = min(CHUNK_OVERLAP, (end - start) // 4)
+            start = _start_of_overlap(text, end - overlap, end)
+
+
+def _find_headings(text: str) -> list[int]:
+    """Where paragraphs begin that look like a numbered heading, such as "6. Title".
+
+    Short numbered paragraphs directly after one another are not headings but the points of a list:
+    they belong together and must not become one tiny chunk each. An underlined title is always a
+    heading, and begins at the line above it if there is one.
+    """
+    headings = []
+    after_point = False
+    paragraphs = [(m.start(), m[0]) for m in re.finditer(r".+(?:\n.+)*", text)]
+    are_points = [bool(_NUMBERED.match(p)) and len(p) < MAX_POINT for _, p in paragraphs]
+    for (start, paragraph), is_point, before_point in zip(
+        paragraphs, are_points, [*are_points[1:], False], strict=True
+    ):
+        in_list = is_point and (after_point or before_point)
+        if _UNDERLINED.match(paragraph) or (_NUMBERED.match(paragraph) and not in_list):
+            headings.append(start)
+        after_point = is_point
+    return headings
+
+
+def _next_heading(headings: list[int], start: int, section: int) -> int | None:
+    """The next heading, if it is within reach of a chunk starting at `start`."""
+    index = bisect_left(headings, max(start + 1, section + MIN_SECTION))
+    # "+ 2": the empty line before a heading does not count, because it is cut off later. Otherwise
+    # a full chunk could end just before it, and the next chunk would only repeat the overlap.
+    if index < len(headings) and headings[index] <= start + CHUNK_SIZE + 2:
+        return headings[index]
+    return None
+
+
+def _start_of_overlap(text: str, earliest: int, end: int) -> int:
+    """Begin at a line, else a sentence, else a word. Never before `earliest`: always move on."""
+    last = earliest + len(text[earliest:end].rstrip())
+    for separator in ("\n", ". ", " "):
+        cut = text.find(separator, earliest, last)
+        if cut != -1:
+            return cut + len(separator)
+    return end
 
 
 def _end_of_chunk(text: str, start: int, size: int) -> int:

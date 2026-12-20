@@ -47,7 +47,7 @@ Creates two organizations (Acme Corp and Globex) with three users: `alice@exampl
 
 ### Language model
 
-By default, answers come from a built-in fake that only quotes the closest passage. It needs no account
+By default, answers come from a built-in fake that only quotes your documents. It needs no account
 and sends nothing anywhere. To use Google Gemini, read [the guide](docs/guides/gemini.md) first: free-tier
 prompts may be used by Google and read by people.
 

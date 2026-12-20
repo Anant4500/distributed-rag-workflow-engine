@@ -1,3 +1,4 @@
+import json
 from decimal import Decimal
 from functools import partial
 from uuid import UUID, uuid4
@@ -534,6 +535,84 @@ def test_failed_model_call_stores_no_messages_but_is_logged(
     assert tenants.alice.http.get(chat).json() == []
     (log,) = sql("SELECT outcome, error_code FROM usage_logs")
     assert tuple(log.values()) == ("error", "model_quota_exceeded")
+
+
+def test_source_shows_the_whole_passage(tenants, spy, add_document) -> None:
+    """Readers check an answer against its source, so the decisive line must not be cut off."""
+    passage = LEAVE + " filler" * 80 + " THE END"
+    add_document(tenants.alice, tenants.org_a, passage, allow=True)
+    (citation,) = _ask(tenants.alice, tenants.org_a).json()[1]["citations"]
+    assert citation["snippet"] == passage
+
+
+@in_every_mode
+def test_each_citation_shows_exactly_the_passage_the_model_saw(
+    tenants, spy, add_document, sql
+) -> None:
+    """Several documents and several passages of one document, two of them with the same text."""
+    long = "\n\n".join(f"{LEAVE}. Part {n}. " + f"filler{n} " * 90 for n in range(3))
+    add_document(tenants.alice, tenants.org_a, long, name="long.txt", allow=True)
+    add_document(tenants.alice, tenants.org_a, LEAVE, name="short.txt", allow=True)
+    add_document(tenants.alice, tenants.org_a, f"{LEAVE}\n", name="copy.txt", allow=True)
+    stored = {
+        str(row["id"]): (row["filename"], row["content"])
+        for row in sql(
+            "SELECT c.id, c.content, d.filename FROM document_chunks c "
+            "JOIN documents d ON d.id = c.document_id"
+        )
+    }
+    # In any order, with gaps, repeated, and with a source that does not exist.
+    spy.answer = "C [5]. A [1]. B [3, 1]. Wrong [9]."
+    chat = _conversation(tenants.alice, tenants.org_a)
+    answer = _ask(tenants.alice, tenants.org_a, url=chat).json()[1]
+    sent = {s["number"]: s["text"] for s in json.loads(spy.requests[0].user)["sources"]}
+    assert len(sent) == 5
+    assert answer["content"] == "C [5]. A [1]. B [3][1]. Wrong ."
+    assert [c["number"] for c in answer["citations"]] == [1, 3, 5]
+    assert {c["number"]: c["snippet"] for c in answer["citations"]} == {
+        n: sent[n] for n in (1, 3, 5)
+    }
+    # The name belongs to that very passage, also if another document has the same text.
+    (log,) = sql("SELECT retrieved FROM usage_logs")
+    for citation in answer["citations"]:
+        chunk_id = log["retrieved"][citation["number"] - 1]["chunk_id"]
+        assert stored[chunk_id] == (citation["filename"], citation["snippet"])
+    assert len({stored[used["chunk_id"]][0] for used in log["retrieved"]}) == 3
+    assert tenants.alice.http.get(chat).json()[1] == answer  # the same when opened again later
+
+
+def test_citation_never_shows_another_tenants_passage(tenants, spy, add_document, sql) -> None:
+    """Even if a stored reference were wrong, it is looked up within the organization only."""
+    add_document(tenants.alice, tenants.org_a, allow=True)
+    add_document(tenants.bob, tenants.org_b, LEAVE + " ORG-B-SECRET", allow=True)
+    chat = _conversation(tenants.alice, tenants.org_a)
+    _ask(tenants.alice, tenants.org_a, url=chat)
+    sql(
+        "UPDATE messages SET citations = (SELECT jsonb_build_array(jsonb_build_object('number', 1, "
+        "'chunk_id', id, 'document_id', document_id, 'page_number', null)) FROM document_chunks "
+        "WHERE content LIKE '%ORG-B-SECRET') WHERE role = 'assistant'"
+    )
+    response = tenants.alice.http.get(chat)
+    (citation,) = response.json()[1]["citations"]
+    assert (citation["filename"], citation["snippet"]) == (None, None)
+    assert "ORG-B-SECRET" not in response.text
+    assert tenants.bob.http.get(chat).status_code == 404  # nor can others open the chat
+
+
+def test_processing_again_never_moves_a_citation_to_another_passage(
+    tenants, spy, add_document, sql
+) -> None:
+    url = add_document(tenants.alice, tenants.org_a, allow=True)
+    chat = _conversation(tenants.alice, tenants.org_a)
+    _ask(tenants.alice, tenants.org_a, url=chat)
+    sql("UPDATE documents SET index_version = 'BAAI/bge-small-en-v1.5|v0'")
+    sent = []
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(ingestion, "send_job", lambda *message: sent.append(message))
+        assert tenants.alice.http.post(f"{url}/retry").status_code == 202
+    ingestion.process_job(*sent[0], DocumentStorage(get_settings()), WordEmbedder)
+    (citation,) = tenants.alice.http.get(chat).json()[1]["citations"]
+    assert (citation["filename"], citation["snippet"]) == ("policy.txt", None)
 
 
 def test_deleted_document_disappears_from_old_citations(tenants, spy, add_document) -> None:

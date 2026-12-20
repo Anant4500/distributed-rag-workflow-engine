@@ -76,7 +76,7 @@ function PrivacyNotice({ info }: { info: AIInfo }) {
       {!info.is_external && (
         <p role="note" className="rounded-lg border border-slate-200 bg-white p-4 text-slate-600">
           Test mode: no AI model is connected, and nothing leaves this server. Answers only quote
-          the closest passage.
+          the passages that fit best.
         </p>
       )}
       <p className="text-slate-500">
