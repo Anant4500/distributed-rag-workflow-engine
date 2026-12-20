@@ -19,6 +19,8 @@ os.environ["CELERY_BROKER_URL"] = "memory://"
 # Tests never contact a real provider, whatever the developer's .env says.
 os.environ["LLM_PROVIDER"] = "fake"
 os.environ["LLM_API_KEY"] = ""
+os.environ["LLM_TIMEOUT_SECONDS"] = "45"
+os.environ["LLM_THINKING_LEVEL"] = "low"
 os.environ["EMBEDDING_MODEL"] = "BAAI/bge-small-en-v1.5"
 os.environ["RETRIEVAL_MODE"] = "vector"
 os.environ["MAX_CHUNKS_PER_DOCUMENT"] = "20"
@@ -29,6 +31,7 @@ from dataclasses import dataclass  # noqa: E402
 from pathlib import Path  # noqa: E402
 from uuid import UUID  # noqa: E402
 
+import httpx  # noqa: E402
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -41,6 +44,19 @@ from app.main import create_app  # noqa: E402
 from app.services.storage import create_s3_client, ensure_bucket  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+# A second, independent protection, in case a test builds the Gemini adapter itself and forgets to
+# simulate the network. Only the adapter uses httpx's asynchronous transport.
+_send = httpx.AsyncHTTPTransport.handle_async_request
+
+
+async def _only_this_computer(self, request: httpx.Request) -> httpx.Response:
+    if request.url.host not in ("127.0.0.1", "localhost"):
+        raise AssertionError(f"a test tried to contact {request.url.host}")
+    return await _send(self, request)
+
+
+httpx.AsyncHTTPTransport.handle_async_request = _only_this_computer
 
 
 def alembic_config() -> Config:

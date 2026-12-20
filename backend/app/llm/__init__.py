@@ -29,6 +29,7 @@ def create_provider(settings: Settings) -> LLMProvider:
             model=settings.llm_model,
             api_key=settings.llm_api_key.get_secret_value(),
             timeout_seconds=settings.llm_timeout_seconds,
+            thinking_level=settings.llm_thinking_level,
         )
     return FakeProvider()
 

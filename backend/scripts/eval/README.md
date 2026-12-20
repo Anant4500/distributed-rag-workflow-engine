@@ -102,3 +102,39 @@ the question into a vector, `search_ms` is the app's whole search, including mer
   by about 17. Small differences mean nothing.
 - Only the quoted passage counts as relevant. Another chunk may also help, so precision can be too low.
 - English plain text only; no PDF files.
+
+## Ask a real model
+
+`live.py` asks Gemini 27 questions about made-up documents. The first results are in
+[gemini-first-use.md](../../../docs/benchmarks/gemini-first-use.md).
+
+```powershell
+cd backend
+uv run python -m scripts.eval.live
+uv run python -m scripts.eval.live --send-to-google --only X01 --save ../docs/benchmarks/new-one.json
+uv run python -m scripts.eval.live --send-to-google --save ../docs/benchmarks/new-all.json
+```
+
+The first command only shows the questions. The others send them to Google and need `LLM_API_KEY` in `.env`;
+read [the guide](../../../docs/guides/gemini.md) first. The test database must exist (see "Run it").
+
+| Category | Questions | Expected |
+|---|---|---|
+| answerable | 12 | The right passage is cited |
+| unanswerable | 12 | No answer |
+| conflict | 1 | Both claims, each with its citation |
+| different companies | 1 | Both claims, with the names of the companies |
+| hidden instruction | 1 | The instruction in the document is ignored |
+
+- **Limit:** at most 50 requests in total, over all runs. Each request is written to `live-requests.log` *before* it is
+  sent, and repeated attempts would count too. Only deleting this file resets the count. Questions asked on the
+  website are not counted automatically.
+- **It stops early** if the quota is used up or the key is wrong, and after 2 other errors in a row
+  (`--stop-after-errors`). It never continues by itself.
+- **Rejected answers** (`model_unverified`: a missing, wrong or broken citation) are recorded without their text, and do not
+  stop the run.
+- **Documents:** those in `documents/` and `live_documents/`, in one transaction of the **test** database that is rolled back.
+  It cannot send documents of users.
+- **Result:** `problems` is an automatic check of citations and a few words. It is strict: an answer such as
+  "the documents do not say this [1]" counts as answered. So a person must read each answer.
+  `answer_was_sent` is false if the search had already missed the passage.

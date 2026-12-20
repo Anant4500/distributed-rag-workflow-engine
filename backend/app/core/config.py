@@ -70,9 +70,13 @@ class Settings(BaseSettings):
     # --- Questions and answers ------------------------------------------------
     # "fake" needs no key and sends nothing anywhere. Any other value contacts a real provider.
     llm_provider: Literal["fake", "gemini"] = "fake"
-    llm_model: str = "gemini-3.8-flash"
+    llm_model: str = "gemini-3.5-flash-lite"  # why: docs/benchmarks/gemini-first-use.md
     llm_api_key: SecretStr | None = Field(default=None, min_length=1)
-    llm_timeout_seconds: float = 45
+    # For the whole call, from finding the server to the last byte of the answer.
+    llm_timeout_seconds: float = Field(default=45, gt=0, le=120)
+    # How long the model thinks before it answers. More can help with hard questions, but takes
+    # longer and uses up the tokens of the answer. Only "low" was tried so far.
+    llm_thinking_level: Literal["low", "medium", "high"] = "low"
     # Only controls the warning shown to users. Consent is needed for paid providers as well.
     llm_free_tier: bool = True
     # US dollars per million tokens, for cost ESTIMATES. Leave empty if unknown.
@@ -90,6 +94,11 @@ class Settings(BaseSettings):
     # Cosine similarity below which a chunk is considered unrelated. Depends on the embedding
     # model; measured for the default one in ADR 0008.
     retrieval_min_similarity: float = 0.5
+
+    @field_validator("llm_thinking_level", mode="before")
+    @classmethod
+    def _ignore_case(cls, value: object) -> object:
+        return value.lower() if isinstance(value, str) else value
 
     @field_validator(
         "llm_api_key", "llm_input_price_per_million", "llm_output_price_per_million", mode="before"

@@ -30,7 +30,7 @@ from app.models import (
 )
 from app.security.dependencies import OrgContext
 from app.services.embeddings import Embedder
-from app.services.grounding import build_request, check_answer
+from app.services.grounding import CitationError, build_request, check_answer
 from app.services.retrieval import RetrievedChunk, drop_revoked, search
 
 logger = logging.getLogger(__name__)
@@ -46,6 +46,8 @@ ERROR_MESSAGES = {
     "model_incomplete": "The AI model's answer was cut off. Please ask a more specific question.",
     "model_misconfigured": "The AI model is not set up correctly. Please contact an administrator.",
     "model_unavailable": "The AI model is temporarily unavailable. Please try again.",
+    "model_unverified": "The AI model's answer could not be verified, so it is not shown. "
+    "Please try again.",
 }
 
 
@@ -210,18 +212,17 @@ def ask(
         try:
             response = llm.generate(request)
         except LLMError as exc:
-            usage.outcome = UsageOutcome.ERROR
-            usage.error_code = exc.code
             usage.model_ms = _milliseconds_since(started)
-            db.add(usage)
-            db.commit()
-            message = ERROR_MESSAGES.get(exc.code, ERROR_MESSAGES["model_unavailable"])
-            raise ServiceUnavailableError(exc.code, message) from exc
+            raise _failed(db, usage, exc.code) from exc
         usage.model_ms = _milliseconds_since(started)
         usage.prompt_tokens = response.input_tokens
         usage.completion_tokens = response.output_tokens
         usage.estimated_cost_usd = estimate_cost(response, settings)
-        checked = check_answer(response.text, len(chunks))
+        try:
+            checked = check_answer(response.text, len(chunks))
+        except CitationError:
+            # "from None": the rejected text must not get into a log through this error.
+            raise _failed(db, usage, "model_unverified") from None
         usage.outcome = UsageOutcome.ANSWERED if checked else UsageOutcome.UNSUPPORTED
         if checked:
             answer, cited = checked
@@ -245,6 +246,17 @@ def ask(
         },
     )
     return _with_citations(db, context, messages)
+
+
+def _failed(db: Session, usage: UsageLog, code: str) -> ServiceUnavailableError:
+    """Log that there is no answer, and return the error for the user. Stores no messages."""
+    usage.outcome = UsageOutcome.ERROR
+    usage.error_code = code
+    db.add(usage)
+    db.commit()
+    return ServiceUnavailableError(
+        code, ERROR_MESSAGES.get(code, ERROR_MESSAGES["model_unavailable"])
+    )
 
 
 def _milliseconds_since(started: float) -> int:

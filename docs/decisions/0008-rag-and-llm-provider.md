@@ -2,16 +2,29 @@
 
 - Status: accepted
 - Date: 2026-12-19 (corrected the same day after two reviews: evidence about the vector index, consent
-  re-check, citation format, meaning of the timeout)
+  re-check, citation format, meaning of the timeout). 2026-12-20: limit for the whole call, thinking
+  level, rules for sources that disagree, answers with a bad citation are rejected,
+  first real calls and `gemini-3.5-flash-lite` as default model
 
 ## Provider
 
 - The app talks to an `LLMProvider` (`backend/app/llm/`): send a prompt, get text and token counts.
   Adapters: `fake` (default, offline) and `gemini`. Groq, Anthropic or OpenAI need one new file.
 - Chosen by `LLM_PROVIDER`, `LLM_MODEL` and `LLM_API_KEY`. One model, no routing.
+- **Default model: `gemini-3.5-flash-lite`** (since 2026-12-20). On the free tier, 4 of 8 calls to `gemini-3.8-flash` failed and its
+  replies took 28 to 59 seconds. Of 37 calls to the smaller model 1 failed, and replies took 0.7 to 4.7 seconds. It once said
+  "not found" although it had the passage. These are few calls, and mostly different questions:
+  [results and limits](../benchmarks/gemini-first-use.md).
 - Gemini is called over plain HTTPS with `httpx`. A failed call is never repeated automatically and
   there is no fallback to another model or plan, so the app cannot cause surprise costs by itself.
-- Tests always use fakes; the Gemini adapter is tested against simulated responses.
+- Tests always use fakes; the Gemini adapter is tested against simulated responses. `conftest.py` protects
+  this twice: it removes the key and selects `fake`, and it stops the adapter from contacting any other
+  computer.
+- `LLM_THINKING_LEVEL` is `low`, `medium` or `high`; other values stop the app at startup. We begin with `low`:
+  Google suggests it for fast chat, and thinking uses up the tokens of the answer. Only `low` was used with real calls, so we
+  do not know whether more would help.
+- An answer that is empty, cut off, blocked or unreadable is an error. It is never shown, stored or reported
+  as "not found".
 
 ## Consent: "Allow external AI"
 
@@ -41,9 +54,11 @@ request. Closing this would mean locking the documents during the model call: wi
 would then wait for the model, and every question would hold a database connection. We chose not to:
 withdrawing consent never waits for a model call, and counts from the next question.
 
-**About the timeout:** `LLM_TIMEOUT_SECONDS` (45) is not a limit for the whole request. `httpx` applies it
-separately to opening the connection, to sending, and to each wait for more data, so a call can take
-longer than 45 seconds in total. There is no overall limit yet.
+**About the timeout:** `LLM_TIMEOUT_SECONDS` (45, at most 120) limits the whole call: finding the server,
+connecting, sending and reading. A timeout of `httpx` alone starts again with each piece of data, so a slow
+server could hold a question much longer. To stop a call at any moment, the adapter makes it
+asynchronously inside `generate`; the rest of the app stays synchronous ([ADR 0002](0002-synchronous-database-access.md)).
+The price is a new connection for every question. After a timeout, Google may still finish and count the request.
 
 ## Retrieval
 
@@ -98,23 +113,30 @@ often PostgreSQL would choose it.
 
 - Instructions are separate from the data. Question and sources are JSON, so a document cannot
   pretend to end its own source. The model has no tools.
+- **Sources that disagree:** the instructions tell the model to state each claim with its own citation and not
+  to choose one. Claims about different companies, places or periods are not a disagreement. The model sees
+  only the text of a passage, no filename (see above). If that text does not name its company, the model cannot
+  know it, and is told to say that this is unclear. These are instructions, not a guarantee. With
+  real calls the model followed them in the one example of each kind that we tried.
 - **Citation format: single numbers only.** `[1]`, `[2][3]`, `[1, 2]` and `【1】` are citations; they are
-  stored as `[1][2]`. Numbers of sources that were not given are removed. An answer without a valid
-  citation is replaced by "I could not find an answer".
-- **Ranges are ordinary text.** `[1-3]` and `[2020-2021]` stay exactly as written and never count, even if
-  all those sources exist. The prompt tells the model not to cite with ranges. If it does so anyway and
-  cites nothing else, the answer is not shown.
-- **A citation is not proof.** The check sees that the source exists, not that it supports the sentence,
-  and one valid citation is enough for a whole answer. Readers have to open the source to check.
-- **Why no ranges:** we tried them during review, before merging. First, a range was cut down to the
-  sources that exist, so "Valid for [1-12] months" counted as three citations and `[24-48]` was deleted
-  from answers. Then both ends had to exist, but "It takes [1-3] days" still counted with three sources.
-  "It takes [1-3]." and "See [1-3]." have the same form, so no rule about the text can separate them
-  reliably. The cost: a correct answer that cites only with a range is not shown. We do not know yet
-  how often a real model does that.
-- **Still ambiguous:** single numbers. With three sources, "[1] day" and "[1, 3] days" are read as
-  citations, and `[12]` is removed. A bracket with only numbers of four or more digits, like `[2020]`, is
-  left alone.
+  stored as `[1][2]`.
+- **One bad reference rejects the whole answer** (decided 2026-12-20). Before, only the wrong number was removed. Its
+  sentence stayed, and nobody could see that it had no source. Now the user gets "could not be verified",
+  no message is stored, and the model is not asked again. The usage log keeps the tokens and the code
+  `model_unverified`, but not the text. Rejected are:
+  - an answer without any citation,
+  - a number of a source that was not given, such as `[7]` or `[1, 7]`,
+  - ranges and broken references: `[1-3]`, `[1;2]`, `[^1]`, `[]`, `[Source 1]`, `[1`.
+- **"Not found" is not an error.** If the answer starts with `NOT_FOUND`, the user reads "I could not find an answer".
+- **What stays ordinary text:** brackets with letters (`[a-z]`, `[HX-200]`), and those where every number has four or more
+  digits (`[2020-2021]`). Round brackets never count as a citation.
+- **The price: some good answers are hidden.** "It takes [1-3] days [2]" is rejected, because nothing tells such a
+  range from a citation. The instructions tell the model to use square brackets only for citations. In the first
+  40 real replies no answer was rejected.
+- **A citation is not proof.** The check sees that the source exists, not that it supports the sentence. It also
+  cannot tell whether *every* sentence has a citation: one valid citation and no bad one is enough.
+  Readers have to open the source to check.
+- **Still ambiguous:** with three sources, "[1] day" and "[1, 3] days" are read as citations.
 - Prompt injection is limited, not solved: a malicious document can still make an answer wrong.
 
 ## Usage

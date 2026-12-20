@@ -1,0 +1,254 @@
+{
+  "created": "2026-12-20T10:29:24.553905+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "thinking_level": "low",
+  "retrieval_mode": "vector",
+  "where": "local website, one request for each question",
+  "document": "acme_corp_a_to_z_corporate_dossier.txt (made up, not in the repository)",
+  "requests": 20,
+  "limits": "One run. Passages are numbered by their position in the document, from 0.",
+  "results": [
+    {
+      "number": 1,
+      "question": "When and where was Acme Corp founded, and who were its founders?",
+      "outcome": "answered",
+      "answer": "Acme Corp was founded in March 2012 in Austin, Texas, by industrial systems engineer Arthur Pendelton and software architect Maya Lin [1].",
+      "cited_passages": [
+        0
+      ],
+      "input_tokens": 1585,
+      "output_tokens": 32,
+      "model_ms": 1488
+    },
+    {
+      "number": 2,
+      "question": "How many full-time employees does Acme Corp have globally as of Q4 2026, and how many work at the Pune regional center?",
+      "outcome": "answered",
+      "answer": "As of Q4 2026, Acme Corp employs 2,840 full-time personnel globally [2]. The sources do not state the total number of employees who work at the Pune regional center, though they mention that the Pune Regional Manufacturing & Hardware R&D Center employs 720 engineers and technicians [1].",
+      "cited_passages": [
+        2,
+        1
+      ],
+      "input_tokens": 1602,
+      "output_tokens": 70,
+      "model_ms": 1541
+    },
+    {
+      "number": 3,
+      "question": "What is the payload capacity, maximum speed, single-charge runtime, and starting price of the Anvil-X500 AMR?",
+      "outcome": "answered",
+      "answer": "The Anvil-X500 AMR has a payload capacity of 500 kilograms [1], a maximum travel speed of 2.2 meters per second [1], a single-charge runtime of 11 continuous hours [1], and a starting price of $38,500 USD [1][6].",
+      "cited_passages": [
+        5,
+        6
+      ],
+      "input_tokens": 1499,
+      "output_tokens": 69,
+      "model_ms": 1034
+    },
+    {
+      "number": 4,
+      "question": "Which communication protocols and operating temperature range does the Sentinel-Pro Industrial IoT Gateway support?",
+      "outcome": "answered",
+      "answer": "The Sentinel-Pro Industrial IoT Gateway supports Modbus, OPC-UA, and MQTT protocols [1]. It operates in temperatures ranging from -30 degrees Celsius to +70 degrees Celsius [1].",
+      "cited_passages": [
+        6
+      ],
+      "input_tokens": 1499,
+      "output_tokens": 41,
+      "model_ms": 1235
+    },
+    {
+      "number": 5,
+      "question": "What are the monthly prices and device limits for the Standard and Professional tiers of AcmeCloud OS?",
+      "outcome": "answered",
+      "answer": "For the Standard Tier of AcmeCloud OS, the price is $299/month per facility, and it supports up to 10 robots and 50 sensors [1]. \n\nFor the Professional Tier, the price is $899/month per facility, and it supports up to 50 robots and 300 sensors [1].",
+      "cited_passages": [
+        7
+      ],
+      "input_tokens": 1572,
+      "output_tokens": 75,
+      "model_ms": 1192
+    },
+    {
+      "number": 6,
+      "question": "Who is Acme Corp’s Chief Information Security Officer (CISO) and who is the Chief People Officer (CPO)?",
+      "outcome": "answered",
+      "answer": "Acme Corp's Chief Information Security Officer (CISO) is Marcus Vance, and the Chief People Officer (CPO) is Priya Sharma [1].",
+      "cited_passages": [
+        4
+      ],
+      "input_tokens": 1659,
+      "output_tokens": 32,
+      "model_ms": 2834
+    },
+    {
+      "number": 7,
+      "question": "What was Acme Corp’s FY 2025 consolidated revenue, and what percentage came from recurring AcmeCloud OS subscriptions?",
+      "outcome": "answered",
+      "answer": "Acme Corp's FY 2025 consolidated revenue was $482 million USD, and 39% of this revenue came from recurring AcmeCloud OS subscriptions [1].",
+      "cited_passages": [
+        19
+      ],
+      "input_tokens": 1547,
+      "output_tokens": 39,
+      "model_ms": 1434
+    },
+    {
+      "number": 8,
+      "question": "What is the current FY 2026 revenue projection for Acme Corp?",
+      "outcome": "answered",
+      "answer": "For Fiscal Year 2026, management projects full-year revenue for Acme Corp to be between $590 million and $610 million USD [1].",
+      "cited_passages": [
+        19
+      ],
+      "input_tokens": 1576,
+      "output_tokens": 36,
+      "model_ms": 1035
+    },
+    {
+      "number": 9,
+      "question": "What is Acme Corp’s hybrid work schedule, and who must approve a full-time remote exception?",
+      "outcome": "answered",
+      "answer": "Acme Corp’s hybrid work schedule depends on the department: employees in Software Engineering, Product Management, Design, Finance, and Sales follow a 3-2 Hybrid Model with Tuesday, Wednesday, and Thursday as in-office days and Monday and Friday as remote-optional, whereas personnel in hardware fabrication, robotics testing labs, and field service engineering must be on-site 5 days a week [1]. Full-time remote exceptions require written approval from both the Division Vice President and the Chief People Officer [1].",
+      "cited_passages": [
+        8
+      ],
+      "input_tokens": 1429,
+      "output_tokens": 105,
+      "model_ms": 1423
+    },
+    {
+      "number": 10,
+      "question": "How many unused vacation days can roll over into the next calendar year, and by what date must they be used?",
+      "outcome": "answered",
+      "answer": "Up to 8 unused vacation days can roll over into the following calendar year, and they must be utilized before March 31 [1].",
+      "cited_passages": [
+        9
+      ],
+      "input_tokens": 1501,
+      "output_tokens": 29,
+      "model_ms": 1043
+    },
+    {
+      "number": 11,
+      "question": "What is the deadline for submitting travel expense receipts in SpendGuard, and what happens if a submission is delayed by 20 business days?",
+      "outcome": "answered",
+      "answer": "The deadline for submitting itemized travel expense receipts through SpendGuard is within 15 business days of completing a trip or incurring an approved business cost [1]. If a submission is delayed by 20 business days (which falls between 16 and 30 business days), it requires Director-level sign-off [1].",
+      "cited_passages": [
+        11
+      ],
+      "input_tokens": 1577,
+      "output_tokens": 68,
+      "model_ms": 2256
+    },
+    {
+      "number": 12,
+      "question": "What approval and quoting rules apply to a $12,000 USD software purchase?",
+      "outcome": "answered",
+      "answer": "For a $12,000 USD software purchase, Director approval and two competitive vendor quotes are required [1].",
+      "cited_passages": [
+        12
+      ],
+      "input_tokens": 1518,
+      "output_tokens": 25,
+      "model_ms": 3080
+    },
+    {
+      "number": 13,
+      "question": "What are the password and inactivity auto-lock requirements for corporate systems and laptops?",
+      "outcome": "answered",
+      "answer": "Corporate systems require mandatory Multi-Factor Authentication (MFA) using hardware security keys or approved authenticator apps, and passwords must be at least 14 characters long [2]. Corporate laptops automatically lock after 5 minutes of inactivity [1][2].",
+      "cited_passages": [
+        13,
+        12
+      ],
+      "input_tokens": 1374,
+      "output_tokens": 51,
+      "model_ms": 1122
+    },
+    {
+      "number": 14,
+      "question": "What is the maximum value of a vendor gift or meal an employee can accept?",
+      "outcome": "answered",
+      "answer": "The maximum value of a vendor gift or meal an employee can accept is $75 USD in a single instance, and it cannot exceed $200 USD cumulatively in a calendar year [4].",
+      "cited_passages": [
+        14
+      ],
+      "input_tokens": 1459,
+      "output_tokens": 41,
+      "model_ms": 1623
+    },
+    {
+      "number": 15,
+      "question": "How long does a new hire have to expense their home-office setup equipment, and what is the maximum amount?",
+      "outcome": "answered",
+      "answer": "A new hire has 60 days from their start date to upload equipment receipts to SpendGuard for their home-office setup [1]. The maximum amount for the one-time home-office setup stipend is $1,000 USD [1].",
+      "cited_passages": [
+        21
+      ],
+      "input_tokens": 1457,
+      "output_tokens": 52,
+      "model_ms": 2332
+    },
+    {
+      "number": 16,
+      "question": "How much did Acme Corp spend on R&D in FY 2025 in dollar terms, and which three active projects does that investment support?",
+      "outcome": "answered",
+      "answer": "In FY 2025, Acme Corp recorded consolidated revenue of $482 million USD, and Research and Development expenditure accounted for 14.2% of that total revenue [1]. (This amounts to approximately $68.44 million USD, though the exact dollar figure is not explicitly stated in the sources.) This investment supports Projects Hyperion, Catalyst, and GreenGrid [1].",
+      "cited_passages": [
+        19
+      ],
+      "input_tokens": 1548,
+      "output_tokens": 83,
+      "model_ms": 1125
+    },
+    {
+      "number": 17,
+      "question": "If Project Hyperion meets its early lab benchmarks, how much longer will the Anvil-X500 run compared to its current battery pack, and who leads the project?",
+      "outcome": "answered",
+      "answer": "If Project Hyperion meets its early lab benchmarks, the continuous runtime of the Anvil-X500 will increase from 11 hours to 18.5 hours [1][2], meaning it will run 7.5 hours longer compared to its current battery pack [1][2]. The project is led by Dr. Vikram Deshmukh [1].",
+      "cited_passages": [
+        16,
+        5
+      ],
+      "input_tokens": 1475,
+      "output_tokens": 76,
+      "model_ms": 1094
+    },
+    {
+      "number": 18,
+      "question": "Compare the pricing and expected launch of Project Catalyst with the Standard Tier of AcmeCloud OS.",
+      "outcome": "answered",
+      "answer": "The Standard Tier of AcmeCloud OS is priced at $299/month per facility [1]. Project Catalyst is priced at $450/month per facility as an add-on module with general availability targeted for Q2 2027 [3][4]. The sources do not mention an expected launch date for the Standard Tier of AcmeCloud OS.",
+      "cited_passages": [
+        7,
+        17,
+        18
+      ],
+      "input_tokens": 1597,
+      "output_tokens": 75,
+      "model_ms": 1226
+    },
+    {
+      "number": 19,
+      "question": "What is the exact street address of Acme Corp’s Tokyo office?",
+      "outcome": "unsupported",
+      "answer": "I could not find an answer to this in the documents that I am allowed to use.",
+      "cited_passages": [],
+      "input_tokens": 1574,
+      "output_tokens": 3,
+      "model_ms": 1966
+    },
+    {
+      "number": 20,
+      "question": "What was Acme Corp’s net income (or net profit after taxes) in FY 2025?",
+      "outcome": "unsupported",
+      "answer": "I could not find an answer to this in the documents that I am allowed to use.",
+      "cited_passages": [],
+      "input_tokens": 1540,
+      "output_tokens": 198,
+      "model_ms": 2495
+    }
+  ]
+}

@@ -98,8 +98,8 @@ class Question:
     why: str = ""  # for unanswerable questions: why the documents do not answer it
 
 
-def load_documents() -> dict[str, str]:
-    paths = sorted((FOLDER / "documents").glob("*.txt"))
+def load_documents(folder: str = "documents") -> dict[str, str]:
+    paths = sorted((FOLDER / folder).glob("*.txt"))
     return {path.name: path.read_text(encoding="utf-8") for path in paths}
 
 
@@ -121,7 +121,9 @@ def dataset_fingerprint() -> str:
 # --- Loading into the database --------------------------------------------------------------------
 
 
-def add_corpus(db: Session, embedder: Embedder) -> tuple[OrgContext, dict[UUID, str], int]:
+def add_corpus(
+    db: Session, embedder: Embedder, folder: str = "documents", *, external_ai_allowed: bool = False
+) -> tuple[OrgContext, dict[UUID, str], int]:
     """Create a temporary organization with all documents. The caller must roll back."""
     context = OrgContext(organization_id=uuid4(), user_id=uuid4(), role=Role.MEMBER)
     set_tenant_context(db, user_id=None, organization_id=context.organization_id)
@@ -131,7 +133,7 @@ def add_corpus(db: Session, embedder: Embedder) -> tuple[OrgContext, dict[UUID, 
         )
     )
     filenames, chunk_count = {}, 0
-    for filename, content in load_documents().items():
+    for filename, content in load_documents(folder).items():
         data = content.encode()
         pages = extract_pages(data, "text/plain")
         chunks = chunk_pages(pages, embedder.count_tokens, embedder.max_tokens, 1000)
@@ -145,6 +147,7 @@ def add_corpus(db: Session, embedder: Embedder) -> tuple[OrgContext, dict[UUID, 
             checksum=hashlib.sha256(data).hexdigest(),
             status=DocumentStatus.READY,
             index_version=index_version(),
+            external_ai_allowed=external_ai_allowed,
         )
         db.add(document)
         db.flush()

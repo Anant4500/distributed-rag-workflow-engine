@@ -1,0 +1,49 @@
+{
+  "created": "2026-12-20T09:38:42+00:00",
+  "model": "gemini-3.8-flash",
+  "thinking_level": "low",
+  "retrieval_mode": "vector",
+  "stopped_early": null,
+  "not_asked": [],
+  "requests": 1,
+  "limits": "One run on a few made-up documents. 'problems' is an automatic check: it does not see whether an answer is well worded or complete, so a person must read each one.",
+  "cases": [
+    {
+      "id": "X01",
+      "category": "answerable",
+      "question": "What does error E-207 mean?",
+      "evidence": [
+        [
+          "error-codes.txt",
+          "E-207 Cloud not reachable."
+        ]
+      ],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    }
+  ],
+  "results": [
+    {
+      "id": "X01",
+      "category": "answerable",
+      "question": "What does error E-207 mean?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "Error E-207 means \"Cloud not reachable\" [1]. It applies only to the HX-210 and indicates that the device is connected to a network, but a firewall is blocking the connection [1]. To resolve it, allow outgoing traffic to port 8883 [1].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "error-codes.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1902,
+      "output_tokens": 63,
+      "model_ms": 37806,
+      "requests": 1
+    }
+  ]
+}

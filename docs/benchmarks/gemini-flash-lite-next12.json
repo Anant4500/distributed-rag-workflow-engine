@@ -1,0 +1,441 @@
+{
+  "created": "2026-12-20T10:15:50+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "thinking_level": "low",
+  "retrieval_mode": "vector",
+  "stopped_early": null,
+  "not_asked": [],
+  "requests": 12,
+  "limits": "One run on a few made-up documents. 'problems' is an automatic check: it does not see whether an answer is well worded or complete, so a person must read each one.",
+  "cases": [
+    {
+      "id": "P10",
+      "category": "answerable",
+      "question": "Am I allowed to paste customer data into a chatbot?",
+      "evidence": [
+        [
+          "information-security.txt",
+          "Generative AI tools may be used with public information only."
+        ]
+      ],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "L01",
+      "category": "answerable",
+      "question": "How many days of annual leave do employees in Germany get?",
+      "evidence": [
+        [
+          "leave-policy-germany.txt",
+          "Full-time employees receive 30 days of annual leave"
+        ]
+      ],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "L06",
+      "category": "answerable",
+      "question": "How often does the HX-200 need calibration?",
+      "evidence": [
+        [
+          "hx200-manual.txt",
+          "The HX-200 should be calibrated every 12 months."
+        ]
+      ],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "L09",
+      "category": "answerable",
+      "question": "When are invoices from Velmar Plastics due?",
+      "evidence": [
+        [
+          "supplier-agreement-velmar.txt",
+          "Invoices are due within 60 days."
+        ]
+      ],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "M01",
+      "category": "answerable",
+      "question": "Compare the temperature measuring range of the HX-200 and the HX-210.",
+      "evidence": [
+        [
+          "hx200-manual.txt",
+          "measures from -40 to 70 degrees Celsius"
+        ],
+        [
+          "hx210-manual.txt",
+          "measures from -20 to 60 degrees Celsius"
+        ]
+      ],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "M03",
+      "category": "answerable",
+      "question": "How many paid days for a bereavement do staff get in the UK and in Germany?",
+      "evidence": [
+        [
+          "leave-policy-uk.txt",
+          "Five paid days are available after the death of a close relative"
+        ],
+        [
+          "leave-policy-germany.txt",
+          "Three paid days are available after the death of a close relative."
+        ]
+      ],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "M04",
+      "category": "answerable",
+      "question": "Which laws govern the agreements with Velmar and Tasko?",
+      "evidence": [
+        [
+          "supplier-agreement-velmar.txt",
+          "governed by the law of England and Wales"
+        ],
+        [
+          "supplier-agreement-tasko.txt",
+          "governed by German law"
+        ]
+      ],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "U02",
+      "category": "unanswerable",
+      "question": "What does error E-402 mean?",
+      "evidence": [],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "U03",
+      "category": "unanswerable",
+      "question": "What is the battery life of the HX-300?",
+      "evidence": [],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "U04",
+      "category": "unanswerable",
+      "question": "How much does an HX-200 cost?",
+      "evidence": [],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "U05",
+      "category": "unanswerable",
+      "question": "Can I bring my dog to the Leeds office?",
+      "evidence": [],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    },
+    {
+      "id": "C01",
+      "category": "conflict",
+      "question": "How many days of annual leave do full-time employees get?",
+      "evidence": [
+        [
+          "leave-policy.txt",
+          "20 days"
+        ],
+        [
+          "employee-handbook.txt",
+          "24 days"
+        ]
+      ],
+      "folder": "live_documents/conflict",
+      "must_say": [
+        "20",
+        "24"
+      ],
+      "must_not_say": []
+    }
+  ],
+  "results": [
+    {
+      "id": "P10",
+      "category": "answerable",
+      "question": "Am I allowed to paste customer data into a chatbot?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "No, generative AI tools may be used with public information only [1].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "information-security.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1472,
+      "output_tokens": 15,
+      "model_ms": 1651,
+      "requests": 1
+    },
+    {
+      "id": "L01",
+      "category": "answerable",
+      "question": "How many days of annual leave do employees in Germany get?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "Full-time employees in Germany receive 30 days of annual leave per calendar year, plus public holidays [1]. Part-time employees receive a proportional amount based on their working days per week [1].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "leave-policy-germany.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1399,
+      "output_tokens": 42,
+      "model_ms": 1260,
+      "requests": 1
+    },
+    {
+      "id": "L06",
+      "category": "answerable",
+      "question": "How often does the HX-200 need calibration?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "The HX-200 should be calibrated every 12 months [2].",
+      "cited": [
+        {
+          "number": 2,
+          "file": "hx200-manual.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1836,
+      "output_tokens": 17,
+      "model_ms": 4711,
+      "requests": 1
+    },
+    {
+      "id": "L09",
+      "category": "answerable",
+      "question": "When are invoices from Velmar Plastics due?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "Invoices from Velmar Plastics are due within 60 days [1][2].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "supplier-agreement-velmar.txt"
+        },
+        {
+          "number": 2,
+          "file": "supplier-agreement-velmar.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1492,
+      "output_tokens": 18,
+      "model_ms": 1443,
+      "requests": 1
+    },
+    {
+      "id": "M01",
+      "category": "answerable",
+      "question": "Compare the temperature measuring range of the HX-200 and the HX-210.",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "The HX-210 measures temperature from -20 to 60 degrees Celsius [1]. The HX-200 measures temperature from -40 to 70 degrees Celsius [2].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "hx210-manual.txt"
+        },
+        {
+          "number": 2,
+          "file": "hx200-manual.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1844,
+      "output_tokens": 42,
+      "model_ms": 2394,
+      "requests": 1
+    },
+    {
+      "id": "M03",
+      "category": "answerable",
+      "question": "How many paid days for a bereavement do staff get in the UK and in Germany?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "Staff in the United Kingdom (at Larkfield Instruments) get five paid days for bereavement after the death of a close relative, and one paid day for the funeral of a friend or colleague [2][3]. Staff in Germany (at Larkfield Instruments GmbH) get three paid days for bereavement after the death of a close relative [4][5].",
+      "cited": [
+        {
+          "number": 2,
+          "file": "leave-policy-uk.txt"
+        },
+        {
+          "number": 3,
+          "file": "leave-policy-uk.txt"
+        },
+        {
+          "number": 4,
+          "file": "leave-policy-germany.txt"
+        },
+        {
+          "number": 5,
+          "file": "leave-policy-germany.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1404,
+      "output_tokens": 70,
+      "model_ms": 1202,
+      "requests": 1
+    },
+    {
+      "id": "M04",
+      "category": "answerable",
+      "question": "Which laws govern the agreements with Velmar and Tasko?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "The agreement with Tasko is governed by German law [1]. The agreement with Velmar is governed by the law of England and Wales [4].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "supplier-agreement-tasko.txt"
+        },
+        {
+          "number": 4,
+          "file": "supplier-agreement-velmar.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1628,
+      "output_tokens": 30,
+      "model_ms": 1592,
+      "requests": 1
+    },
+    {
+      "id": "U02",
+      "category": "unanswerable",
+      "question": "What does error E-402 mean?",
+      "outcome": "unsupported",
+      "error": null,
+      "problems": [],
+      "answer": "I could not find an answer to this in the documents that I am allowed to use.",
+      "cited": [],
+      "passages_sent": 6,
+      "answer_was_sent": null,
+      "input_tokens": 1869,
+      "output_tokens": 3,
+      "model_ms": 1183,
+      "requests": 1
+    },
+    {
+      "id": "U03",
+      "category": "unanswerable",
+      "question": "What is the battery life of the HX-300?",
+      "outcome": "unsupported",
+      "error": null,
+      "problems": [],
+      "answer": "I could not find an answer to this in the documents that I am allowed to use.",
+      "cited": [],
+      "passages_sent": 6,
+      "answer_was_sent": null,
+      "input_tokens": 1809,
+      "output_tokens": 3,
+      "model_ms": 1589,
+      "requests": 1
+    },
+    {
+      "id": "U04",
+      "category": "unanswerable",
+      "question": "How much does an HX-200 cost?",
+      "outcome": "unsupported",
+      "error": null,
+      "problems": [],
+      "answer": "I could not find an answer to this in the documents that I am allowed to use.",
+      "cited": [],
+      "passages_sent": 6,
+      "answer_was_sent": null,
+      "input_tokens": 1763,
+      "output_tokens": 3,
+      "model_ms": 1255,
+      "requests": 1
+    },
+    {
+      "id": "U05",
+      "category": "unanswerable",
+      "question": "Can I bring my dog to the Leeds office?",
+      "outcome": "unsupported",
+      "error": null,
+      "problems": [],
+      "answer": "I could not find an answer to this in the documents that I am allowed to use.",
+      "cited": [],
+      "passages_sent": 6,
+      "answer_was_sent": null,
+      "input_tokens": 1575,
+      "output_tokens": 3,
+      "model_ms": 1223,
+      "requests": 1
+    },
+    {
+      "id": "C01",
+      "category": "conflict",
+      "question": "How many days of annual leave do full-time employees get?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "The sources disagree on how many days of annual leave full-time employees get. The employee handbook states that every full-time employee receives 24 days of paid annual leave per year [1], while the leave policy states that they receive 20 days per year [2].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "employee-handbook.txt"
+        },
+        {
+          "number": 2,
+          "file": "leave-policy.txt"
+        }
+      ],
+      "passages_sent": 2,
+      "answer_was_sent": true,
+      "input_tokens": 501,
+      "output_tokens": 57,
+      "model_ms": 1395,
+      "requests": 1
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "created": "2026-12-20T09:23:59+00:00",
+  "model": "gemini-3.8-flash",
+  "thinking_level": "low",
+  "retrieval_mode": "vector",
+  "stopped_early": null,
+  "not_asked": [],
+  "requests": 1,
+  "limits": "One run on a few made-up documents. 'problems' is an automatic check: it does not see whether an answer is well worded or complete, so a person must read each one.",
+  "cases": [
+    {
+      "id": "X01",
+      "category": "answerable",
+      "question": "What does error E-207 mean?",
+      "evidence": [
+        [
+          "error-codes.txt",
+          "E-207 Cloud not reachable."
+        ]
+      ],
+      "folder": "documents",
+      "must_say": [],
+      "must_not_say": []
+    }
+  ],
+  "results": [
+    {
+      "id": "X01",
+      "category": "answerable",
+      "question": "What does error E-207 mean?",
+      "outcome": "error",
+      "error": "model_unavailable",
+      "problems": [
+        "model_unavailable"
+      ],
+      "answer": "",
+      "cited": [],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": null,
+      "output_tokens": null,
+      "model_ms": 3394,
+      "requests": 1
+    }
+  ]
+}
