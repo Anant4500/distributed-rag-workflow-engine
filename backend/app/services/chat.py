@@ -31,12 +31,14 @@ from app.models import (
 from app.security.dependencies import OrgContext
 from app.services.embeddings import Embedder
 from app.services.grounding import CitationError, build_request, check_answer
-from app.services.retrieval import RetrievedChunk, drop_revoked, search
+from app.services.retrieval import RetrievedChunk, count_by_consent, drop_revoked, search
 
 logger = logging.getLogger(__name__)
 
-NOT_SUPPORTED_ANSWER = (
-    "I could not find an answer to this in the documents that I am allowed to use."
+NOT_SUPPORTED_ANSWER = "I could not find an answer to this in the documents I searched."
+NOTHING_ALLOWED_ANSWER = (
+    "I did not search any documents, because external AI is not allowed for them. "
+    'An owner or admin can turn on "Allow external AI" on the Documents page.'
 )
 
 ERROR_MESSAGES = {
@@ -175,12 +177,14 @@ def ask(
     started = time.perf_counter()
     vector = next(embedder.embed([question]))
     chunks = search(db, context, question, vector, for_external_ai=llm.is_external)
+    no_answer = NOT_SUPPORTED_ANSWER
     if llm.is_external:
         # Consent may have been withdrawn, or a document deleted, since the search. A new
         # transaction sees every change committed until now. Everything below (source numbers,
         # usage log, citations) uses only what is left.
         db.commit()
         chunks = drop_revoked(db, context, chunks)
+        no_answer = _no_answer(*count_by_consent(db, context))
     usage = UsageLog(
         organization_id=context.organization_id,
         user_id=context.user_id,
@@ -203,7 +207,7 @@ def ask(
     # on counts from the next question.
     db.commit()
 
-    answer, cited = NOT_SUPPORTED_ANSWER, []
+    answer, cited = no_answer, []
     if not chunks:
         usage.outcome = UsageOutcome.NO_EVIDENCE  # nothing to send, so nothing is sent
     else:
@@ -246,6 +250,24 @@ def ask(
         },
     )
     return _with_citations(db, context, messages)
+
+
+def _no_answer(allowed: int, not_allowed: int) -> str:
+    """What to say without an answer, so that the user knows which documents were left out.
+
+    It does not say whether those contain the answer: nobody has looked.
+    """
+    if not not_allowed:
+        return NOT_SUPPORTED_ANSWER
+    if not allowed:
+        return NOTHING_ALLOWED_ANSWER
+    left_out, them = (
+        ("1 document was", "it") if not_allowed == 1 else (f"{not_allowed} documents were", "them")
+    )
+    return (
+        f"{NOT_SUPPORTED_ANSWER} {left_out} not searched, because external AI is not allowed "
+        f"for {them}."
+    )
 
 
 def _failed(db: Session, usage: UsageLog, code: str) -> ServiceUnavailableError:

@@ -14,11 +14,12 @@ from app.core.config import get_settings
 from app.core.errors import ForbiddenError
 from app.db.session import get_sessionmaker, tenant_session
 from app.llm import get_llm
+from app.llm.fake import FakeProvider
 from app.llm.gemini import GeminiProvider
 from app.models import Role
 from app.security.dependencies import OrgContext
 from app.services import chat, documents, ingestion
-from app.services.chat import NOT_SUPPORTED_ANSWER
+from app.services.chat import NOT_SUPPORTED_ANSWER, NOTHING_ALLOWED_ANSWER
 from app.services.embeddings import get_embedder
 from app.services.retrieval import drop_revoked, search
 from app.services.storage import DocumentStorage
@@ -115,7 +116,7 @@ def test_documents_are_private_by_default(tenants, spy, add_document, sql) -> No
     url = add_document(tenants.alice, tenants.org_a)
     assert tenants.alice.http.get(url).json()["external_ai_allowed"] is False
     answer = _ask(tenants.alice, tenants.org_a).json()[1]
-    assert answer["content"] == NOT_SUPPORTED_ANSWER
+    assert answer["content"] == NOTHING_ALLOWED_ANSWER
     assert spy.requests == []  # not even the question was sent
     (log,) = sql("SELECT outcome, prompt_tokens, retrieved FROM usage_logs")
     assert dict(log) == {"outcome": "no_evidence", "prompt_tokens": None, "retrieved": []}
@@ -273,7 +274,7 @@ def test_consent_revoked_after_search_sends_nothing(
     assert len(found) == 1  # the search did find it, while consent was still given
     assert response.status_code == 201, response.text
     answer = response.json()[1]
-    assert (answer["content"], answer["citations"]) == (NOT_SUPPORTED_ANSWER, [])
+    assert (answer["content"], answer["citations"]) == (NOTHING_ALLOWED_ANSWER, [])
     assert spy.requests == []  # neither the text nor the question
     (log,) = sql("SELECT outcome, retrieved, model_ms FROM usage_logs")
     assert dict(log) == {"outcome": "no_evidence", "retrieved": [], "model_ms": None}
@@ -365,8 +366,78 @@ def test_no_lock_or_transaction_is_held_during_the_model_call(
     assert open_transactions == []
     assert tenants.alice.http.get(url).json()["external_ai_allowed"] is False
 
-    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOT_SUPPORTED_ANSWER
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOTHING_ALLOWED_ANSWER
     assert len(spy.requests) == 1
+
+
+# --- What the user reads when there is no answer --------------------------------------------------
+
+
+def test_no_answer_texts() -> None:
+    assert NOT_SUPPORTED_ANSWER == "I could not find an answer to this in the documents I searched."
+    assert NOTHING_ALLOWED_ANSWER == (
+        "I did not search any documents, because external AI is not allowed for them. "
+        'An owner or admin can turn on "Allow external AI" on the Documents page.'
+    )
+
+
+@pytest.mark.parametrize("question", [QUESTION, "What is the capital of France?"])
+def test_no_answer_names_the_number_of_documents_left_out(
+    tenants, spy, add_document, question
+) -> None:
+    """Both if the model finds no answer, and if nothing fits and the model is not asked."""
+    spy.answer = "NOT_FOUND"
+    add_document(tenants.alice, tenants.org_a, allow=True)
+    chat = _conversation(tenants.alice, tenants.org_a)
+
+    def ask() -> str:
+        return _ask(tenants.alice, tenants.org_a, question, url=chat).json()[1]["content"]
+
+    everything_searched = ask()
+    add_document(tenants.alice, tenants.org_a, LEAVE + ". SECRET", name="secret.txt")
+    one_left_out = ask()
+    add_document(tenants.alice, tenants.org_a, "Lunch at noon", name="lunch.txt")
+    two_left_out = ask()
+
+    assert everything_searched == NOT_SUPPORTED_ANSWER
+    reason = "not searched, because external AI is not allowed for"
+    assert one_left_out == f"{NOT_SUPPORTED_ANSWER} 1 document was {reason} it."
+    assert two_left_out == f"{NOT_SUPPORTED_ANSWER} 2 documents were {reason} them."
+    assert "SECRET" not in spy.everything_sent
+    # An old message keeps saying what was true when it was written.
+    history = [m["content"] for m in tenants.alice.http.get(chat).json()[1::2]]
+    assert history == [everything_searched, one_left_out, two_left_out]
+
+
+def test_an_answer_says_nothing_about_documents_left_out(tenants, spy, add_document) -> None:
+    add_document(tenants.alice, tenants.org_a, allow=True)
+    add_document(tenants.alice, tenants.org_a, LEAVE + ". SECRET", name="secret.txt")
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == "Twenty days [1]."
+
+
+def test_documents_of_another_tenant_are_not_counted(tenants, spy, add_document) -> None:
+    spy.answer = "NOT_FOUND"
+    add_document(tenants.bob, tenants.org_b)  # not allowed
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOT_SUPPORTED_ANSWER
+    add_document(tenants.alice, tenants.org_a, allow=True)
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOT_SUPPORTED_ANSWER
+
+
+def test_permission_is_not_blamed_for_documents_that_cannot_be_searched(
+    tenants, spy, add_document, sql
+) -> None:
+    """Turning on external AI would not help here: the document has to be processed again."""
+    add_document(tenants.alice, tenants.org_a)
+    sql("UPDATE documents SET index_version = 'other/model|v1'")
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOT_SUPPORTED_ANSWER
+
+
+def test_permission_does_not_matter_in_test_mode(tenants, use_llm, add_document) -> None:
+    use_llm(FakeProvider())
+    add_document(tenants.alice, tenants.org_a)  # not allowed
+    assert "twenty days" in _ask(tenants.alice, tenants.org_a).json()[1]["content"]
+    other = _ask(tenants.alice, tenants.org_a, "What is the capital of France?")
+    assert other.json()[1]["content"] == NOT_SUPPORTED_ANSWER
 
 
 # --- Consent: with the real Gemini adapter, chosen by the settings --------------------------------
@@ -407,7 +478,7 @@ def test_gemini_gets_only_documents_with_consent(tenants, gemini_requests, add_d
     assert (info["provider"], info["is_external"]) == ("gemini", True)
     assert (info["searchable_documents"], info["excluded_documents"]) == (0, 1)
 
-    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOT_SUPPORTED_ANSWER
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOTHING_ALLOWED_ANSWER
     assert gemini_requests == []
 
     add_document(tenants.alice, tenants.org_a, LEAVE + ". Public handbook", allow=True)
@@ -427,7 +498,7 @@ def test_gemini_is_not_called_once_consent_is_revoked(
         _revoke(tenants.alice, tenants.org_a, url)
     else:
         found = after_search(lambda: _revoke(tenants.alice, tenants.org_a, url))
-    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOT_SUPPORTED_ANSWER
+    assert _ask(tenants.alice, tenants.org_a).json()[1]["content"] == NOTHING_ALLOWED_ANSWER
     assert gemini_requests == []
     if moment == "after the search":
         assert len(found) == 1

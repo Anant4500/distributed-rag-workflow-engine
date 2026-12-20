@@ -94,7 +94,7 @@ messages, crashes and retries: [ADR 0007](../decisions/0007-async-ingestion.md).
 ```
 question -> embed locally -> compare with this organization's chunks
          -> external provider? only documents with "Allow external AI"
-         -> nothing relevant: "could not find an answer" (nothing is sent)
+         -> nothing relevant, or no document allowed: the user reads which (nothing is sent)
          -> prompt (sources as JSON) -> model -> check citations -> store answer + usage
 ```
 

@@ -72,7 +72,8 @@ yellow privacy warning must be visible.
 | Took too long | The limit for the whole call was reached. The request may still count for your quota |
 | Not set up correctly | Wrong key or model name, or not available in your region |
 | Could not be verified | The answer had a missing, wrong or broken citation, so it is not shown. It still counts for your quota |
-| I could not find an answer | No allowed document fits, or the model found no answer in them |
+| I could not find an answer | No searched document fits, or the model found no answer in them. If some documents are not allowed, the message says how many were left out |
+| I did not search any documents | "Allow external AI" is off for all of them. Nothing was sent |
 
 ## Go back
 
