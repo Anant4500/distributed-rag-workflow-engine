@@ -1,13 +1,18 @@
 import json
 import logging
 import re
+import socket
+import threading
+import time
+from contextlib import contextmanager
 
+import anyio.to_thread
 import httpx
 import pytest
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from app.core.config import Settings, get_settings
-from app.llm import LLMError, LLMRequest, create_provider
+from app.llm import LLMError, LLMRequest, LLMResponse, create_provider
 from app.llm.fake import FakeProvider
 from app.llm.gemini import GeminiProvider
 from app.services.embeddings import MODEL_DIMENSIONS, check_embedding_model
@@ -26,6 +31,10 @@ OK = {
 }
 
 
+def _reply(*parts: dict, reason: str | None = "STOP") -> dict:
+    return {"candidates": [{"finishReason": reason, "content": {"parts": list(parts)}}]}
+
+
 def _gemini(handler) -> GeminiProvider:
     """A real adapter on a simulated network: no request leaves this process."""
     return GeminiProvider(
@@ -37,7 +46,7 @@ def _gemini(handler) -> GeminiProvider:
 
 
 def _answering(body, status: int = 200) -> GeminiProvider:
-    return _gemini(lambda _request: httpx.Response(status, json=body))
+    return _gemini(lambda _request: httpx.Response(status, content=json.dumps(body)))
 
 
 def test_default_provider_is_fake() -> None:
@@ -171,12 +180,23 @@ def test_quote_is_never_empty() -> None:
 
 
 def test_numbers_in_a_quote_are_not_citations() -> None:
-    for text in ("solve goal[2] = row[i:j]", "See solve [1, 2].", "See solve \u30102\u3011."):
+    for text in (
+        "solve goal[2] = row[i:j]",
+        "See solve [1, 2].",
+        "See solve \u30102\u3011.",
+        "solve in [1-3] days",
+        "solve: queue = [] and board = [[0] * 8]",
+        "solve [Source 7] or [1",
+    ):
         data = json.dumps(
             {"question": "solve", "sources": [{"number": n, "text": text} for n in (1, 2)]}
         )
         answer = FakeProvider().generate(LLMRequest(system="rules", user=data)).text
         assert check_answer(answer, 2) == (answer, [1])
+
+
+def test_harmless_brackets_in_a_quote_stay() -> None:
+    assert "solve row[i:j] of the [HX] list" in _fake("solve", "solve row[i:j] of the [HX] list")
 
 
 def test_only_the_local_provider_is_not_external() -> None:
@@ -214,6 +234,135 @@ def test_gemini_request_and_response() -> None:
     assert body["systemInstruction"]["parts"][0]["text"] == "rules"
     assert body["contents"][0]["parts"][0]["text"] == "private question"
     assert "tools" not in body
+    assert body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "LOW"}
+
+
+# --- Settings of the model call -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("value", "sent"), [("LOW", "LOW"), ("low", "LOW"), ("Medium", "MEDIUM"), ("high", "HIGH")]
+)
+def test_thinking_level_comes_from_the_environment(monkeypatch, value, sent) -> None:
+    assert Settings.model_fields["llm_thinking_level"].default == "low"
+    monkeypatch.setenv("LLM_THINKING_LEVEL", value)
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json=OK)
+
+    provider = create_provider(Settings())
+    provider._transport = httpx.MockTransport(handler)
+    provider.generate(REQUEST)
+    assert bodies[0]["generationConfig"]["thinkingConfig"]["thinkingLevel"] == sent
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("LLM_THINKING_LEVEL", "minimal"),  # Google refuses it for gemini-3.8-flash
+        ("LLM_THINKING_LEVEL", "a lot"),
+        ("LLM_TIMEOUT_SECONDS", "0"),
+        ("LLM_TIMEOUT_SECONDS", "-1"),
+        ("LLM_TIMEOUT_SECONDS", "inf"),
+        ("LLM_TIMEOUT_SECONDS", "nan"),
+        ("LLM_TIMEOUT_SECONDS", "121"),
+    ],
+)
+def test_wrong_settings_are_refused_at_startup(monkeypatch, name, value) -> None:
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValidationError, match=name.lower()):
+        Settings()
+
+
+# --- The limit for the whole call -----------------------------------------------------------------
+
+
+@contextmanager
+def _server(*pieces: bytes, every: float):
+    """A real server on this computer that sends its reply in pieces, then keeps quiet."""
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        connections = []
+
+        def serve() -> None:
+            connection, _ = listener.accept()
+            connections.append(connection)
+            try:
+                for piece in pieces:
+                    connection.sendall(piece)
+                    time.sleep(every)
+            except OSError:
+                pass  # the client has gone, which is what the test wants
+
+        threading.Thread(target=serve, daemon=True).start()
+        yield f"http://127.0.0.1:{listener.getsockname()[1]}/"
+        for connection in connections:
+            connection.close()
+
+
+def _real_network(url: str, timeout_seconds: float) -> GeminiProvider:
+    provider = GeminiProvider(model="m", api_key="test-key", timeout_seconds=timeout_seconds)
+    provider._url = url
+    return provider
+
+
+BODY = json.dumps(OK).encode()
+HEAD = b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(BODY)
+
+
+@pytest.mark.parametrize(
+    "pieces",
+    [
+        [],  # never answers
+        [bytes([byte]) for byte in HEAD],  # one letter at a time: no single wait is long
+        [HEAD, *(bytes([byte]) for byte in BODY)],
+    ],
+    ids=["silent", "slow headers", "slow answer"],
+)
+def test_the_limit_covers_the_whole_call(pieces) -> None:
+    with _server(*pieces, every=0.05) as url:
+        started = time.perf_counter()
+        with pytest.raises(LLMError) as excinfo:
+            _real_network(url, 0.5).generate(REQUEST)
+        seconds = time.perf_counter() - started
+    assert excinfo.value.code == "model_timeout"
+    assert 0.4 < seconds < 1.5  # all pieces would take at least 2.5 seconds
+
+
+def test_the_limit_covers_finding_the_server(monkeypatch) -> None:
+    asked, released = threading.Event(), threading.Event()
+
+    def hang(*_args, **_kwargs) -> list:
+        asked.set()
+        released.wait(5)
+        return []
+
+    monkeypatch.setattr(socket, "getaddrinfo", hang)
+    started = time.perf_counter()
+    with pytest.raises(LLMError) as excinfo:
+        _real_network("http://localhost:9/", 0.3).generate(REQUEST)
+    seconds = time.perf_counter() - started
+    released.set()
+    assert asked.is_set()
+    assert excinfo.value.code == "model_timeout"
+    assert seconds < 1.5
+
+
+def test_real_connection_inside_a_route() -> None:
+    """The app runs its routes in threads that belong to another event loop."""
+    with _server(HEAD + BODY, every=0) as url:
+        provider = _real_network(url, 5)
+
+        async def route():
+            return await anyio.to_thread.run_sync(provider.generate, REQUEST)
+
+        assert anyio.run(route).text == "Yes [1]."
+
+
+# --- Replies that cannot be used ------------------------------------------------------------------
 
 
 def test_missing_usage_is_unknown_not_zero() -> None:
@@ -233,12 +382,63 @@ def test_missing_usage_is_unknown_not_zero() -> None:
         (200, {"candidates": [{"finishReason": "MAX_TOKENS"}]}, "model_incomplete"),
         (200, {"candidates": [{"finishReason": "STOP"}]}, "model_unavailable"),
         (200, ["surprise"], "model_unavailable"),
+        (200, {}, "model_declined"),
+        (200, {"candidates": "surprise"}, "model_unavailable"),
+        (200, _reply(), "model_unavailable"),
+        (200, _reply({"text": ""}), "model_unavailable"),
+        (200, _reply({"text": " \n"}), "model_unavailable"),
+        (200, _reply({"text": "only thoughts [1]", "thought": True}), "model_unavailable"),
+        (200, _reply({"text": 5}), "model_unavailable"),
+        (200, _reply({"text": "cannot be stored \x00 [1]"}), "model_unavailable"),
+        (200, _reply({"text": "cannot be stored \ud800 [1]"}), "model_unavailable"),
+        (200, _reply({"text": "Half an ans [1]"}, reason="MAX_TOKENS"), "model_incomplete"),
+        (200, _reply({"text": "Yes [1]."}, reason=None), "model_incomplete"),
+        (302, {}, "model_misconfigured"),
     ],
 )
 def test_gemini_failures_have_safe_codes(status, body, code) -> None:
     with pytest.raises(LLMError) as excinfo:
         _answering(body, status).generate(REQUEST)
     assert excinfo.value.code == code
+
+
+@pytest.mark.parametrize("content", [b"", b"<html>busy</html>", BODY[:-20], b"\xff\xfe"])
+def test_reply_that_is_not_json(content) -> None:
+    with pytest.raises(LLMError) as excinfo:
+        _gemini(lambda _request: httpx.Response(200, content=content)).generate(REQUEST)
+    assert excinfo.value.code == "model_unavailable"
+
+
+@pytest.mark.parametrize("count", ["50", -1, 1.5, True, None, []])
+def test_strange_token_counts_are_unknown(count) -> None:
+    body = {**OK, "usageMetadata": {"promptTokenCount": count, "candidatesTokenCount": count}}
+    response = _answering(body).generate(REQUEST)
+    assert response == LLMResponse("Yes [1].", None, None)
+
+
+@pytest.mark.parametrize(
+    ("failure", "code"),
+    [
+        (429, "model_quota_exceeded"),
+        (503, "model_unavailable"),
+        (httpx.ConnectError("down"), "model_unavailable"),
+        (httpx.RemoteProtocolError("cut off"), "model_unavailable"),
+        (httpx.ConnectTimeout("slow"), "model_timeout"),
+    ],
+)
+def test_no_failure_is_repeated(failure, code) -> None:
+    calls = 0
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if isinstance(failure, Exception):
+            raise failure
+        return httpx.Response(failure, headers={"retry-after": "0"})
+
+    with pytest.raises(LLMError) as excinfo:
+        _gemini(handler).generate(REQUEST)
+    assert (excinfo.value.code, calls) == (code, 1)
 
 
 def test_gemini_fails_once_without_retrying_or_leaking(caplog) -> None:
@@ -264,6 +464,16 @@ def test_gemini_timeout() -> None:
     with pytest.raises(LLMError) as excinfo:
         _gemini(handler).generate(REQUEST)
     assert excinfo.value.code == "model_timeout"
+
+
+def test_tests_cannot_reach_google(monkeypatch) -> None:
+    """Two independent protections in conftest.py, whatever key the developer has in .env."""
+    assert (get_settings().llm_provider, get_settings().llm_api_key) == ("fake", None)
+    # Even an adapter with a key and no simulated network does not get out.
+    provider = GeminiProvider(model="m", api_key="looks-real", timeout_seconds=5)
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *_args, **_kwargs: pytest.fail("looked up"))
+    with pytest.raises(AssertionError, match=r"contact generativelanguage\.googleapis\.com"):
+        provider.generate(REQUEST)
 
 
 def test_unsupported_embedding_model_is_refused_at_startup() -> None:

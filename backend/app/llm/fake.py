@@ -30,6 +30,13 @@ IGNORED = frozenset(
 )
 SAME = {"annual": "year", "annually": "year", "yearly": "year"}
 
+# Brackets without a letter, next to a number, or starting with "source".
+_LIKE_CITATION = re.compile(
+    r"[\[\u3010](?:[^\w\[\]\u3010\u3011]|[\d_])*[\]\u3011]"
+    r"|[\[\u3010]\s*(?:\d|source)|\d\s*[\]\u3011]",
+    re.IGNORECASE,
+)
+
 
 class FakeProvider:
     name = "fake"
@@ -156,5 +163,8 @@ def _singular(word: str) -> str:
 
 
 def _without_citations(quote: str) -> str:
-    """ "goal[0]" in program code, or "[2]" in a report, would look like one of our citations."""
-    return re.sub(r"[\[\u3010]([\d\s,]+)[\]\u3011]", r"(\1)", quote)
+    """ "goal[0]" in program code, or "[2]" in a report, would look like one of our citations, and
+    "[1-3]" like a broken one. Then the quote gets round brackets. "row[i:j]" alone can stay."""
+    if not _LIKE_CITATION.search(quote):
+        return quote
+    return quote.translate(str.maketrans("[]\u3010\u3011", "()()"))

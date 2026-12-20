@@ -43,11 +43,21 @@ LLM_API_KEY=<your key>
 LLM_FREE_TIER=true
 ```
 
+These have good defaults and are optional:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `LLM_TIMEOUT_SECONDS` | 45 | Limit for the whole call, at most 120 |
+| `LLM_THINKING_LEVEL` | low | `low`, `medium` or `high`. More takes longer and uses more tokens. Models before Gemini 3 refuse this setting |
+
 Optional, for cost estimates: copy the current prices per million tokens from the pricing page into
 `LLM_INPUT_PRICE_PER_MILLION` and `LLM_OUTPUT_PRICE_PER_MILLION`. Google lists a price change for
 this model on 1 January 2027.
 
 Apply it with `docker compose up -d api`. **From now on, questions really go to Google.**
+
+To test with made-up documents first, leave `LLM_PROVIDER=fake` and set only the key. Then use the script in the
+[evaluation README](../../backend/scripts/eval/README.md#ask-a-real-model). It sends at most 50 requests in total.
 
 ## 4. Try it
 
@@ -57,7 +67,9 @@ yellow privacy warning must be visible.
 | Message | Meaning |
 |---|---|
 | Usage limit is reached | Free quota used up. Wait; the app does not retry or switch to a paid plan |
+| Took too long | The limit for the whole call was reached. The request may still count for your quota |
 | Not set up correctly | Wrong key or model name, or not available in your region |
+| Could not be verified | The answer had a missing, wrong or broken citation, so it is not shown. It still counts for your quota |
 | I could not find an answer | No allowed document fits, or the model found no answer in them |
 
 ## Go back
