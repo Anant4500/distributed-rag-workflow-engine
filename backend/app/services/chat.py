@@ -94,17 +94,36 @@ def list_conversations(db: Session, context: OrgContext, limit: int) -> list[Con
     )
 
 
-def _get_conversation(db: Session, context: OrgContext, conversation_id: uuid.UUID) -> Conversation:
-    conversation = db.scalar(
-        select(Conversation).where(
-            Conversation.organization_id == context.organization_id,
-            Conversation.user_id == context.user_id,
-            Conversation.id == conversation_id,
-        )
+def _get_conversation(
+    db: Session, context: OrgContext, conversation_id: uuid.UUID, *, lock: bool = False
+) -> Conversation:
+    """`lock` keeps others from changing or deleting it until the end of the transaction."""
+    query = select(Conversation).where(
+        Conversation.organization_id == context.organization_id,
+        Conversation.user_id == context.user_id,
+        Conversation.id == conversation_id,
     )
+    if lock:
+        query = query.with_for_update(key_share=True).execution_options(populate_existing=True)
+    conversation = db.scalar(query)
     if conversation is None:
         raise NotFoundError("conversation_not_found", "Conversation not found.")
     return conversation
+
+
+def rename_conversation(
+    db: Session, context: OrgContext, conversation_id: uuid.UUID, title: str
+) -> Conversation:
+    conversation = _get_conversation(db, context, conversation_id, lock=True)
+    conversation.title = title
+    db.commit()
+    return conversation
+
+
+def delete_conversation(db: Session, context: OrgContext, conversation_id: uuid.UUID) -> None:
+    """The database deletes the messages with it. The usage log stays: it contains no text."""
+    db.delete(_get_conversation(db, context, conversation_id, lock=True))
+    db.commit()
 
 
 def list_messages(
@@ -236,7 +255,11 @@ def ask(
         _message(context, conversation_id, MessageRole.ASSISTANT, answer, datetime.now(UTC)),
     ]
     messages[1].citations = [_reference(number, chunks[number - 1]) for number in cited]
-    db.add_all([*messages, usage])
+    # Saved first: the model was used, even if the chat was deleted while it was answering.
+    db.add(usage)
+    db.commit()
+    _get_conversation(db, context, conversation_id, lock=True)
+    db.add_all(messages)
     db.commit()
     logger.info(
         "question answered",

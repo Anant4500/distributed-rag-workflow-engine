@@ -12,6 +12,7 @@ from app.schemas.chat import (
     CitationResponse,
     ConversationCreate,
     ConversationResponse,
+    ConversationUpdate,
     MessageResponse,
     QuestionCreate,
 )
@@ -69,6 +70,19 @@ def create_conversation(
 def list_conversations(context: MemberContext, db: DbSession) -> list[ConversationResponse]:
     """Your 50 newest conversations in this organization."""
     return [_conversation(c) for c in service.list_conversations(db, context, limit=50)]
+
+
+@router.patch("/conversations/{conversation_id}")
+def rename_conversation(
+    conversation_id: UUID, body: ConversationUpdate, context: MemberContext, db: DbSession
+) -> ConversationResponse:
+    return _conversation(service.rename_conversation(db, context, conversation_id, body.title))
+
+
+@router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_conversation(conversation_id: UUID, context: MemberContext, db: DbSession) -> None:
+    """Delete your chat and its messages permanently."""
+    service.delete_conversation(db, context, conversation_id)
 
 
 @router.get("/conversations/{conversation_id}/messages")
