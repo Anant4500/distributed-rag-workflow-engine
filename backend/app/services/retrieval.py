@@ -3,6 +3,7 @@
 Two searches are available, one by meaning (vectors) and one by words. See ADR 0008 and 0009.
 """
 
+import hashlib
 from dataclasses import dataclass, replace
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import Document, DocumentChunk, DocumentStatus
 from app.security.dependencies import OrgContext
+from app.services.text_processing import find_title
 
 
 @dataclass(frozen=True)
@@ -193,6 +195,57 @@ def drop_revoked(
         )
     )
     return [chunk for chunk in chunks if chunk.document_id in allowed]
+
+
+def document_titles(
+    db: Session, context: OrgContext, chunks: list[RetrievedChunk]
+) -> dict[UUID, str]:
+    """The title of each chunk's document, taken from the first line of its text.
+
+    Only the first chunk of a document contains its title. Without it, a later one can be
+    misunderstood: "full salary for six weeks", but in which country? The filename is not used,
+    because it may contain a person's name that the text does not.
+    """
+    first_chunks = db.execute(
+        select(DocumentChunk.document_id, DocumentChunk.content).where(
+            DocumentChunk.organization_id == context.organization_id,
+            DocumentChunk.document_id.in_({chunk.document_id for chunk in chunks}),
+            DocumentChunk.chunk_index == 0,
+        )
+    )
+    titles = {document_id: find_title(content) for document_id, content in first_chunks}
+    return {document_id: title for document_id, title in titles.items() if title}
+
+
+def documents_version(db: Session, context: OrgContext, *, for_external_ai: bool) -> str:
+    """A value that changes whenever a question would search other documents than before.
+
+    It is read from the database each time, so no code that changes documents has to announce it.
+    A document's file never changes; its ID and what produced its chunks say everything.
+    """
+    rows = db.execute(
+        select(Document.id, Document.index_version)
+        .where(_searchable(context, for_external_ai=for_external_ai))
+        .order_by(Document.id)
+    )
+    return hashlib.sha256("\n".join(f"{row[0]} {row[1]}" for row in rows).encode()).hexdigest()
+
+
+def all_searchable(
+    db: Session, context: OrgContext, chunk_ids: set[UUID], *, for_external_ai: bool
+) -> bool:
+    """Whether a new question could still find every one of these chunks."""
+    found = db.scalar(
+        select(func.count())
+        .select_from(DocumentChunk)
+        .join(Document, Document.id == DocumentChunk.document_id)
+        .where(
+            DocumentChunk.organization_id == context.organization_id,
+            DocumentChunk.id.in_(chunk_ids),
+            _searchable(context, for_external_ai=for_external_ai),
+        )
+    )
+    return found == len(chunk_ids)
 
 
 def count_documents(db: Session, context: OrgContext, *, for_external_ai: bool) -> tuple[int, int]:

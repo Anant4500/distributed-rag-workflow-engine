@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
-from app.llm import create_provider
+from app.llm import create_provider, create_second_provider
 from app.services.embeddings import check_embedding_model
 
 
@@ -21,6 +21,7 @@ def create_app() -> FastAPI:
     _ = settings.jwt_signing_key
     check_embedding_model(settings.embedding_model)
     create_provider(settings)
+    create_second_provider(settings)
 
     app = FastAPI(
         title="Multi-Tenant RAG & Agentic Workflow Engine",

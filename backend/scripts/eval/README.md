@@ -138,3 +138,82 @@ read [the guide](../../../docs/guides/gemini.md) first. The test database must e
 - **Result:** `problems` is an automatic check of citations and a few words. It is strict: an answer such as
   "the documents do not say this [1]" counts as answered. So a person must read each answer.
   `answer_was_sent` is false if the search had already missed the passage.
+
+## Compare two real models
+
+`compare.py` asks Gemini and GPT-OSS on Groq the same 15 harder questions about `documents/`. It is for one decision:
+should the app send harder questions to the second model by itself (`LLM_ROUTING=rules`,
+[ADR 0011](../../../docs/decisions/0011-two-models.md))? The answer so far is
+[no](../../../docs/benchmarks/two-models.md).
+
+```powershell
+cd backend
+uv run python -m scripts.eval.compare
+uv run python -m scripts.eval.compare --check-search
+uv run python -m scripts.eval.compare --send-to-google-and-groq --only H01 --save ../docs/benchmarks/new-one.json
+```
+
+The first two send nothing. The third needs `LLM_API_KEY` and `GROQ_API_KEY` in `.env`; read both guides first
+([Gemini](../../../docs/guides/gemini.md), [Groq](../../../docs/guides/groq.md)).
+
+**Questions** (`hard_questions.json`): 5 comparisons, 3 summaries, 5 that need reasoning, 2 with several parts. The facts that a
+right answer needs, and what makes it wrong, were written down before any model saw them. The app's search finds all
+needed quotes for each question. That does not prove that a passage is clear by itself: see the results.
+
+**Fair comparison:**
+
+- Both models get exactly the same instructions and passages, without a command. The script stops if they differ.
+- **Limit:** 40 requests for both models together, over all runs, counted in `compare-requests.log` before sending. A run
+  that could need more than what is left does not start. Nothing is repeated automatically.
+- Only a technical failure may be asked again (`--only H07 --models groq`). A bad answer or a rejected citation stays.
+- `--sheet` writes the answers for grading without the names of the models. `--grades` then adds them up.
+
+**The rule, fixed before the first call:** automatic routing is suggested only if all 15 questions have a real result from both
+models, Groq has at least 2 more right answers, and Groq has no more rejected citations than Gemini.
+
+**Follow-up:** `--follow-up` asks only Gemini 9 questions, 3 that had mistakes and 6 new ones. `follow_up_questions.json` was written
+before any answer was seen. It was used twice, each time with its own limit of 12 requests:
+
+1. After titles and clearer instructions: [7 of 9 right](../../../docs/benchmarks/two-models.md#follow-up-titles-and-clearer-instructions).
+2. After documents were cut at paragraphs: [9 of 9 right](../../../docs/benchmarks/passages.md#real-answers). 11 requests are used.
+   Before this run, the expected answer to F03 was changed: the steps for the HX-200 are found now.
+
+**Limits:** 15 questions, asked once, by the author of the documents and of the code. A difference of 2 can be luck. The style of
+an answer may give away the model, so the grading is not perfectly blind.
+
+## Measure the second check of answers
+
+`check_answers.py` measures [the second check](../../../docs/decisions/0012-second-check.md): does it find wrong claims, and does
+it leave right ones alone? A program does the grading. The 44 answers are in `answer_check_cases.json`:
+
+| Group | Answers | Mistake |
+|---|---|---|
+| C | 12 real ones | none |
+| R | 3 real ones | the real one about laptops |
+| P | 9 real ones | planted, such as a wrong number |
+| W | 10 new ones | a fact is moved to a neighbouring thing, as in R |
+| M | 10 new ones | none. Same questions and passages as W |
+
+```powershell
+uv run python -m scripts.eval.check_answers                                  # shows the answers, sends nothing
+uv run python -m scripts.eval.check_answers --send-to-google --save new.json # 44 requests, limit 50 for all runs
+uv run python -m scripts.eval.check_answers --results new.json               # counts
+```
+
+**First version:** only C, R and P. [Its rule was not met](../../../docs/benchmarks/second-check.md): it missed all of R.
+
+**Second version:** [stopped after 10 requests](../../../docs/benchmarks/second-check.md#second-version), because its rule could not be
+met any more. W and M were written after the check was changed, and were not tried. Agreed before the first request, the check is suggested only if all of this holds:
+
+- at least 10 of the 12 mistakes in R and P are caught, with all 3 of R
+- at least 8 of the 10 mistakes in W are caught
+- at most 2 of the 22 right answers (C, M) are changed
+- at most 3 of the 44 replies cannot be used
+
+**Limits of this measurement:** W, M and the planted mistakes were written by the author of the check. The laptop mistake was known
+while its instructions were written. 44 answers are few, all about one fictional company and in English.
+
+## Reused answers
+
+`match.py` measures when two questions count as the same, and `reuse.py` how much time a reused answer saves. Neither uses a
+language model: [results and commands](../../../docs/benchmarks/question-matching.md).

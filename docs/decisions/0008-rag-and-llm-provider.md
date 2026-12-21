@@ -4,21 +4,27 @@
 - Date: 2026-12-19 (corrected the same day after two reviews: evidence about the vector index, consent
   re-check, citation format, meaning of the timeout). 2026-12-20: limit for the whole call, thinking
   level, rules for sources that disagree, answers with a bad citation are rejected,
-  first real calls and `gemini-3.5-flash-lite` as default model
+  first real calls and `gemini-3.5-flash-lite` as default model. 2026-12-21: Groq adapter
 
 ## Provider
 
 - The app talks to an `LLMProvider` (`backend/app/llm/`): send a prompt, get text and token counts.
-  Adapters: `fake` (default, offline) and `gemini`. Groq, Anthropic or OpenAI need one new file.
-- Chosen by `LLM_PROVIDER`, `LLM_MODEL` and `LLM_API_KEY`. One model, no routing.
+  Adapters: `fake` (default, offline), `gemini` and `groq`. Anthropic or OpenAI need one new file. The network code
+  (one limit for the whole call, no repeats, safe error codes) is shared in `http.py`.
+- `groq` runs the open model GPT-OSS 120B. First real calls: [results](../benchmarks/two-models.md). It has its
+  own key and model (`GROQ_API_KEY`, `GROQ_MODEL`), so a key never goes to the other company. Its reasoning is not requested,
+  and an answer that contains it anyway is rejected. It may cite with line numbers (`1†L3`); we never number lines, so
+  such an answer is rejected like any other bad citation.
+- Chosen by `LLM_PROVIDER`. `LLM_MODEL` and `LLM_API_KEY` belong to Gemini. A second model is
+  possible, but off by default: [ADR 0011](0011-two-models.md).
 - **Default model: `gemini-3.5-flash-lite`** (since 2026-12-20). On the free tier, 4 of 8 calls to `gemini-3.8-flash` failed and its
   replies took 28 to 59 seconds. Of 37 calls to the smaller model 1 failed, and replies took 0.7 to 4.7 seconds. It once said
   "not found" although it had the passage. These are few calls, and mostly different questions:
   [results and limits](../benchmarks/gemini-first-use.md).
-- Gemini is called over plain HTTPS with `httpx`. A failed call is never repeated automatically and
-  there is no fallback to another model or plan, so the app cannot cause surprise costs by itself.
-- Tests always use fakes; the Gemini adapter is tested against simulated responses. `conftest.py` protects
-  this twice: it removes the key and selects `fake`, and it stops the adapter from contacting any other
+- Both are called over plain HTTPS with `httpx`. A failed call is never repeated on the same
+  model, and the app never switches to a paid plan. Only if a second model is set up does it get one try (ADR 0011).
+- Tests always use fakes; the real adapters are tested against simulated responses. `conftest.py` protects
+  this twice: it removes the keys and selects `fake`, and it stops the adapters from contacting any other
   computer.
 - `LLM_THINKING_LEVEL` is `low`, `medium` or `high`; other values stop the app at startup. We begin with `low`:
   Google suggests it for fast chat, and thinking uses up the tokens of the answer. Only `low` was used with real calls, so we
@@ -45,6 +51,13 @@ our servers only with consent:
   documents have no answer; or they have none, and N other documents were left out. The app never says that the answer
   *is* in a document that was left out, because it has not looked. Every member can see the list of documents, so the
   number reveals nothing new.
+- Each passage is sent with the title of its document (2026-12-21), because only a document's first passage contains it. In a
+  test, a rule about sick pay did not say for which country it was. The title is the first line of the text, if it looks
+  like one, and never the filename. It is read after the second check of consent.
+- One switch covers every external provider. The question that is shown before it is turned on, and the notice in the chat,
+  name Google and Groq and say what each does with the texts. When Groq was added, no document in our database was
+  allowed, so nobody had agreed to the older text. A new company needs a new text, and existing consent must be asked for
+  again.
 - Prompts contain no names, emails, filenames or organization names.
 - Earlier messages are not sent: they may quote a document whose consent was withdrawn since.
 
@@ -170,6 +183,8 @@ the similarity limit again. The database column holds 384 numbers; other sizes n
 
 ## Known limits
 
+- A fact in the middle of a long paragraph can be missed, such as the name of a person: the passage as a whole is then not
+  similar enough to the question ([example](../benchmarks/passages.md#the-rule-and-how-it-went)).
 - No follow-up questions ("and for part-time staff?"), because earlier messages are not sent.
 - No rate limit per user yet (Week 10). One user can use up the provider's quota for everyone.
 - Answers appear all at once, not word by word.

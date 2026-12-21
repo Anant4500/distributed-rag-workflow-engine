@@ -19,10 +19,19 @@ os.environ["CELERY_BROKER_URL"] = "memory://"
 # Tests never contact a real provider, whatever the developer's .env says.
 os.environ["LLM_PROVIDER"] = "fake"
 os.environ["LLM_API_KEY"] = ""
+os.environ["LLM_SECOND_PROVIDER"] = "none"
+os.environ["LLM_ROUTING"] = "off"
+os.environ["ANSWER_CHECK"] = "off"
+os.environ["GROQ_API_KEY"] = ""
+os.environ["GROQ_REASONING_EFFORT"] = "medium"
 os.environ["LLM_TIMEOUT_SECONDS"] = "45"
 os.environ["LLM_THINKING_LEVEL"] = "low"
 os.environ["EMBEDDING_MODEL"] = "BAAI/bge-small-en-v1.5"
 os.environ["RETRIEVAL_MODE"] = "vector"
+# Most tests expect the model to be called each time. Those of the cache switch it on.
+os.environ["ANSWER_CACHE"] = "off"
+# Never the development cache, which is in database 0.
+os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")[:-1] + "3"
 os.environ["MAX_CHUNKS_PER_DOCUMENT"] = "20"
 os.environ["JWT_SECRET"] = "test-only-signing-key-" + "x" * 32
 

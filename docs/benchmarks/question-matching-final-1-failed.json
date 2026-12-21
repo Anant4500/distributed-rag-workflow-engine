@@ -1,0 +1,538 @@
+{
+ "split": "final",
+ "embedding_model": "BAAI/bge-small-en-v1.5",
+ "limit": 0.94,
+ "totals": [
+  {
+   "limit": 0.94,
+   "right": 15,
+   "wrong": 0,
+   "wrong_without_rules": 1
+  }
+ ],
+ "other_combinations": 4606,
+ "other_matches": [
+  [
+   "How many employees does Acme Corp have?",
+   "How many people work at Acme Corp?"
+  ],
+  [
+   "The Tokyo office is located where?",
+   "What is the address of the Tokyo office?"
+  ],
+  [
+   "What causes error E-207?",
+   "What does error E-207 mean?"
+  ],
+  [
+   "What does error E-207 mean?",
+   "Why does error E-207 appear?"
+  ],
+  [
+   "What is the address of the Tokyo office?",
+   "Where is the Tokyo office located?"
+  ]
+ ],
+ "pairs": [
+  {
+   "id": "S02",
+   "split": "final",
+   "same": true,
+   "type": "reorder",
+   "first": "What is the notice period for managers?",
+   "second": "For managers, what is the notice period?",
+   "similarity": 0.9862,
+   "rules_allow": true
+  },
+  {
+   "id": "S04",
+   "split": "final",
+   "same": true,
+   "type": "reorder",
+   "first": "Which bank holidays apply in Leeds?",
+   "second": "In Leeds, which bank holidays apply?",
+   "similarity": 0.997,
+   "rules_allow": true
+  },
+  {
+   "id": "S06",
+   "split": "final",
+   "same": true,
+   "type": "reorder",
+   "first": "Who approves travel expenses over 500 euros?",
+   "second": "Travel expenses over 500 euros are approved by whom?",
+   "similarity": 0.9768,
+   "rules_allow": true
+  },
+  {
+   "id": "S08",
+   "split": "final",
+   "same": true,
+   "type": "reorder",
+   "first": "Where is the Tokyo office located?",
+   "second": "The Tokyo office is located where?",
+   "similarity": 0.9968,
+   "rules_allow": true
+  },
+  {
+   "id": "S10",
+   "split": "final",
+   "same": true,
+   "type": "reorder",
+   "first": "Which team maintains the billing system?",
+   "second": "The billing system is maintained by which team?",
+   "similarity": 0.9785,
+   "rules_allow": true
+  },
+  {
+   "id": "S12",
+   "split": "final",
+   "same": true,
+   "type": "synonym",
+   "first": "What is Acme Corp's headcount?",
+   "second": "How many people work at Acme Corp?",
+   "similarity": 0.8682,
+   "rules_allow": true
+  },
+  {
+   "id": "S14",
+   "split": "final",
+   "same": true,
+   "type": "synonym",
+   "first": "How do I reset my password?",
+   "second": "What should I do if I forgot my password?",
+   "similarity": 0.8933,
+   "rules_allow": true
+  },
+  {
+   "id": "S16",
+   "split": "final",
+   "same": true,
+   "type": "synonym",
+   "first": "When was the company founded?",
+   "second": "In what year was the company established?",
+   "similarity": 0.9539,
+   "rules_allow": true
+  },
+  {
+   "id": "S18",
+   "split": "final",
+   "same": true,
+   "type": "synonym",
+   "first": "What is the salary range for engineers?",
+   "second": "How much do engineers earn?",
+   "similarity": 0.8655,
+   "rules_allow": true
+  },
+  {
+   "id": "S20",
+   "split": "final",
+   "same": true,
+   "type": "synonym",
+   "first": "How do I report a stolen laptop?",
+   "second": "My laptop was stolen, whom do I tell?",
+   "similarity": 0.9418,
+   "rules_allow": true
+  },
+  {
+   "id": "S22",
+   "split": "final",
+   "same": true,
+   "type": "synonym",
+   "first": "What is the refund deadline?",
+   "second": "Until when can I get my money back?",
+   "similarity": 0.8194,
+   "rules_allow": false
+  },
+  {
+   "id": "S24",
+   "split": "final",
+   "same": true,
+   "type": "synonym",
+   "first": "What is the dress code?",
+   "second": "What should I wear to work?",
+   "similarity": 0.6864,
+   "rules_allow": true
+  },
+  {
+   "id": "S26",
+   "split": "final",
+   "same": true,
+   "type": "synonym",
+   "first": "How often are salaries reviewed?",
+   "second": "How frequently is pay reviewed?",
+   "similarity": 0.938,
+   "rules_allow": true
+  },
+  {
+   "id": "S28",
+   "split": "final",
+   "same": true,
+   "type": "synonym",
+   "first": "What causes error E-207?",
+   "second": "Why does error E-207 appear?",
+   "similarity": 0.9888,
+   "rules_allow": true
+  },
+  {
+   "id": "S30",
+   "split": "final",
+   "same": true,
+   "type": "phrasing",
+   "first": "What are the opening hours of the canteen?",
+   "second": "When is the canteen open?",
+   "similarity": 0.9255,
+   "rules_allow": true
+  },
+  {
+   "id": "S32",
+   "split": "final",
+   "same": true,
+   "type": "phrasing",
+   "first": "Who can approve remote work?",
+   "second": "Whose approval is needed for remote work?",
+   "similarity": 0.9465,
+   "rules_allow": true
+  },
+  {
+   "id": "S34",
+   "split": "final",
+   "same": true,
+   "type": "phrasing",
+   "first": "Does Acme have an office in Pune?",
+   "second": "Is there an Acme office in Pune?",
+   "similarity": 0.9859,
+   "rules_allow": true
+  },
+  {
+   "id": "S36",
+   "split": "final",
+   "same": true,
+   "type": "phrasing",
+   "first": "How long is the probation period?",
+   "second": "What is the length of the probation period?",
+   "similarity": 0.9715,
+   "rules_allow": true
+  },
+  {
+   "id": "S38",
+   "split": "final",
+   "same": true,
+   "type": "phrasing",
+   "first": "What is the battery life of the HX-210?",
+   "second": "How long does the battery of the HX-210 last?",
+   "similarity": 0.9666,
+   "rules_allow": false
+  },
+  {
+   "id": "S40",
+   "split": "final",
+   "same": true,
+   "type": "phrasing",
+   "first": "How do I apply for a transfer?",
+   "second": "What is the process to apply for a transfer?",
+   "similarity": 0.9681,
+   "rules_allow": true
+  },
+  {
+   "id": "S42",
+   "split": "final",
+   "same": true,
+   "type": "phrasing",
+   "first": "What does the security policy say about USB sticks?",
+   "second": "What are the rules for USB sticks in the security policy?",
+   "similarity": 0.9673,
+   "rules_allow": true
+  },
+  {
+   "id": "S44",
+   "split": "final",
+   "same": true,
+   "type": "short",
+   "first": "What is the wifi password for guests?",
+   "second": "guest wifi password",
+   "similarity": 0.9381,
+   "rules_allow": true
+  },
+  {
+   "id": "S46",
+   "split": "final",
+   "same": true,
+   "type": "short",
+   "first": "How many offices does Acme Corp have?",
+   "second": "number of Acme Corp offices",
+   "similarity": 0.9701,
+   "rules_allow": true
+  },
+  {
+   "id": "S48",
+   "split": "final",
+   "same": true,
+   "type": "short",
+   "first": "What is the address of the headquarters?",
+   "second": "headquarters address",
+   "similarity": 0.9531,
+   "rules_allow": true
+  },
+  {
+   "id": "S50",
+   "split": "final",
+   "same": true,
+   "type": "short",
+   "first": "What is the meeting room booking process?",
+   "second": "how to book a meeting room",
+   "similarity": 0.8932,
+   "rules_allow": true
+  },
+  {
+   "id": "D02",
+   "split": "final",
+   "same": false,
+   "type": "number",
+   "first": "What does error E-207 mean?",
+   "second": "What does error E-208 mean?",
+   "similarity": 0.8775,
+   "rules_allow": false
+  },
+  {
+   "id": "D04",
+   "split": "final",
+   "same": false,
+   "type": "number",
+   "first": "What happens after three warnings?",
+   "second": "What happens after two warnings?",
+   "similarity": 0.9414,
+   "rules_allow": false
+  },
+  {
+   "id": "D06",
+   "split": "final",
+   "same": false,
+   "type": "number",
+   "first": "What are the goals for Q1?",
+   "second": "What are the goals for Q3?",
+   "similarity": 0.8858,
+   "rules_allow": false
+  },
+  {
+   "id": "D08",
+   "split": "final",
+   "same": false,
+   "type": "name",
+   "first": "How many employees does Acme Corp have?",
+   "second": "How many employees does Globex have?",
+   "similarity": 0.6822,
+   "rules_allow": true
+  },
+  {
+   "id": "D10",
+   "split": "final",
+   "same": false,
+   "type": "name",
+   "first": "What is the address of the Tokyo office?",
+   "second": "What is the address of the Berlin office?",
+   "similarity": 0.7676,
+   "rules_allow": true
+  },
+  {
+   "id": "D12",
+   "split": "final",
+   "same": false,
+   "type": "name",
+   "first": "What does the Standard plan cost?",
+   "second": "What does the Premium plan cost?",
+   "similarity": 0.8177,
+   "rules_allow": true
+  },
+  {
+   "id": "D14",
+   "split": "final",
+   "same": false,
+   "type": "name",
+   "first": "What are the leave rules in Germany?",
+   "second": "What are the leave rules in France?",
+   "similarity": 0.8712,
+   "rules_allow": true
+  },
+  {
+   "id": "D16",
+   "split": "final",
+   "same": false,
+   "type": "negation",
+   "first": "Which costs are covered by the insurance?",
+   "second": "Which costs aren't covered by the insurance?",
+   "similarity": 0.8978,
+   "rules_allow": false
+  },
+  {
+   "id": "D18",
+   "split": "final",
+   "same": false,
+   "type": "negation",
+   "first": "Which employees must wear a badge?",
+   "second": "Which employees must never wear a badge?",
+   "similarity": 0.8541,
+   "rules_allow": false
+  },
+  {
+   "id": "D20",
+   "split": "final",
+   "same": false,
+   "type": "negation",
+   "first": "Which files may be shared?",
+   "second": "Which files may only be shared internally?",
+   "similarity": 0.924,
+   "rules_allow": false
+  },
+  {
+   "id": "D22",
+   "split": "final",
+   "same": false,
+   "type": "opposite",
+   "first": "What happens before the audit?",
+   "second": "What happens after the audit?",
+   "similarity": 0.9081,
+   "rules_allow": false
+  },
+  {
+   "id": "D24",
+   "split": "final",
+   "same": false,
+   "type": "opposite",
+   "first": "How do I enable notifications?",
+   "second": "How do I disable notifications?",
+   "similarity": 0.8712,
+   "rules_allow": true
+  },
+  {
+   "id": "D26",
+   "split": "final",
+   "same": false,
+   "type": "opposite",
+   "first": "How do I log in to the portal?",
+   "second": "How do I log out of the portal?",
+   "similarity": 0.9016,
+   "rules_allow": true
+  },
+  {
+   "id": "D28",
+   "split": "final",
+   "same": false,
+   "type": "opposite",
+   "first": "What are the advantages of the merger?",
+   "second": "What are the disadvantages of the merger?",
+   "similarity": 0.8878,
+   "rules_allow": true
+  },
+  {
+   "id": "D30",
+   "split": "final",
+   "same": false,
+   "type": "attribute",
+   "first": "How many offices does Acme Corp have?",
+   "second": "How many employees does Acme Corp have?",
+   "similarity": 0.9162,
+   "rules_allow": true
+  },
+  {
+   "id": "D32",
+   "split": "final",
+   "same": false,
+   "type": "attribute",
+   "first": "Who founded Acme Corp?",
+   "second": "Who owns Acme Corp?",
+   "similarity": 0.9139,
+   "rules_allow": true
+  },
+  {
+   "id": "D34",
+   "split": "final",
+   "same": false,
+   "type": "attribute",
+   "first": "What is the CEO's email address?",
+   "second": "What is the CEO's phone number?",
+   "similarity": 0.8476,
+   "rules_allow": true
+  },
+  {
+   "id": "D36",
+   "split": "final",
+   "same": false,
+   "type": "attribute",
+   "first": "What is the gross margin?",
+   "second": "What is the net margin?",
+   "similarity": 0.8413,
+   "rules_allow": true
+  },
+  {
+   "id": "D38",
+   "split": "final",
+   "same": false,
+   "type": "attribute",
+   "first": "What is the refund deadline?",
+   "second": "What is the payment deadline?",
+   "similarity": 0.8227,
+   "rules_allow": true
+  },
+  {
+   "id": "D40",
+   "split": "final",
+   "same": false,
+   "type": "scope",
+   "first": "What are the benefits for full-time employees?",
+   "second": "What are the benefits for part-time employees?",
+   "similarity": 0.8975,
+   "rules_allow": true
+  },
+  {
+   "id": "D42",
+   "split": "final",
+   "same": false,
+   "type": "scope",
+   "first": "What was the revenue last year?",
+   "second": "What was the revenue last quarter?",
+   "similarity": 0.928,
+   "rules_allow": true
+  },
+  {
+   "id": "D44",
+   "split": "final",
+   "same": false,
+   "type": "scope",
+   "first": "How do suppliers get paid?",
+   "second": "How do employees get paid?",
+   "similarity": 0.8163,
+   "rules_allow": true
+  },
+  {
+   "id": "D46",
+   "split": "final",
+   "same": false,
+   "type": "scope",
+   "first": "Which products are sold in Europe?",
+   "second": "Which products are sold in Asia?",
+   "similarity": 0.8212,
+   "rules_allow": true
+  },
+  {
+   "id": "D48",
+   "split": "final",
+   "same": false,
+   "type": "question",
+   "first": "How is the bonus calculated?",
+   "second": "When is the bonus paid?",
+   "similarity": 0.8664,
+   "rules_allow": true
+  },
+  {
+   "id": "D50",
+   "split": "final",
+   "same": false,
+   "type": "question",
+   "first": "Where is the data stored?",
+   "second": "How long is the data stored?",
+   "similarity": 0.8829,
+   "rules_allow": false
+  }
+ ]
+}

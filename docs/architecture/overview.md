@@ -1,8 +1,9 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M5 — Hybrid retrieval and evaluation**.
-> Questions and answers (M4) are complete. Vector, keyword and hybrid search are built and evaluated; vector is the
-> default. A reranker was evaluated and rejected. Later milestones, including deployment, are still open.
+> Living document. Updated at the end of each milestone. Current state: **M6 — Reused answers and a second model**.
+> Questions with citations (M4), search and its evaluation (M5) and Gemini (M5b) are complete. M6 added reused answers,
+> commands, a backup model and better passages. A reranker, automatic choosing between models and a second check of answers were
+> measured and are not used. The dashboard, workflows, rate limits and deployment are still open.
 
 ## Components
 
@@ -25,7 +26,7 @@
 | Container | Image | Purpose | Port (host, localhost only) |
 |---|---|---|---|
 | `postgres` | `pgvector/pgvector:pg17` | Relational data + vectors | 5432 |
-| `redis` | `redis:7-alpine` | Celery broker/results, later cache + rate limits | 6379 |
+| `redis` | `redis:7-alpine` | Answer cache ([ADR 0010](../decisions/0010-answer-cache.md)), Celery broker/results, later rate limits | 6379 |
 | `minio` | `cgr.dev/chainguard/minio` | S3-compatible private object storage | 9000 (API), 9001 (console) |
 | `migrate` | backend image | One-shot: `alembic upgrade head` + create bucket, then exits | — |
 | `api` | backend image | FastAPI via uvicorn | 8000 |
@@ -86,21 +87,27 @@ uploaded -> processing -> ready
 ```
 
 The upload request stores the file and a job, then returns. A worker extracts the text, splits it
-into chunks, computes an embedding for each, and saves everything in one transaction. Duplicate
+into chunks of whole paragraphs, computes an embedding for each (from the document's title and the text), and saves everything in one transaction. Duplicate
 messages, crashes and retries: [ADR 0007](../decisions/0007-async-ingestion.md).
 
 ## Answering a question
 
 ```
-question -> embed locally -> compare with this organization's chunks
+question -> take off a command such as /compare
+         -> same question answered before, and nothing changed since? reuse that answer (no model)
+         -> embed locally -> compare with this organization's chunks
          -> external provider? only documents with "Allow external AI"
          -> nothing relevant, or no document allowed: the user reads which (nothing is sent)
          -> prompt (sources as JSON) -> model -> check citations -> store answer + usage
+            ANSWER_CHECK=on? the same model judges each statement; those without support are left out
+            model busy, too slow or down? read consent again, then ask the other model once
 ```
 
 Provider choice, consent, search and limits: [ADR 0008](../decisions/0008-rag-and-llm-provider.md).
 Optional keyword search, merged with vector search (`RETRIEVAL_MODE=hybrid`):
-[ADR 0009](../decisions/0009-hybrid-retrieval.md).
+[ADR 0009](../decisions/0009-hybrid-retrieval.md). Reused answers: [ADR 0010](../decisions/0010-answer-cache.md).
+Commands and a second model, which is off by default: [ADR 0011](../decisions/0011-two-models.md).
+The second check, also off by default: [ADR 0012](../decisions/0012-second-check.md).
 
 ## Health vs readiness
 
@@ -130,3 +137,7 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0006 — Document storage](../decisions/0006-document-storage.md)
 - [ADR 0007 — Asynchronous ingestion](../decisions/0007-async-ingestion.md)
 - [ADR 0008 — Answering questions](../decisions/0008-rag-and-llm-provider.md)
+- [ADR 0009 — Keyword and hybrid search](../decisions/0009-hybrid-retrieval.md)
+- [ADR 0010 — Reusing answers](../decisions/0010-answer-cache.md)
+- [ADR 0011 — Two models](../decisions/0011-two-models.md)
+- [ADR 0012 — A second check of each answer](../decisions/0012-second-check.md)

@@ -1,9 +1,13 @@
 """Turns a stored file into clean, page-aware chunks of text. No database, no network.
 
 Chunks are the unit of search: the question is compared with each chunk, and an answer cites the
-chunk's page. Too large and they mix topics; too small and they lose context. Neighbours overlap
-a little, so a sentence at a boundary is complete in at least one of them. A numbered heading
-starts a new chunk, so that "6. Sudoku solver" is not hidden behind the end of a long section 5.
+chunk's page. Too large and they mix topics; too small and they lose context. A chunk consists of
+whole paragraphs, because one that starts with "Data on them can be erased" is misunderstood. Only
+a paragraph that is too long for one chunk is cut inside. A numbered heading starts a new chunk, so
+that "6. Sudoku solver" is not hidden behind the end of a long section 5.
+
+Neighbours overlap a little: by short whole paragraphs, such as a heading, or within a paragraph
+that was cut, by whole sentences.
 """
 
 import io
@@ -18,12 +22,14 @@ from pypdf.errors import FileNotDecryptedError
 
 CHUNK_SIZE = 1000  # characters: roughly 150-200 English words
 CHUNK_OVERLAP = 150
-# Change this whenever extraction or chunking changes, so old chunks can be recognised.
-CHUNKER_VERSION = f"v3-{CHUNK_SIZE}-{CHUNK_OVERLAP}"
+# Change this whenever extraction, chunking or the text for the vectors changes, so old chunks can
+# be recognised.
+CHUNKER_VERSION = f"v4-{CHUNK_SIZE}-{CHUNK_OVERLAP}-title"
 
 MIN_SECTION = 200  # a shorter section shares its chunk with the next one
 MAX_POINT = CHUNK_SIZE // 2  # a longer numbered paragraph is a section, not a point of a list
 MAX_INDENT = 40
+MAX_TITLE_LENGTH = 120
 _NUMBERED = re.compile(r"\d{1,3}[.)] \S")  # "6. Title" or "6) Title"
 # The same with a drawn line such as "=====" below it, and maybe another one above it.
 _RULE = r"[=\-_*─━═]{3,}"
@@ -141,6 +147,36 @@ def chunk_pages(
     return chunks
 
 
+def texts_to_embed(
+    chunks: list[Chunk], count_tokens: Callable[[str], int], max_tokens: int
+) -> list[str]:
+    """What the vectors are made from: each chunk below the title of its document.
+
+    "Hold the side button for 20 seconds" does not say for which device, so a question about the
+    HX-200 would not find it. The first chunk has the title already. Only the vectors know it: what
+    is stored and shown stays exactly the text of the document.
+    """
+    title = find_title(chunks[0].content) if chunks else None
+    texts = [chunk.content for chunk in chunks]
+    if title is None:
+        return texts
+    with_title = [texts[0], *(f"{title}\n\n{text}" for text in texts[1:])]
+    # Beyond the limit the model would ignore the end of the text. Then the title is not worth it.
+    return [
+        long if count_tokens(long) <= max_tokens else text
+        for long, text in zip(with_title, texts, strict=True)
+    ]
+
+
+def find_title(text: str) -> str | None:
+    """The first line, if it looks like a title: short, no full sentence, and not the only text."""
+    lines = [line.strip(" #*=-_\t") for line in text.splitlines()]
+    lines = [line for line in lines if any(character.isalpha() for character in line)]
+    if len(lines) < 2 or len(lines[0]) > MAX_TITLE_LENGTH or lines[0][-1] in ".,;:!?":
+        return None
+    return lines[0]
+
+
 def _split(text: str, count_tokens: Callable[[str], int], max_tokens: int):
     headings = _find_headings(text)
     start = section = 0
@@ -194,8 +230,14 @@ def _next_heading(headings: list[int], start: int, section: int) -> int | None:
 
 
 def _start_of_overlap(text: str, earliest: int, end: int) -> int:
-    """Begin at a line, else a sentence, else a word. Never before `earliest`: always move on."""
+    """Begin at a paragraph. After a cut inside one, begin at a line, else a sentence, else a word.
+
+    Never before `earliest`: always move on.
+    """
     last = earliest + len(text[earliest:end].rstrip())
+    if text[last:end].count("\n") > 1:  # cut between two paragraphs
+        cut = text.find("\n\n", earliest, last)
+        return cut + 2 if cut != -1 else end
     for separator in ("\n", ". ", " "):
         cut = text.find(separator, earliest, last)
         if cut != -1:
@@ -209,7 +251,11 @@ def _end_of_chunk(text: str, start: int, size: int) -> int:
     end = start + size
     if end >= len(text):
         return len(text)
-    for separator in ("\n\n", "\n", ". ", " "):
+    # A paragraph that would be cut starts the next chunk instead, unless this one became tiny.
+    cut = text.rfind("\n\n", start + min(MIN_SECTION, size // 2), end)
+    if cut != -1:
+        return cut + 2
+    for separator in ("\n", ". ", " "):
         cut = text.rfind(separator, start + size // 2, end)
         if cut != -1:
             return cut + len(separator)

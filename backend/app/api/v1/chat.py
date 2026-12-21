@@ -5,10 +5,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from app.llm import LLMProvider, get_llm
+from app.llm import LLMProvider, get_llm, get_second_llm
 from app.models import Conversation
 from app.schemas.chat import (
     AIInfoResponse,
+    AuthorResponse,
     CitationResponse,
     ConversationCreate,
     ConversationResponse,
@@ -18,11 +19,14 @@ from app.schemas.chat import (
 )
 from app.security.dependencies import AppSettings, DbSession, MemberContext
 from app.services import chat as service
+from app.services.answer_cache import AnswerCache, get_answer_cache
 from app.services.embeddings import Embedder, get_embedder
 from app.services.retrieval import count_documents
+from app.services.routing import Command
 
 router = APIRouter(prefix="/organizations/{organization_id}", tags=["chat"])
 Model = Annotated[LLMProvider, Depends(get_llm)]
+SecondModel = Annotated[LLMProvider | None, Depends(get_second_llm)]
 
 
 def _conversation(conversation: Conversation) -> ConversationResponse:
@@ -38,6 +42,7 @@ def _messages(views: list[service.MessageView]) -> list[MessageResponse]:
             role=view.message.role,
             content=view.message.content,
             citations=[CitationResponse(**vars(citation)) for citation in view.citations],
+            author=AuthorResponse(**vars(view.author)) if view.author else None,
             created_at=view.message.created_at,
         )
         for view in views
@@ -46,16 +51,20 @@ def _messages(views: list[service.MessageView]) -> list[MessageResponse]:
 
 @router.get("/ai-info")
 def read_ai_info(
-    context: MemberContext, db: DbSession, llm: Model, settings: AppSettings
+    context: MemberContext, db: DbSession, llm: Model, second: SecondModel, settings: AppSettings
 ) -> AIInfoResponse:
-    searchable, excluded = count_documents(db, context, for_external_ai=llm.is_external)
+    is_external = llm.is_external or (second is not None and second.is_external)
+    searchable, excluded = count_documents(db, context, for_external_ai=is_external)
     return AIInfoResponse(
         provider=llm.name,
         model=llm.model,
-        is_external=llm.is_external,
-        is_free_tier=llm.is_external and settings.llm_free_tier,
+        second_provider=second.name if second else None,
+        second_model=second.model if second else None,
+        is_external=is_external,
+        is_free_tier=is_external and settings.llm_free_tier,
         searchable_documents=searchable,
         excluded_documents=excluded,
+        commands=list(Command),
     )
 
 
@@ -99,10 +108,13 @@ def ask_question(
     context: MemberContext,
     db: DbSession,
     llm: Model,
+    second: SecondModel,
     settings: AppSettings,
     embedder: Annotated[Embedder, Depends(get_embedder)],
+    cache: Annotated[AnswerCache, Depends(get_answer_cache)],
 ) -> list[MessageResponse]:
-    """Ask a question. Returns the stored question and its answer."""
+    """Ask a question, which can start with a command such as "/compare". Returns the stored
+    question and its answer."""
     return _messages(
         service.ask(
             db,
@@ -111,6 +123,8 @@ def ask_question(
             body.question,
             embedder=embedder,
             llm=llm,
+            second_llm=second,
             settings=settings,
+            cache=cache,
         )
     )

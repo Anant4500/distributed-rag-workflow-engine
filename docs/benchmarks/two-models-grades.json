@@ -1,0 +1,17 @@
+{
+  "H01": {"A": true, "B": true},
+  "H02": {"A": true, "B": true},
+  "H03": {"A": true, "B": true},
+  "H04": {"A": false, "B": true},
+  "H05": {"A": true, "B": true},
+  "H06": {"A": false, "B": true},
+  "H07": {"A": false, "B": false},
+  "H08": {"A": true, "B": true},
+  "H09": {"A": true, "B": true},
+  "H10": {"A": true, "B": true},
+  "H11": {"A": true, "B": true},
+  "H12": {"A": false, "B": true},
+  "H13": {"A": true, "B": true},
+  "H14": {"A": true, "B": true},
+  "H15": {"A": true, "B": true}
+}

@@ -34,6 +34,7 @@ from app.services.text_processing import (
     UnprocessableDocumentError,
     chunk_pages,
     extract_pages,
+    texts_to_embed,
 )
 
 logger = logging.getLogger(__name__)
@@ -234,7 +235,8 @@ class _Claim:
             get_settings().max_chunks_per_document,
         )
         rows = []
-        vectors = embedder.embed([chunk.content for chunk in chunks])
+        texts = texts_to_embed(chunks, embedder.count_tokens, embedder.max_tokens)
+        vectors = embedder.embed(texts)
         for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True)):
             self.heartbeat()
             rows.append(

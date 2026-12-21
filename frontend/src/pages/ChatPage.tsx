@@ -1,8 +1,10 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
-import { Button, ErrorNote } from '../components/ui'
+import { ErrorNote } from '../components/ui'
 import { ConversationList } from '../features/chat/ConversationList'
+import { modelName, providerInfo } from '../features/chat/providers'
+import { QuestionForm } from '../features/chat/QuestionForm'
 import {
   type AIInfo,
   type ChatMessage,
@@ -12,8 +14,6 @@ import {
   useCreateConversation,
   useMessages,
 } from '../features/chat/queries'
-
-const PROVIDER_NAMES: Record<string, string> = { gemini: 'Google' }
 
 export function ChatPage() {
   const { organizationId = '', conversationId } = useParams()
@@ -36,6 +36,7 @@ export function ChatPage() {
           key={`${organizationId}/${conversationId ?? 'new'}`}
           organizationId={organizationId}
           conversationId={conversationId}
+          info={info}
         />
       </div>
     </div>
@@ -43,22 +44,27 @@ export function ChatPage() {
 }
 
 function PrivacyNotice({ info }: { info: AIInfo }) {
-  const provider = PROVIDER_NAMES[info.provider] ?? info.provider
+  const providers = [info.provider, info.second_provider].flatMap((id) => (id ? [providerInfo(id)] : []))
+  const names = providers.map((provider) => provider.name).join(' and ')
   return (
     <div className="space-y-2 text-sm">
       {info.is_free_tier && (
         <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
           <p className="font-semibold">Do not enter confidential or personal information.</p>
           <p className="mt-1">
-            Questions and answers here use the free tier of {provider}. {provider} may use your
-            questions, the document passages sent with them, and the answers to improve its
-            products, and people may review them.
+            Questions and answers here use the free tier of {names}.
+            {providers.length > 1 && ' Each question can go to one of them, or to both.'}
           </p>
+          {providers.map((provider) => (
+            <p key={provider.name} className="mt-1">
+              {provider.freeTier}
+            </p>
+          ))}
         </div>
       )}
       {info.is_external && !info.is_free_tier && (
         <p role="note" className="rounded-lg border border-slate-200 bg-white p-4">
-          Your questions and passages from allowed documents are sent to {provider}.
+          Your questions and passages from allowed documents are sent to {names}.
         </p>
       )}
       {!info.is_external && (
@@ -80,9 +86,11 @@ function PrivacyNotice({ info }: { info: AIInfo }) {
 function Thread({
   organizationId,
   conversationId,
+  info,
 }: {
   organizationId: string
   conversationId: string | undefined
+  info: AIInfo
 }) {
   const navigate = useNavigate()
   const { data: messages, error, isLoading } = useMessages(organizationId, conversationId)
@@ -109,8 +117,7 @@ function Thread({
 
   if (error) return <ErrorNote>{error.message}</ErrorNote>
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
+  async function submit() {
     const text = question.trim()
     if (!text || isBusy) return
     create.reset()
@@ -172,26 +179,13 @@ function Thread({
           </div>
         )}
       </div>
-      <form
-        className="flex items-end gap-3 border-t border-slate-200 px-6 py-4"
-        onSubmit={(event) => void submit(event)}
-      >
-        <label className="grow space-y-1">
-          <span className="text-sm font-medium text-slate-700">Your question</span>
-          <textarea
-            rows={2}
-            maxLength={2000}
-            required
-            value={question}
-            disabled={isBusy}
-            onChange={(event) => setQuestion(event.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-blue-600"
-          />
-        </label>
-        <Button type="submit" disabled={isBusy}>
-          Ask
-        </Button>
-      </form>
+      <QuestionForm
+        info={info}
+        question={question}
+        onChange={setQuestion}
+        onSubmit={() => void submit()}
+        isBusy={isBusy}
+      />
     </section>
   )
 }
@@ -244,10 +238,28 @@ function MessageItem({ message }: { message: ChatMessage }) {
           )
         })}
       </p>
+      {message.author && <AuthorLine author={message.author} />}
       {message.citations.map((citation) => (
         <Source key={citation.number} id={citationId(message, citation.number)} citation={citation} />
       ))}
     </div>
+  )
+}
+
+function AuthorLine({ author }: { author: NonNullable<ChatMessage['author']> }) {
+  const isTest = author.provider === 'fake'
+  return (
+    <p className="text-xs text-slate-500">
+      {author.reused ? 'Reused answer from' : isTest ? 'Answered in' : 'Answered by'}{' '}
+      {isTest ? 'test mode' : modelName(author.model)}
+      {author.fallback_from && `, because ${modelName(author.fallback_from)} was not available`}
+      {author.check_failed && (
+        <span className="text-amber-700">
+          {' '}
+          · Not double-checked. Please compare it with the sources.
+        </span>
+      )}
+    </p>
   )
 }
 

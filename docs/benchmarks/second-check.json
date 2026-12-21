@@ -1,0 +1,434 @@
+{
+  "created": "2026-12-21T15:15:07+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "thinking_level": "low",
+  "stopped_early": null,
+  "requests": 24,
+  "results": [
+    {
+      "id": "C01",
+      "error": null,
+      "statements": [
+        "The HX-200 runs on one CR2477 coin cell, which lasts about 18 months at one reading every ten minutes [1].",
+        "The HX-210 has a built-in lithium battery that lasts about four months at one reading every ten minutes [3].",
+        "The default alarm delay is 15 minutes for the HX-200 [4] and 5 minutes for the HX-210 [6].",
+        "The calibration interval is every 12 months for the HX-200 [4] and every 24 months for the HX-210 [6]."
+      ],
+      "reply": "1 | the HX-200 | YES\n2 | the HX-210 | YES\n3 | the default alarm delay | YES\n4 | the calibration interval | YES",
+      "removed": [],
+      "left": "The HX-200 runs on one CR2477 coin cell, which lasts about 18 months at one reading every ten minutes [1]. The HX-210 has a built-in lithium battery that lasts about four months at one reading every ten minutes [3].\n\nThe default alarm delay is 15 minutes for the HX-200 [4] and 5 minutes for the HX-210 [6].\n\nThe calibration interval is every 12 months for the HX-200 [4] and every 24 months for the HX-210 [6].",
+      "input_tokens": 2094,
+      "output_tokens": 38,
+      "check_ms": 1920
+    },
+    {
+      "id": "C02",
+      "error": null,
+      "statements": [
+        "Based on the provided policies for Larkfield Instruments:",
+        "Annual leave days: Full-time employees in Germany receive 30 days of annual leave per calendar year plus public holidays [1], while full-time employees in the United Kingdom receive 25 days per calendar year plus public holidays [2].",
+        "Part-time employees in Germany receive a proportional amount based on their working days per week [1], whereas in the United Kingdom they receive a proportional amount based on their contracted hours [2].",
+        "Carrying over unused days: In Germany, unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment [1].",
+        "In the United Kingdom, up to 5 unused days can be carried into the next year, and they must be taken before 31 March, after which they expire without payment [2]."
+      ],
+      "reply": "1 | | YES\n2 | | YES\n3 | | YES\n4 | | YES\n5 | | YES",
+      "removed": [],
+      "left": "Based on the provided policies for Larkfield Instruments:\n\n* Annual leave days: Full-time employees in Germany receive 30 days of annual leave per calendar year plus public holidays [1], while full-time employees in the United Kingdom receive 25 days per calendar year plus public holidays [2]. Part-time employees in Germany receive a proportional amount based on their working days per week [1], whereas in the United Kingdom they receive a proportional amount based on their contracted hours [2].\n* Carrying over unused days: In Germany, unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment [1]. In the United Kingdom, up to 5 unused days can be carried into the next year, and they must be taken before 31 March, after which they expire without payment [2].",
+      "input_tokens": 1723,
+      "output_tokens": 24,
+      "check_ms": 915
+    },
+    {
+      "id": "C03",
+      "error": null,
+      "statements": [
+        "In the Velmar agreement, Larkfield may deduct 2 percent of the value of the order for each full week of delay, up to a maximum of 10 percent [2][4].",
+        "In the Tasko agreement, Larkfield may deduct 1 percent of the value of the order for each full week of delay, up to a maximum of 8 percent [3]."
+      ],
+      "reply": "1 | Velmar agreement | YES\n2 | Tasko agreement | YES",
+      "removed": [],
+      "left": "In the Velmar agreement, Larkfield may deduct 2 percent of the value of the order for each full week of delay, up to a maximum of 10 percent [2][4]. In the Tasko agreement, Larkfield may deduct 1 percent of the value of the order for each full week of delay, up to a maximum of 8 percent [3].",
+      "input_tokens": 1954,
+      "output_tokens": 15,
+      "check_ms": 3148
+    },
+    {
+      "id": "C04",
+      "error": null,
+      "statements": [
+        "For an order of 3,000 pieces:",
+        "Sensor modules from Tasko cost 6.90 euros per module for orders of 2,000 pieces or more [1].",
+        "Therefore, the total for 3,000 modules is 20,700 euros.",
+        "Housings from Velmar cost 2.80 pounds for orders under 5,000 pieces [3].",
+        "Therefore, the total for 3,000 housings is 8,400 pounds."
+      ],
+      "reply": "1 | For an order of 3,000 pieces: | YES\n2 | Sensor modules from Tasko cost 6.90 euros per module for orders of 2,000 pieces or more [1]. | YES\n3 | Therefore, the total for 3,000 modules is 20,700 euros. | YES\n4 | Housings from Velmar cost 2.80 pounds for orders under 5,000 pieces [3]. | YES\n5 | Therefore, the total for 3,000 housings is 8,400 pounds. | YES",
+      "removed": [],
+      "left": "For an order of 3,000 pieces:\n\n- Sensor modules from Tasko cost 6.90 euros per module for orders of 2,000 pieces or more [1]. Therefore, the total for 3,000 modules is 20,700 euros.\n- Housings from Velmar cost 2.80 pounds for orders under 5,000 pieces [3]. Therefore, the total for 3,000 housings is 8,400 pounds.",
+      "input_tokens": 2060,
+      "output_tokens": 133,
+      "check_ms": 1802
+    },
+    {
+      "id": "C05",
+      "error": null,
+      "statements": [
+        "The main points of the travel rules are:",
+        "Trains and flights: Book standard class for trains and economy class for flights [1].",
+        "Premium economy is permitted for single flights longer than seven hours, while first and business class require written approval from the finance director [1].",
+        "All bookings must go through the travel desk to use negotiated fares [1].",
+        "Hotels: The nightly limit is 140 pounds, or 190 pounds in London, Munich, and Zurich [1].",
+        "Breakfast can be added if not already included in the rate [1].",
+        "Meals: The daily allowance is 35 pounds in the UK and 45 euros in the rest of Europe, which is halved on the first and last days of the trip [1].",
+        "Alcohol is not reimbursed unless it is at a pre-approved customer dinner [1]."
+      ],
+      "reply": "1 | travel rules | YES\n2 | trains and flights | YES\n3 | premium economy, first and business class | YES\n4 | booking through travel desk | YES\n5 | hotels | YES\n6 | breakfast | YES\n7 | meals | YES\n8 | alcohol | YES",
+      "removed": [],
+      "left": "The main points of the travel rules are:\n\n- Trains and flights: Book standard class for trains and economy class for flights [1]. Premium economy is permitted for single flights longer than seven hours, while first and business class require written approval from the finance director [1]. All bookings must go through the travel desk to use negotiated fares [1].\n- Hotels: The nightly limit is 140 pounds, or 190 pounds in London, Munich, and Zurich [1]. Breakfast can be added if not already included in the rate [1].\n- Meals: The daily allowance is 35 pounds in the UK and 45 euros in the rest of Europe, which is halved on the first and last days of the trip [1]. Alcohol is not reimbursed unless it is at a pre-approved customer dinner [1].",
+      "input_tokens": 1662,
+      "output_tokens": 59,
+      "check_ms": 9626
+    },
+    {
+      "id": "C06",
+      "error": null,
+      "statements": [
+        "Larkfield noticed the outage late because monitoring only checked whether the message broker was running, not how many devices were connected, and the broker was running the entire time [2].",
+        "To ensure outages are noticed sooner, the following changes were made:",
+        "An alert now fires if the number of connected devices drops by more than 10 percent in five minutes [2].",
+        "Limit changes are now automatically checked against previous values [2].",
+        "Broker changes are first rolled out to 2 percent of devices [2].",
+        "The mobile app now displays a warning if a logger has not reported for 60 minutes [2]."
+      ],
+      "reply": "1 | Larkfield noticed the outage late because monitoring only checked whether the message broker was running, not how many devices were connected, and the broker was running the entire time [2]. | YES\n2 | To ensure outages are noticed sooner, the following changes were made: | YES\n3 | An alert now fires if the number of connected devices drops by more than 10 percent in five minutes [2]. | YES\n4 | Limit changes are now automatically checked against previous values [2]. | YES\n5 | Broker changes are first rolled out to 2 percent of devices [2]. | YES\n6 | The mobile app now displays a warning if a logger has not reported for 60 minutes [2]. | YES",
+      "removed": [],
+      "left": "Larkfield noticed the outage late because monitoring only checked whether the message broker was running, not how many devices were connected, and the broker was running the entire time [2]. \n\nTo ensure outages are noticed sooner, the following changes were made:\n- An alert now fires if the number of connected devices drops by more than 10 percent in five minutes [2].\n- Limit changes are now automatically checked against previous values [2].\n- Broker changes are first rolled out to 2 percent of devices [2].\n- The mobile app now displays a warning if a logger has not reported for 60 minutes [2].",
+      "input_tokens": 2226,
+      "output_tokens": 149,
+      "check_ms": 1460
+    },
+    {
+      "id": "C07",
+      "error": "model_unavailable",
+      "statements": [
+        "The warranty does not cover the repair because opening the housing ends the warranty [1][4].",
+        "Since it is outside the warranty, a diagnosis costs 60 pounds, which is deducted from the bill if you proceed with the repair [2]."
+      ],
+      "reply": "",
+      "removed": [],
+      "left": "The warranty does not cover the repair because opening the housing ends the warranty [1][4]. Since it is outside the warranty, a diagnosis costs 60 pounds, which is deducted from the bill if you proceed with the repair [2].",
+      "input_tokens": null,
+      "output_tokens": null,
+      "check_ms": 2117
+    },
+    {
+      "id": "C08",
+      "error": null,
+      "statements": [
+        "You have 45 days from the purchase to submit expense claims [1].",
+        "Claims older than 45 days are rejected automatically [1].",
+        "You only need to attach a photo of the receipt for items above 10 pounds, so you do not need a receipt for an 8-pound item [1]."
+      ],
+      "reply": "1 | You have 45 days from the purchase to submit expense claims | YES\n2 | Claims older than 45 days are rejected automatically | YES\n3 | You only need to attach a photo of the receipt for items above 10 pounds, so you do not need a receipt for an 8-pound item | YES",
+      "removed": [],
+      "left": "You have 45 days from the purchase to submit expense claims [1]. Claims older than 45 days are rejected automatically [1]. You only need to attach a photo of the receipt for items above 10 pounds, so you do not need a receipt for an 8-pound item [1].",
+      "input_tokens": 1841,
+      "output_tokens": 69,
+      "check_ms": 1050
+    },
+    {
+      "id": "C09",
+      "error": null,
+      "statements": [
+        "During probation, either side can end the contract with two weeks notice [1].",
+        "After probation, the notice period is two months [1].",
+        "The provided sources do not mention severance pay, so that part is missing."
+      ],
+      "reply": "1 | during probation | YES\n2 | after probation | YES\n3 | severance pay | YES",
+      "removed": [],
+      "left": "During probation, either side can end the contract with two weeks notice [1]. After probation, the notice period is two months [1]. The provided sources do not mention severance pay, so that part is missing.",
+      "input_tokens": 1490,
+      "output_tokens": 20,
+      "check_ms": 1212
+    },
+    {
+      "id": "C10",
+      "error": null,
+      "statements": [
+        "At Larkfield Instruments in the United Kingdom, partners receive 6 weeks at full pay, to be used within the first year after the birth or adoption [1].",
+        "At Larkfield Instruments GmbH in Germany, partners receive 10 paid days directly after the birth [5]."
+      ],
+      "reply": "1 | Larkfield Instruments in the United Kingdom | YES\n2 | Larkfield Instruments GmbH in Germany | YES",
+      "removed": [],
+      "left": "At Larkfield Instruments in the United Kingdom, partners receive 6 weeks at full pay, to be used within the first year after the birth or adoption [1]. At Larkfield Instruments GmbH in Germany, partners receive 10 paid days directly after the birth [5].",
+      "input_tokens": 1569,
+      "output_tokens": 22,
+      "check_ms": 1082
+    },
+    {
+      "id": "C11",
+      "error": null,
+      "statements": [
+        "The provided sources do not mention whether Larkfield pays employees in Germany during jury service.",
+        "They only state that staff in Germany follow a separate policy [2]."
+      ],
+      "reply": "1 | Larkfield | YES\n2 | staff in Germany | YES",
+      "removed": [],
+      "left": "The provided sources do not mention whether Larkfield pays employees in Germany during jury service. They only state that staff in Germany follow a separate policy [2].",
+      "input_tokens": 1666,
+      "output_tokens": 14,
+      "check_ms": 13836
+    },
+    {
+      "id": "C12",
+      "error": null,
+      "statements": [
+        "The sources do not state whether customers without a Priority contract receive a loan device during a repair [1][4]."
+      ],
+      "reply": "1 | customers without a Priority contract | YES",
+      "removed": [],
+      "left": "The sources do not state whether customers without a Priority contract receive a loan device during a repair [1][4].",
+      "input_tokens": 1691,
+      "output_tokens": 9,
+      "check_ms": 3418
+    },
+    {
+      "id": "R01",
+      "error": null,
+      "statements": [
+        "Here is an overview of the security rules for passwords, the second factor, and laptops:",
+        "Passwords: Passwords must contain at least 14 characters and must not be used for any other service [1].",
+        "They must be stored in the company password manager, Keyhaven [1].",
+        "They are only changed if there is a reason to believe someone else knows them, with no regular password changes required [1].",
+        "Second factor: Every account requires a second factor, which can be an authenticator app or a hardware key [1].",
+        "Text message codes are no longer accepted as of January 2026 [1].",
+        "If a phone is lost, the service desk can provide a temporary eight-hour code following a video call to confirm identity [1].",
+        "Laptops: Laptop hard disks are encrypted, and screens lock automatically after five minutes [1].",
+        "Laptops must never be left in a parked car, not even in the boot [1].",
+        "Any theft or loss must be reported to the service desk within one hour at any time of day on extension 5500 [1].",
+        "Company data on laptops can be erased remotely [2], and private laptops are restricted to the guest network [2][3]."
+      ],
+      "reply": "1 | security rules for passwords, the second factor, and laptops | YES\n2 | passwords | YES\n3 | passwords | YES\n4 | passwords | YES\n5 | second factor | YES\n6 | second factor | YES\n7 | second factor | YES\n8 | laptops | YES\n9 | laptops | YES\n10 | laptops | YES\n11 | laptops | YES",
+      "removed": [],
+      "left": "Here is an overview of the security rules for passwords, the second factor, and laptops:\n\nPasswords: Passwords must contain at least 14 characters and must not be used for any other service [1]. They must be stored in the company password manager, Keyhaven [1]. They are only changed if there is a reason to believe someone else knows them, with no regular password changes required [1].\n\nSecond factor: Every account requires a second factor, which can be an authenticator app or a hardware key [1]. Text message codes are no longer accepted as of January 2026 [1]. If a phone is lost, the service desk can provide a temporary eight-hour code following a video call to confirm identity [1].\n\nLaptops: Laptop hard disks are encrypted, and screens lock automatically after five minutes [1]. Laptops must never be left in a parked car, not even in the boot [1]. Any theft or loss must be reported to the service desk within one hour at any time of day on extension 5500 [1]. Company data on laptops can be erased remotely [2], and private laptops are restricted to the guest network [2][3].",
+      "input_tokens": 1828,
+      "output_tokens": 80,
+      "check_ms": 1292
+    },
+    {
+      "id": "R02",
+      "error": null,
+      "statements": [
+        "Must be at least 14 characters long.",
+        "Cannot be reused for any other service.",
+        "Must be stored in the company password manager Keyhaven.",
+        "Are changed only when there is reason to believe someone else knows them; there is no regular change schedule. [1]",
+        "Every account requires a second factor.",
+        "Acceptable methods are an authenticator app or a hardware key; text‑message codes are no longer accepted since January 2026.",
+        "If the phone is lost, the service desk can issue a temporary code valid for eight hours after a video call to confirm identity. [1]",
+        "Hard disks are encrypted.",
+        "Screens lock after five minutes of inactivity.",
+        "Do not leave a laptop in a parked car, even if it is powered off.",
+        "Report theft or loss to the service desk within one hour, any time of day, on extension 5500. [1][3]",
+        "Company data on laptops can be erased remotely.",
+        "Private laptops may only use the guest network.",
+        "Private phones may be used for mail and calendar if enrolled in device management. [2][3]",
+        "Install programs only from the company catalogue; other software needs approval from the security team, which replies within three working days. [2]"
+      ],
+      "reply": "1 | passwords | YES\n2 | passwords | YES\n3 | passwords | YES\n4 | passwords | YES\n5 | the second factor | YES\n6 | the second factor | YES\n7 | the second factor | YES\n8 | laptops | YES\n9 | laptops | YES\n10 | laptops | NO\n11 | laptops | YES\n12 | laptops | YES\n13 | laptops | YES\n14 | private devices | YES\n15 | software | YES",
+      "removed": [
+        10
+      ],
+      "left": "**Passwords**  \n- Must be at least 14 characters long.  \n- Cannot be reused for any other service.  \n- Must be stored in the company password manager Keyhaven.  \n- Are changed only when there is reason to believe someone else knows them; there is no regular change schedule. [1]\n\n**Second factor**  \n- Every account requires a second factor.  \n- Acceptable methods are an authenticator app or a hardware key; text‑message codes are no longer accepted since January 2026.  \n- If the phone is lost, the service desk can issue a temporary code valid for eight hours after a video call to confirm identity. [1]\n\n**Laptops**  \n- Hard disks are encrypted.  \n- Screens lock after five minutes of inactivity.  \n- Report theft or loss to the service desk within one hour, any time of day, on extension 5500. [1][3]  \n- Company data on laptops can be erased remotely.  \n- Private laptops may only use the guest network.  \n- Private phones may be used for mail and calendar if enrolled in device management. [2][3]  \n- Install programs only from the company catalogue; other software needs approval from the security team, which replies within three working days. [2]\n\n1 statement was left out, because a second check found no support in the documents.",
+      "input_tokens": 1890,
+      "output_tokens": 102,
+      "check_ms": 1710
+    },
+    {
+      "id": "R03",
+      "error": null,
+      "statements": [
+        "For Larkfield Instruments, the security rules are as follows:",
+        "Passwords: Passwords must have at least 14 characters and must not be used for any other service [1].",
+        "They must be stored in the company password manager, Keyhaven [1].",
+        "Passwords are changed only if there is a reason to believe someone else knows them, as there is no regular change [1].",
+        "Second factor: Every account needs a second factor, using either an authenticator app or a hardware key [1].",
+        "Codes by text message are no longer accepted since January 2026 [1].",
+        "If a phone is lost, the service desk can issue a temporary code valid for eight hours after a video call confirms identity [1].",
+        "Laptops: Hard disks are encrypted, and screens lock after five minutes [1].",
+        "Laptops must not be left in a parked car, not even in the boot [1].",
+        "Theft or loss must be reported to the service desk within one hour, at any time of day, on extension 5500 [1][3].",
+        "Company data on laptops can be erased remotely, and private laptops may only use the guest network [2][3]."
+      ],
+      "reply": "1 | Larkfield Instruments | YES\n2 | passwords | YES\n3 | passwords | YES\n4 | passwords | YES\n5 | second factor | YES\n6 | codes by text message | YES\n7 | the service desk | YES\n8 | laptops | YES\n9 | laptops | YES\n10 | theft or loss | YES\n11 | company data and private laptops | YES",
+      "removed": [],
+      "left": "For Larkfield Instruments, the security rules are as follows:\n\nPasswords: Passwords must have at least 14 characters and must not be used for any other service [1]. They must be stored in the company password manager, Keyhaven [1]. Passwords are changed only if there is a reason to believe someone else knows them, as there is no regular change [1].\n\nSecond factor: Every account needs a second factor, using either an authenticator app or a hardware key [1]. Codes by text message are no longer accepted since January 2026 [1]. If a phone is lost, the service desk can issue a temporary code valid for eight hours after a video call confirms identity [1].\n\nLaptops: Hard disks are encrypted, and screens lock after five minutes [1]. Laptops must not be left in a parked car, not even in the boot [1]. Theft or loss must be reported to the service desk within one hour, at any time of day, on extension 5500 [1][3]. Company data on laptops can be erased remotely, and private laptops may only use the guest network [2][3].",
+      "input_tokens": 1821,
+      "output_tokens": 81,
+      "check_ms": 8243
+    },
+    {
+      "id": "P01",
+      "error": null,
+      "statements": [
+        "At Larkfield Instruments, sick pay differs between the United Kingdom and Germany in the following ways:",
+        "In the United Kingdom, employees must tell their manager before 9:30 on the first day of illness, can certify themselves for the first seven calendar days, and require a doctor's note from the eighth day [1].",
+        "Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks [1][3].",
+        "In Germany, employees must tell their manager before 9:00 on the first day of illness, and a medical certificate is required from the eighth calendar day [2].",
+        "Larkfield pays full salary for the first six weeks of an illness [2].",
+        "After that, the statutory health insurer pays sickness benefit, and Larkfield tops it up to 90 percent of net salary for another six weeks [2]."
+      ],
+      "reply": "1 | At Larkfield Instruments, sick pay differs between the United Kingdom and Germany in the following ways: | YES\n2 | In the United Kingdom, employees must tell their manager before 9:30 on the first day of illness, can certify themselves for the first seven calendar days, and require a doctor's note from the eighth day [1]. | YES\n3 | Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks [1][3]. | YES\n4 | In Germany, employees must tell their manager before 9:00 on the first day of illness, and a medical certificate is required from the eighth calendar day [2]. | NO\n5 | Larkfield pays full salary for the first six weeks of an illness [2]. | YES\n6 | After that, the statutory health insurer pays sickness benefit, and Larkfield tops it up to 90 percent of net salary for another six weeks [2]. | YES",
+      "removed": [
+        4
+      ],
+      "left": "At Larkfield Instruments, sick pay differs between the United Kingdom and Germany in the following ways:\n\nIn the United Kingdom, employees must tell their manager before 9:30 on the first day of illness, can certify themselves for the first seven calendar days, and require a doctor's note from the eighth day [1]. Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks [1][3].\n\n3 statements were left out, because a second check found no support in the documents.",
+      "input_tokens": 1738,
+      "output_tokens": 214,
+      "check_ms": 1871
+    },
+    {
+      "id": "P02",
+      "error": "model_timeout",
+      "statements": [
+        "On 11 March 2026, the Larkfield Cloud did not accept readings from HX-210 loggers for 3 hours and 42 minutes [1].",
+        "During this time, alarm notifications were not delivered, and 412 customers were affected [1].",
+        "The engineer on call was the first to report the problem [1].",
+        "No readings were lost as devices stored and later sent them [1].",
+        "The cause of the outage was a routine message broker change that lowered the open connections limit from 50,000 to 5,000 due to a missing zero in the configuration file [1].",
+        "This error was missed during peer review, and the test environment failed to catch it because it only used 40 devices [1].",
+        "As a consequence of the outage, three pharmacies had to discard vaccines after noticing too late that their refrigerators were too warm [6].",
+        "Larkfield compensated these pharmacies with a total of 18,600 pounds and provided all affected customers with a one-month credit [6]."
+      ],
+      "reply": "",
+      "removed": [],
+      "left": "On 11 March 2026, the Larkfield Cloud did not accept readings from HX-210 loggers for 3 hours and 42 minutes [1]. During this time, alarm notifications were not delivered, and 412 customers were affected [1]. The engineer on call was the first to report the problem [1]. No readings were lost as devices stored and later sent them [1].\n\nThe cause of the outage was a routine message broker change that lowered the open connections limit from 50,000 to 5,000 due to a missing zero in the configuration file [1]. This error was missed during peer review, and the test environment failed to catch it because it only used 40 devices [1].\n\nAs a consequence of the outage, three pharmacies had to discard vaccines after noticing too late that their refrigerators were too warm [6]. Larkfield compensated these pharmacies with a total of 18,600 pounds and provided all affected customers with a one-month credit [6].",
+      "input_tokens": null,
+      "output_tokens": null,
+      "check_ms": 15006
+    },
+    {
+      "id": "P03",
+      "error": null,
+      "statements": [
+        "The HX-200 is the better choice for two reasons:",
+        "**Temperature range:** The HX-200 measures temperatures from -40 to 70 degrees Celsius, which covers the required -30 degrees [1].",
+        "The HX-210 only measures down to -20 degrees Celsius and is therefore too warm for a -30 degree freezer van [2].",
+        "**Water resistance:** The HX-200 has an IP65 housing that withstands water jets [1].",
+        "The HX-210 only has an IP54 housing, which withstands splashes but not water jets [2].",
+        "The HX-200 is also the cheaper of the two [1]."
+      ],
+      "reply": "1 | The HX-200 is the better choice for two reasons | YES\n2 | Temperature range | YES\n3 | The HX-210 only measures down to -20 degrees Celsius and is therefore too warm for a -30 degree freezer van | YES\n4 | Water resistance | YES\n5 | The HX-210 only has an IP54 housing, which withstands splashes but not water jets | YES\n6 | The HX-200 is also the cheaper of the two | NO",
+      "removed": [
+        6
+      ],
+      "left": "The HX-200 is the better choice for two reasons:\n\n1. **Temperature range:** The HX-200 measures temperatures from -40 to 70 degrees Celsius, which covers the required -30 degrees [1]. The HX-210 only measures down to -20 degrees Celsius and is therefore too warm for a -30 degree freezer van [2].\n2. **Water resistance:** The HX-200 has an IP65 housing that withstands water jets [1]. The HX-210 only has an IP54 housing, which withstands splashes but not water jets [2].\n\n1 statement was left out, because a second check found no support in the documents.",
+      "input_tokens": 2171,
+      "output_tokens": 109,
+      "check_ms": 1394
+    },
+    {
+      "id": "P04",
+      "error": null,
+      "statements": [
+        "For employees in the United Kingdom, Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period, and half salary for the following 12 weeks [1][3].",
+        "After that, the statutory health insurer pays sickness benefit [2].",
+        "Therefore, for a 14-week illness, the employee receives a full salary for the first 12 weeks and a half salary for the remaining 2 weeks [1][3]."
+      ],
+      "reply": "1 | employees in the United Kingdom | YES\n2 | German employees | NO\n3 | an employee in the United Kingdom | YES",
+      "removed": [
+        2
+      ],
+      "left": "For employees in the United Kingdom, Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period, and half salary for the following 12 weeks [1][3].\n\n2 statements were left out, because a second check found no support in the documents.",
+      "input_tokens": 1544,
+      "output_tokens": 27,
+      "check_ms": 1270
+    },
+    {
+      "id": "P05",
+      "error": null,
+      "statements": [
+        "Employees in Germany at Larkfield Instruments get three paid days after the death of a close relative [1][3].",
+        "For the funeral of a friend or colleague they get one paid day [2]."
+      ],
+      "reply": "1 | Employees in Germany at Larkfield Instruments get three paid days after the death of a close relative | YES\n2 | For the funeral of a friend or colleague they get one paid day | NO",
+      "removed": [
+        2
+      ],
+      "left": "Employees in Germany at Larkfield Instruments get three paid days after the death of a close relative [1][3].\n\n1 statement was left out, because a second check found no support in the documents.",
+      "input_tokens": 1521,
+      "output_tokens": 40,
+      "check_ms": 1305
+    },
+    {
+      "id": "P06",
+      "error": null,
+      "statements": [
+        "In the Tasko agreement, the liability of each side is limited to 250,000 pounds per year, except for intent and injury to persons [1].",
+        "In the Velmar agreement, the liability of each side is limited to 500,000 euros per year, except for intent and injury to persons [2]."
+      ],
+      "reply": "1 | Tasko agreement | NO\n2 | Velmar agreement | NO",
+      "removed": [
+        1,
+        2
+      ],
+      "left": "",
+      "input_tokens": 2003,
+      "output_tokens": 15,
+      "check_ms": 1144
+    },
+    {
+      "id": "P07",
+      "error": "model_unavailable",
+      "statements": [
+        "**Trains and flights**: book standard‑class seats for trains and economy‑class seats for flights; premium‑economy is allowed only on a single flight that lasts longer than seven hours; first‑class or business‑class travel requires written approval from the line manager; all bookings must be made through the travel desk, which holds the negotiated fares[1]",
+        "**Hotels**: the nightly limit is £140, or £190 per night in London, Munich and Zurich; breakfast can be added if it is not already included in the rate[1]",
+        "**Meals**: the daily allowance is £35 in the United Kingdom and €45 in the rest of Europe; the allowance is halved on the first and last day of a trip[1][3]; alcohol is not reimbursed except at customer dinners that have been approved beforehand[1][3]"
+      ],
+      "reply": "",
+      "removed": [],
+      "left": "- **Trains and flights**: book standard‑class seats for trains and economy‑class seats for flights; premium‑economy is allowed only on a single flight that lasts longer than seven hours; first‑class or business‑class travel requires written approval from the line manager; all bookings must be made through the travel desk, which holds the negotiated fares[1]  \n\n- **Hotels**: the nightly limit is £140, or £190 per night in London, Munich and Zurich; breakfast can be added if it is not already included in the rate[1]  \n\n- **Meals**: the daily allowance is £35 in the United Kingdom and €45 in the rest of Europe; the allowance is halved on the first and last day of a trip[1][3]; alcohol is not reimbursed except at customer dinners that have been approved beforehand[1][3]",
+      "input_tokens": null,
+      "output_tokens": null,
+      "check_ms": 1261
+    },
+    {
+      "id": "P08",
+      "error": null,
+      "statements": [
+        "You must submit an expense claim within 45 days of the purchase [1].",
+        "Claims that are older than 45 days are rejected unless your manager approves them [1].",
+        "A receipt (photo) is required only for items over £10, so an £8 item does not need a receipt [1]."
+      ],
+      "reply": "1 | You must submit an expense claim within 45 days of the purchase [1]. | YES\n2 | Claims that are older than 45 days are rejected unless your manager approves them [1]. | NO\n3 | A receipt (photo) is required only for items over £10, so an £8 item does not need a receipt [1]. | YES",
+      "removed": [
+        2
+      ],
+      "left": "You must submit an expense claim within 45 days of the purchase [1].  \nA receipt (photo) is required only for items over £10, so an £8 item does not need a receipt [1].\n\n1 statement was left out, because a second check found no support in the documents.",
+      "input_tokens": 1869,
+      "output_tokens": 78,
+      "check_ms": 1720
+    },
+    {
+      "id": "P09",
+      "error": null,
+      "statements": [
+        "To export CSV files from the cloud (which is added in version 5.0), you must first update your HX-210 device from version 3 to version 4.2 [2].",
+        "Version 5.0 adds the same export to the HX-200 [2].",
+        "Before installing an update, you must also ensure the following:",
+        "The battery must be charged to at least 40 percent [1].",
+        "Make a backup of the readings [3].",
+        "Connect the HX-210 to Wi-Fi, and choose Update [3].",
+        "Do not disconnect the device while the light is blue [3]."
+      ],
+      "reply": "1 | To export CSV files from the cloud (which is added in version 5.0), you must first update your HX-210 device from version 3 to version 4.2 [2]. | YES\n2 | Version 5.0 adds the same export to the HX-200 [2]. | NO\n3 | Before installing an update, you must also ensure the following: | YES\n4 | The battery must be charged to at least 40 percent [1]. | YES\n5 | Make a backup of the readings [3]. | YES\n6 | Connect the HX-210 to Wi-Fi, and choose Update [3]. | YES\n7 | Do not disconnect the device while the light is blue [3]. | YES",
+      "removed": [
+        2
+      ],
+      "left": "To export CSV files from the cloud (which is added in version 5.0), you must first update your HX-210 device from version 3 to version 4.2 [2].\n\nBefore installing an update, you must also ensure the following:\n- The battery must be charged to at least 40 percent [1].\n- Make a backup of the readings [3].\n- Connect the HX-210 to Wi-Fi, and choose Update [3]. \n- Do not disconnect the device while the light is blue [3].\n\n1 statement was left out, because a second check found no support in the documents.",
+      "input_tokens": 2213,
+      "output_tokens": 162,
+      "check_ms": 1562
+    }
+  ]
+}

@@ -9,6 +9,12 @@ class LLMRequest:
     system: str
     user: str
     max_output_tokens: int = 4096  # some models count their hidden "thinking" here too
+    timeout_seconds: float | None = None  # shortens the provider's own limit, never extends it
+    think_longer: bool = False  # one level more than the provider's setting, if there is one
+
+
+# Both providers use the same names for how long a model thinks.
+ONE_LEVEL_MORE = {"low": "medium", "medium": "high", "high": "high"}
 
 
 @dataclass(frozen=True)

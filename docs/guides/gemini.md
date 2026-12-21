@@ -68,7 +68,7 @@ yellow privacy warning must be visible.
 
 | Message | Meaning |
 |---|---|
-| Usage limit is reached | Free quota used up. Wait; the app does not retry or switch to a paid plan |
+| Usage limit is reached | Free quota used up. Wait; the app does not try the same model again or switch to a paid plan |
 | Took too long | The limit for the whole call was reached. The request may still count for your quota |
 | Not set up correctly | Wrong key or model name, or not available in your region |
 | Could not be verified | The answer had a missing, wrong or broken citation, so it is not shown. It still counts for your quota |

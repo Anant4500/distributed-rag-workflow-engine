@@ -3,9 +3,11 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **in development, Week 6 of 12.** Questions and answers with citations work (Week 5) and
+> Status: **in development, Week 7 of 12.** Questions and answers with citations work (Week 5) and
 > were [tried with a real model](docs/benchmarks/gemini-first-use.md). Vector, keyword and hybrid search are
-> built and [compared](docs/benchmarks/week6-retrieval.md) (Week 6); vector search is the default. A reranker was tried and rejected. Not deployed yet. See
+> built and [compared](docs/benchmarks/week6-retrieval.md) (Week 6); vector search is the default. A reranker was tried and rejected. Verified answers are
+> [reused](docs/decisions/0010-answer-cache.md) within one organization, and there are commands such as `/compare` (Week 7). Next: a
+> dashboard, controlled workflows, rate limits. Not deployed yet. See
 > [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
@@ -49,7 +51,8 @@ Creates two organizations (Acme Corp and Globex) with three users: `alice@exampl
 
 By default, answers come from a built-in fake that only quotes your documents. It needs no account
 and sends nothing anywhere. To use Google Gemini, read [the guide](docs/guides/gemini.md) first: free-tier
-prompts may be used by Google and read by people.
+prompts may be used by Google and read by people. There is also an adapter for [Groq](docs/guides/groq.md), alone or
+[together with Gemini](docs/decisions/0011-two-models.md), which was not better for harder questions in [our test](docs/benchmarks/two-models.md).
 
 Frontend details: [frontend/README.md](frontend/README.md).
 
@@ -66,7 +69,10 @@ uv run pytest -m "not integration" # only tests that need no services
 uv run ruff check . ; uv run ruff format --check .
 ```
 
-After changing worker code, restart it: `docker compose restart worker` (only the API reloads itself).
+After changing worker code, restart it: `docker compose restart worker` (only the API reloads itself). After pulling a new
+migration, run `docker compose up --build -d`, because migrations run from the image. After a change of how
+documents are cut, existing ones keep their old passages until they are processed again (`POST .../documents/{id}/retry`; the web
+app has no button for this yet).
 
 Check the worker end to end (host → Redis → worker container → result):
 
@@ -93,7 +99,7 @@ backend/
   worker/         Celery app and tasks (shares code with app/, see ADR 0001)
   migrations/     Alembic migrations (run as the owner role)
   tests/
-  scripts/        export_openapi.py (feeds the frontend's generated API types), seed_demo.py
+  scripts/        export_openapi.py (feeds the frontend's generated API types), seed_demo.py, eval/ (measurements)
 frontend/         React app: api/, components/, features/, pages/
 infrastructure/   Postgres first-start script (roles + databases)
 docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation plan
@@ -108,6 +114,8 @@ docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation 
   links that expire after a minute ([ADR 0006](docs/decisions/0006-document-storage.md)).
 - A document's text is sent to an external AI provider only after an owner or admin allows it for that
   document; off by default, and every change is logged ([ADR 0008](docs/decisions/0008-rag-and-llm-provider.md)).
+- Reused answers are kept apart per organization, and their passages are looked up again under row-level security
+  ([ADR 0010](docs/decisions/0010-answer-cache.md)).
 - Citations show which passage an answer points to. They do **not** prove that the passage supports the
   answer: open the source to check.
 - **Not ready for public use yet:** login has no rate limiting, and there is no email verification

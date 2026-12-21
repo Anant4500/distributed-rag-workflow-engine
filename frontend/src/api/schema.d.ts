@@ -187,7 +187,8 @@ export interface paths {
         put?: never;
         /**
          * Ask Question
-         * @description Ask a question. Returns the stored question and its answer.
+         * @description Ask a question, which can start with a command such as "/compare". Returns the stored
+         *     question and its answer.
          */
         post: operations["ask_question_api_v1_organizations__organization_id__conversations__conversation_id__messages_post"];
         delete?: never;
@@ -426,6 +427,8 @@ export interface components {
          * @description What happens to a question, so that the UI can warn people before they ask.
          */
         AIInfoResponse: {
+            /** Commands */
+            commands: components["schemas"]["Command"][];
             /** Excluded Documents */
             excluded_documents: number;
             /** Is External */
@@ -438,6 +441,23 @@ export interface components {
             provider: string;
             /** Searchable Documents */
             searchable_documents: number;
+            /** Second Model */
+            second_model: string | null;
+            /** Second Provider */
+            second_provider: string | null;
+        };
+        /** AuthorResponse */
+        AuthorResponse: {
+            /** Check Failed */
+            check_failed: boolean;
+            /** Fallback From */
+            fallback_from: string | null;
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+            /** Reused */
+            reused: boolean;
         };
         /** Body_upload_document_api_v1_organizations__organization_id__documents_post */
         Body_upload_document_api_v1_organizations__organization_id__documents_post: {
@@ -463,6 +483,11 @@ export interface components {
             /** Snippet */
             snippet: string | null;
         };
+        /**
+         * Command
+         * @enum {string}
+         */
+        Command: "compare" | "summarize" | "reason";
         /** ConversationCreate */
         ConversationCreate: {
             /** Title */
@@ -640,6 +665,7 @@ export interface components {
         MembershipStatus: "active" | "suspended";
         /** MessageResponse */
         MessageResponse: {
+            author: components["schemas"]["AuthorResponse"] | null;
             /** Citations */
             citations: components["schemas"]["CitationResponse"][];
             /** Content */

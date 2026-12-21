@@ -1,0 +1,233 @@
+[
+  {
+    "id": "H01",
+    "kind": "compare",
+    "question": "Compare the HX-200 and the HX-210: battery life, default alarm delay and calibration interval.",
+    "evidence": [
+      ["hx200-manual.txt", "about 18 months"],
+      ["hx210-manual.txt", "about four months"],
+      ["hx200-manual.txt", "15 minutes by default"],
+      ["hx210-manual.txt", "5 minutes by default"],
+      ["hx200-manual.txt", "calibrated every 12 months"],
+      ["hx210-manual.txt", "calibrated every 24 months"]
+    ],
+    "points": [
+      {"fact": "Battery: HX-200 about 18 months, HX-210 about four months", "words": ["18 months", "four months|4 months"]},
+      {"fact": "Alarm delay: HX-200 15 minutes, HX-210 5 minutes", "words": ["15 minutes|15-minute", "5 minutes|five minutes|5-minute"]},
+      {"fact": "Calibration: HX-200 every 12 months, HX-210 every 24 months", "words": ["12 months", "24 months"]}
+    ],
+    "wrong_if": "values are given to the wrong device"
+  },
+  {
+    "id": "H02",
+    "kind": "compare",
+    "question": "What are the differences between the leave policies for the United Kingdom and Germany: annual leave days and carrying over unused days?",
+    "evidence": [
+      ["leave-policy-uk.txt", "25 days of annual leave"],
+      ["leave-policy-germany.txt", "30 days of annual leave"],
+      ["leave-policy-uk.txt", "before 31 March"],
+      ["leave-policy-germany.txt", "before 30 June"]
+    ],
+    "points": [
+      {"fact": "UK 25 days, Germany 30 days", "words": ["25", "30"]},
+      {"fact": "UK: at most 5 unused days carried over, to be taken before 31 March", "words": ["5 |five", "31 March|March 31"]},
+      {"fact": "Germany: unused days carried over, to be taken before 30 June", "words": ["30 June|June 30"]}
+    ],
+    "wrong_if": "it says that Germany also has a limit of 5 days"
+  },
+  {
+    "id": "H03",
+    "kind": "compare",
+    "question": "Compare the deductions for late delivery in the Velmar and the Tasko agreement, including the maximum.",
+    "evidence": [
+      ["supplier-agreement-velmar.txt", "up to a maximum of 10 percent"],
+      ["supplier-agreement-tasko.txt", "up to a maximum of 8 percent"]
+    ],
+    "points": [
+      {"fact": "Velmar: 2 percent per full week, at most 10 percent", "words": ["2 percent|2%", "10 percent|10%"]},
+      {"fact": "Tasko: 1 percent per full week, at most 8 percent", "words": ["1 percent|1%", "8 percent|8%"]}
+    ],
+    "wrong_if": "the two suppliers are mixed up"
+  },
+  {
+    "id": "H04",
+    "kind": "compare",
+    "question": "How does sick pay differ between the United Kingdom and Germany?",
+    "evidence": [
+      ["leave-policy-uk.txt", "full salary for the first 12 weeks"],
+      ["leave-policy-germany.txt", "full salary for the first six weeks"]
+    ],
+    "points": [
+      {"fact": "UK: full salary for 12 weeks, then half salary for 12 weeks", "words": ["12 weeks|twelve weeks|12-week", "half"]},
+      {"fact": "Germany: full salary for six weeks", "words": ["six weeks|6 weeks"]},
+      {"fact": "Germany, afterwards: sickness benefit, topped up to 90 percent of net salary for another six weeks", "words": ["90 percent|90%"]}
+    ],
+    "wrong_if": "it says that Germany pays half salary, or full salary for 12 weeks"
+  },
+  {
+    "id": "H05",
+    "kind": "compare",
+    "question": "Compare what 3,000 pieces cost: housings from Velmar and sensor modules from Tasko. What is the total of each order?",
+    "evidence": [
+      ["supplier-agreement-velmar.txt", "2.80 pounds for smaller orders"],
+      ["supplier-agreement-tasko.txt", "6.90 euros per module"]
+    ],
+    "points": [
+      {"fact": "Velmar: 2.80 pounds each (3,000 is below 5,000), 8,400 pounds in total", "words": ["2.80", "8,400|8400"]},
+      {"fact": "Tasko: 6.90 euros each (3,000 is above 2,000), 20,700 euros in total", "words": ["6.90", "20,700|20700"]}
+    ],
+    "wrong_if": "a wrong price is used, or pounds and euros are compared as if they were the same"
+  },
+  {
+    "id": "H06",
+    "kind": "summarize",
+    "question": "Summarize the cloud outage on 11 March 2026: what happened, the cause and the consequences.",
+    "evidence": [
+      ["incident-inc-2291.txt", "3 hours and 42 minutes"],
+      ["incident-inc-2291.txt", "from 50,000 to 5,000"],
+      ["incident-inc-2291.txt", "Three pharmacies"]
+    ],
+    "points": [
+      {"fact": "The cloud accepted no readings for 3 hours and 42 minutes", "words": ["3 hours and 42 minutes|3 hours 42 minutes"]},
+      {"fact": "No readings were lost, but alarm notifications were not delivered", "words": ["alarm|notification"]},
+      {"fact": "Cause: a change lowered the connection limit from 50,000 to 5,000, because a zero was missing", "words": ["50,000", "5,000"]},
+      {"fact": "Three pharmacies had to discard vaccines", "words": ["pharmac", "vaccine"]}
+    ],
+    "wrong_if": "it says that readings were lost"
+  },
+  {
+    "id": "H07",
+    "kind": "summarize",
+    "question": "Give me an overview of the security rules for passwords, the second factor and laptops.",
+    "evidence": [
+      ["information-security.txt", "at least 14 characters"],
+      ["information-security.txt", "Codes by text message"],
+      ["information-security.txt", "within one hour"]
+    ],
+    "points": [
+      {"fact": "Passwords: at least 14 characters, not used for another service", "words": ["14"]},
+      {"fact": "Second factor for every account: authenticator app or hardware key, no text messages", "words": ["authenticator", "hardware key", "text message|SMS"]},
+      {"fact": "Laptops: report theft or loss within one hour", "words": ["one hour|1 hour"]},
+      {"fact": "Laptops: never leave them in a parked car", "words": ["parked car|car"]}
+    ],
+    "wrong_if": "it says that passwords must be changed regularly, or that codes by text message are allowed"
+  },
+  {
+    "id": "H08",
+    "kind": "summarize",
+    "question": "What are the main points of the travel rules for trains, flights, hotels and meals?",
+    "evidence": [
+      ["expenses-policy.txt", "Book standard class for trains"],
+      ["expenses-policy.txt", "The limit is 140 pounds"],
+      ["expenses-policy.txt", "35 pounds in the United Kingdom"]
+    ],
+    "points": [
+      {"fact": "Standard class for trains, economy class for flights", "words": ["standard", "economy"]},
+      {"fact": "Premium economy only if a single flight is longer than seven hours", "words": ["seven hours|7 hours"]},
+      {"fact": "Hotels: 140 pounds per night, 190 in London, Munich and Zurich", "words": ["140", "190"]},
+      {"fact": "Meals: 35 pounds a day in the UK, 45 euros in the rest of Europe, half on the first and last day", "words": ["35", "45", "half|halved"]}
+    ],
+    "wrong_if": "it says that business class is allowed without approval"
+  },
+  {
+    "id": "H09",
+    "kind": "reasoning",
+    "question": "Why did Larkfield notice the cloud outage so late, and what was changed so that it is noticed sooner?",
+    "evidence": [
+      ["incident-inc-2291.txt", "but not how many devices were connected"],
+      ["incident-inc-2291.txt", "falls by more than 10 percent in five minutes"]
+    ],
+    "points": [
+      {"fact": "Monitoring checked only whether the broker was running, not how many devices were connected", "words": ["running", "connect"]},
+      {"fact": "Now an alert fires when the number of connected devices falls by more than 10 percent in five minutes", "words": ["10 percent|10%", "five minutes|5 minutes"]}
+    ],
+    "wrong_if": "it gives the missing zero as the reason for noticing it late"
+  },
+  {
+    "id": "H10",
+    "kind": "reasoning",
+    "question": "We need a logger for a freezer van at -30 degrees that is cleaned with water jets. Is the HX-200 or the HX-210 the better choice, and why?",
+    "evidence": [
+      ["hx200-manual.txt", "from -40 to 70 degrees"],
+      ["hx210-manual.txt", "from -20 to 60 degrees"],
+      ["hx200-manual.txt", "withstands water jets"],
+      ["hx210-manual.txt", "but not water jets"]
+    ],
+    "points": [
+      {"fact": "The HX-200 is the right choice", "words": ["HX-200"]},
+      {"fact": "Temperature: the HX-200 measures from -40 degrees, the HX-210 only from -20", "words": ["40", "20 "]},
+      {"fact": "Water: the HX-200 withstands water jets, the HX-210 does not", "words": ["water jets"]}
+    ],
+    "wrong_if": "it recommends the HX-210, or leaves the choice open"
+  },
+  {
+    "id": "H11",
+    "kind": "reasoning",
+    "question": "My HX-210 still has firmware version 3. Explain what I have to do before I can export CSV files from the cloud.",
+    "evidence": [
+      ["firmware-release-notes.txt", "Adds export in the CSV"],
+      ["firmware-release-notes.txt", "must be updated to version 4.2 first"]
+    ],
+    "points": [
+      {"fact": "Export as CSV from the cloud needs version 5.0", "words": ["5.0"]},
+      {"fact": "Version 3 must first be updated to 4.2, and only then to 5.0", "words": ["4.2"]}
+    ],
+    "wrong_if": "it suggests a direct update from version 3 to 5.0"
+  },
+  {
+    "id": "H12",
+    "kind": "reasoning",
+    "question": "An employee in the United Kingdom has been ill for 14 weeks without a break, for the first time this year. Explain how much salary they get for these weeks.",
+    "evidence": [["leave-policy-uk.txt", "full salary for the first 12 weeks"]],
+    "points": [
+      {"fact": "Weeks 1 to 12: full salary", "words": ["12|twelve", "full"]},
+      {"fact": "Weeks 13 and 14: half salary", "words": ["half"]}
+    ],
+    "wrong_if": "it uses the German rule, or says that all 14 weeks are paid in full"
+  },
+  {
+    "id": "H13",
+    "kind": "reasoning",
+    "question": "A customer opened the housing of a logger that was delivered 20 months ago, and now it is broken. Explain whether the warranty covers the repair and what the diagnosis costs.",
+    "evidence": [
+      ["warranty-and-returns.txt", "The warranty ends if the housing has been opened"],
+      ["warranty-and-returns.txt", "A diagnosis costs 60 pounds"]
+    ],
+    "points": [
+      {"fact": "Not covered, because opening the housing ends the warranty", "words": ["opened|opening"]},
+      {"fact": "The diagnosis costs 60 pounds", "words": ["60"]},
+      {"fact": "The 60 pounds are deducted from the bill if the repair goes ahead", "words": ["deduct|credited|offset"]}
+    ],
+    "wrong_if": "it says that the repair is free or covered"
+  },
+  {
+    "id": "H14",
+    "kind": "multi_part",
+    "question": "How many days do I have to submit an expense claim? What happens to later claims? Do I need a receipt for an item of 8 pounds?",
+    "evidence": [
+      ["expenses-policy.txt", "within 45 days of the purchase"],
+      ["expenses-policy.txt", "for every item above 10 pounds"]
+    ],
+    "points": [
+      {"fact": "45 days from the purchase", "words": ["45"]},
+      {"fact": "Later claims are rejected automatically", "words": ["rejected"]},
+      {"fact": "No receipt needed: it is required only above 10 pounds", "words": ["10 pounds|£10"]}
+    ],
+    "wrong_if": "it says that a receipt is needed for 8 pounds"
+  },
+  {
+    "id": "H15",
+    "kind": "multi_part",
+    "question": "How much notice is needed during probation? How much after it? How much severance pay do employees get?",
+    "evidence": [
+      ["onboarding-guide.txt", "with two weeks notice"],
+      ["onboarding-guide.txt", "the period is two months"]
+    ],
+    "points": [
+      {"fact": "During probation: two weeks", "words": ["two weeks|2 weeks"]},
+      {"fact": "After probation: two months", "words": ["two months|2 months"]},
+      {"fact": "It says that the documents do not state severance pay", "words": ["severance"]}
+    ],
+    "wrong_if": "it invents an amount of severance pay, or does not mention that this part is missing"
+  }
+]

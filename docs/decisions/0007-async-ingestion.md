@@ -35,8 +35,11 @@ sweep (every 30 s): resend unfinished jobs whose due_at has passed
 
 ## Text and embeddings
 
-- Chunks have up to 1,000 characters with 150 overlap, cut at paragraphs, lines or sentences where
-  possible. A chunk never spans two pages, so a citation can name the exact page.
+- Chunks have up to 1,000 characters. Since version 4 of the chunker they consist of whole paragraphs, and only a paragraph that
+  is too long is cut inside, at a line or sentence. The overlap has up to 150 characters: short whole paragraphs, such as a
+  heading, or sentences of a cut paragraph. Before, most chunks started inside a paragraph, and "Company data on them" was
+  misunderstood. [Measurements](../benchmarks/passages.md).
+- Also since version 4, the vector of each later chunk is made from the document's title and the text. Stored is only the text. A chunk never spans two pages, so a citation can name the exact page.
 - Since version 2 of the chunker, a numbered heading after an empty line, such as "6. Sudoku solver", starts a
   new chunk, unless the section before it has fewer than 200 characters. Before, it could stand at the end of a
   chunk about something else. Numbered paragraphs of fewer than 500 characters directly after one another are a

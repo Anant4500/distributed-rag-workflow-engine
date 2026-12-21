@@ -33,7 +33,13 @@ from app.security.dependencies import OrgContext
 from app.services.embeddings import MODEL_DIMENSIONS, Embedder, get_embedder
 from app.services.ingestion import index_version
 from app.services.retrieval import RetrievedChunk, search
-from app.services.text_processing import CHUNK_OVERLAP, CHUNK_SIZE, chunk_pages, extract_pages
+from app.services.text_processing import (
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
+    chunk_pages,
+    extract_pages,
+    texts_to_embed,
+)
 from scripts.eval.metrics import mean, percentile, precision, recall, reciprocal_rank
 
 FOLDER = Path(__file__).parent
@@ -151,7 +157,8 @@ def add_corpus(
         )
         db.add(document)
         db.flush()
-        vectors = embedder.embed([chunk.content for chunk in chunks])
+        texts = texts_to_embed(chunks, embedder.count_tokens, embedder.max_tokens)
+        vectors = embedder.embed(texts)
         db.execute(
             insert(DocumentChunk),
             [
