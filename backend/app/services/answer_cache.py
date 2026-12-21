@@ -34,7 +34,8 @@ from redis.retry import Retry
 
 from app.core.config import Settings, get_settings
 from app.models import CacheResult
-from app.services.grounding import SYSTEM_PROMPT
+from app.services.grounding import system_prompt
+from app.services.routing import Command
 
 logger = logging.getLogger(__name__)
 
@@ -159,7 +160,13 @@ class Lookup:
     similarity: float | None = None
 
 
-def answer_version(documents: str, llm_name: str, llm_model: str, settings: Settings) -> str:
+def answer_version(
+    documents: str,
+    llm_name: str,
+    llm_model: str,
+    settings: Settings,
+    command: Command | None = None,
+) -> str:
     """One value for everything an answer depends on besides the question."""
     parts = [
         documents,
@@ -167,7 +174,7 @@ def answer_version(documents: str, llm_name: str, llm_model: str, settings: Sett
         llm_model,
         settings.llm_thinking_level,
         settings.groq_reasoning_effort,
-        SYSTEM_PROMPT,
+        system_prompt(command),  # so an answer to /summarize is reused only for /summarize
         settings.embedding_model,
         settings.retrieval_mode,
         settings.retrieval_top_k,

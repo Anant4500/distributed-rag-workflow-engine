@@ -42,14 +42,26 @@ LLM_FREE_TIER=true
 | `GROQ_REASONING_EFFORT` | medium | `low`, `medium` or `high`. More takes longer and uses more tokens |
 | `LLM_TIMEOUT_SECONDS` | 45 | Limit for the whole call, for every provider |
 
-`LLM_INPUT_PRICE_PER_MILLION` and `LLM_OUTPUT_PRICE_PER_MILLION` belong to the provider in use. Change them too, or
-leave them empty.
+For cost estimates, use `GROQ_INPUT_PRICE_PER_MILLION` and `GROQ_OUTPUT_PRICE_PER_MILLION`.
 
 Apply it with `docker compose up -d --no-deps api`. **From now on, questions really go to Groq.** A key alone sends
 nothing. Documents still need "Allow external AI".
 
 The messages in the chat are the same as [for Gemini](gemini.md#4-try-it). One more: "too long for the AI model" means
 that the request alone is larger than the model or your plan allows.
+
+## Use it together with Gemini
+
+Read [the Gemini guide](gemini.md) as well, because then **questions can go to both companies**.
+
+```
+LLM_PROVIDER=gemini
+LLM_SECOND_PROVIDER=groq
+```
+
+Both keys must be set. Groq answers `/compare`, `/summarize` and `/reason`, Gemini everything else, and each is the backup
+of the other. `LLM_ROUTING=rules` also sends questions with words such as "compare" or "why" to Groq; we have not measured
+yet whether that helps. How it works: [ADR 0011](../decisions/0011-two-models.md).
 
 ## Go back
 

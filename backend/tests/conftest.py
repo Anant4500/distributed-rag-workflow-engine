@@ -19,6 +19,8 @@ os.environ["CELERY_BROKER_URL"] = "memory://"
 # Tests never contact a real provider, whatever the developer's .env says.
 os.environ["LLM_PROVIDER"] = "fake"
 os.environ["LLM_API_KEY"] = ""
+os.environ["LLM_SECOND_PROVIDER"] = "none"
+os.environ["LLM_ROUTING"] = "off"
 os.environ["GROQ_API_KEY"] = ""
 os.environ["GROQ_REASONING_EFFORT"] = "medium"
 os.environ["LLM_TIMEOUT_SECONDS"] = "45"

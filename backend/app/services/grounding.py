@@ -10,6 +10,7 @@ import re
 
 from app.llm import LLMRequest
 from app.services.retrieval import RetrievedChunk
+from app.services.routing import Command
 
 NOT_FOUND = "NOT_FOUND"
 
@@ -41,6 +42,35 @@ Rules:
 - Answer in the language of the question, briefly and in plain text.
 """
 
+# Added to the rules above, never replacing them. Plain text: the chat does not show tables.
+_TASKS = {
+    Command.COMPARE: """\
+Task: compare what the question names.
+- Go point by point. Write each point on its own line that starts with "- ", and say what the
+  sources state about each side.
+- If the sources say something about only one side, say that it is missing for the other.
+- End with the most important difference, but only if the sources show it.
+""",
+    Command.SUMMARIZE: """\
+Task: summarize what the sources say about the topic of the question.
+- Write 3 to 7 main points, or fewer if there is not more to say. Write each on its own line that
+  starts with "- ". Put the most important one first.
+- Leave out sources about other topics.
+- You see only some passages. Do not claim that the summary is complete.
+""",
+    Command.REASON: """\
+Task: answer the question and explain how the answer follows from the sources.
+- First the facts that matter, each on its own line that starts with "- ". Then the conclusion.
+- A conclusion may combine several sources. Cite all of them, and say that it is a conclusion.
+- If the facts are not enough for a conclusion, say what is missing.
+""",
+}
+
+
+def system_prompt(command: Command | None) -> str:
+    return f"{SYSTEM_PROMPT}\n{_TASKS[command]}" if command else SYSTEM_PROMPT
+
+
 _OPEN, _CLOSE = r"[\[\u3010]", r"[\]\u3011]"  # some models use the brackets U+3010 and U+3011
 _BRACKETS = re.compile(rf"{_OPEN}([^\[\]\u3010\u3011]*){_CLOSE}")
 # The only valid citations: [1], [1, 2], or the same in the other brackets. Deliberately no ranges:
@@ -60,7 +90,13 @@ class ConsentError(Exception):
     """A document without consent was about to be sent out. This is always a bug."""
 
 
-def build_request(question: str, chunks: list[RetrievedChunk], *, is_external: bool) -> LLMRequest:
+def build_request(
+    question: str,
+    chunks: list[RetrievedChunk],
+    *,
+    is_external: bool,
+    command: Command | None = None,
+) -> LLMRequest:
     """Put the question and the chunks into a prompt.
 
     Names, emails, filenames and the organization are left out: the model does not need them.
@@ -71,7 +107,7 @@ def build_request(question: str, chunks: list[RetrievedChunk], *, is_external: b
         raise ConsentError
     sources = [{"number": n, "text": chunk.content} for n, chunk in enumerate(chunks, 1)]
     data = json.dumps({"question": question, "sources": sources}, ensure_ascii=False)
-    return LLMRequest(system=SYSTEM_PROMPT, user=data)
+    return LLMRequest(system=system_prompt(command), user=data)
 
 
 def _number(digits: str) -> int:

@@ -62,5 +62,6 @@ Questions are answered as before. Each access gives up after 0.25 seconds.
 - Many rewordings are missed (12 of 30 in the test), such as "headcount" for "number of employees".
 - "How does IT work?" and "How does it work?" count as the same question.
 - Two people asking the same new question at the same moment both call the model.
+- An answer to `/summarize` is reused only for `/summarize`, because the instructions are part of the version.
 - Deleting a chat does not remove its answers from the cache. They stay up to 24 hours.
 - Redis holds answers as readable text. In production it must not be reachable from outside and needs a password.

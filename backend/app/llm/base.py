@@ -9,6 +9,7 @@ class LLMRequest:
     system: str
     user: str
     max_output_tokens: int = 4096  # some models count their hidden "thinking" here too
+    timeout_seconds: float | None = None  # shortens the provider's own limit, never extends it
 
 
 @dataclass(frozen=True)

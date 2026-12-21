@@ -92,15 +92,19 @@ messages, crashes and retries: [ADR 0007](../decisions/0007-async-ingestion.md).
 ## Answering a question
 
 ```
-question -> embed locally -> compare with this organization's chunks
+question -> take off a command such as /compare, choose the model
+         -> same question answered before, and nothing changed since? reuse that answer (no model)
+         -> embed locally -> compare with this organization's chunks
          -> external provider? only documents with "Allow external AI"
          -> nothing relevant, or no document allowed: the user reads which (nothing is sent)
          -> prompt (sources as JSON) -> model -> check citations -> store answer + usage
+            model busy, too slow or down? read consent again, then ask the other model once
 ```
 
 Provider choice, consent, search and limits: [ADR 0008](../decisions/0008-rag-and-llm-provider.md).
 Optional keyword search, merged with vector search (`RETRIEVAL_MODE=hybrid`):
-[ADR 0009](../decisions/0009-hybrid-retrieval.md).
+[ADR 0009](../decisions/0009-hybrid-retrieval.md). Reused answers: [ADR 0010](../decisions/0010-answer-cache.md).
+Commands and a second model, which is off by default: [ADR 0011](../decisions/0011-two-models.md).
 
 ## Health vs readiness
 
@@ -130,3 +134,6 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0006 — Document storage](../decisions/0006-document-storage.md)
 - [ADR 0007 — Asynchronous ingestion](../decisions/0007-async-ingestion.md)
 - [ADR 0008 — Answering questions](../decisions/0008-rag-and-llm-provider.md)
+- [ADR 0009 — Keyword and hybrid search](../decisions/0009-hybrid-retrieval.md)
+- [ADR 0010 — Reusing answers](../decisions/0010-answer-cache.md)
+- [ADR 0011 — Two models](../decisions/0011-two-models.md)

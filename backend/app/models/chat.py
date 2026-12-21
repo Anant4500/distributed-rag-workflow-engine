@@ -84,7 +84,15 @@ class CacheResult(enum.StrEnum):
 
 
 class UsageLog(Base):
-    """One question: which model, how many tokens, how long. Never the question or answer."""
+    """One question: which model, how many tokens, how long. Never the question or answer.
+
+    If the first model was not available and the backup was asked, there are two rows with the same
+    `request_id`. To count questions, leave out the rows that have `fallback_from`.
+
+    The row of an answer has the same ID as the answer in `messages`. There is no foreign key,
+    because either can exist without the other: failed questions have no message, and this row stays
+    if the chat is deleted.
+    """
 
     __tablename__ = "usage_logs"
     __table_args__ = (Index("ix_usage_logs_organization", "organization_id", "created_at"),)
@@ -113,7 +121,8 @@ class UsageLog(Base):
     cache_result: Mapped[CacheResult | None] = mapped_column(text_enum(CacheResult))
     # How close the closest saved question was. NULL if none was compared by meaning.
     cache_similarity: Mapped[float | None] = mapped_column(Float)
-    # For choosing between models, which is not built yet: always NULL.
+    # Why this model was chosen: "command:compare", "rule:simple", ... NULL if there was no choice.
     route_reason: Mapped[str | None] = mapped_column(String(30))
+    # Set on the row of the backup: the model that was asked first, but was not available.
     fallback_from: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

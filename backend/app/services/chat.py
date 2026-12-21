@@ -8,7 +8,7 @@ local model was in use.
 import logging
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.errors import NotFoundError, ServiceUnavailableError
 from app.core.request_context import get_correlation_id
-from app.llm import LLMError, LLMProvider, LLMResponse
+from app.llm import LLMError, LLMProvider, LLMRequest, LLMResponse
 from app.models import (
     CacheResult,
     Conversation,
@@ -41,6 +41,7 @@ from app.services.retrieval import (
     drop_revoked,
     search,
 )
+from app.services.routing import choose_model, split_command
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,12 @@ ERROR_MESSAGES = {
 }
 
 
+# Busy, too slow or down: another model may well have an answer. In all other cases it gets no try,
+# so that a wrong key or an answer that failed the check is noticed and not hidden.
+BACKUP_HELPS = {"model_quota_exceeded", "model_timeout", "model_unavailable"}
+FIRST_TRY_SHARE = 2 / 3  # of LLM_TIMEOUT_SECONDS, if there is a backup
+
+
 @dataclass(frozen=True)
 class Citation:
     number: int
@@ -73,9 +80,20 @@ class Citation:
 
 
 @dataclass(frozen=True)
+class Author:
+    """Where an answer comes from."""
+
+    provider: str
+    model: str
+    reused: bool  # an earlier answer, so no model was called this time
+    fallback_from: str | None  # the model that was asked first, but was not available
+
+
+@dataclass(frozen=True)
 class MessageView:
     message: Message
     citations: list[Citation]
+    author: Author | None  # None for questions, "not found", and answers older than this feature
 
 
 # --- Conversations --------------------------------------------------------------------------------
@@ -150,11 +168,11 @@ def list_messages(
             .order_by(Message.created_at)
         )
     )
-    return _with_citations(db, context, messages)
+    return _views(db, context, messages)
 
 
-def _with_citations(db: Session, context: OrgContext, messages: list[Message]) -> list[MessageView]:
-    """Look up what each citation points to now."""
+def _views(db: Session, context: OrgContext, messages: list[Message]) -> list[MessageView]:
+    """Look up what each citation points to now, and which model wrote each answer."""
     references = [reference for message in messages for reference in message.citations]
     filenames = dict(
         db.execute(
@@ -183,7 +201,23 @@ def _with_citations(db: Session, context: OrgContext, messages: list[Message]) -
             snippet=contents.get(uuid.UUID(reference["chunk_id"])),
         )
 
-    return [MessageView(m, [resolve(r) for r in m.citations]) for m in messages]
+    # An answer and its row in the usage log have the same ID.
+    authors = {
+        usage.id: Author(
+            provider=usage.provider,
+            model=usage.model,
+            reused=usage.cache_result in (CacheResult.EXACT, CacheResult.SEMANTIC),
+            fallback_from=usage.fallback_from,
+        )
+        for usage in db.scalars(
+            select(UsageLog).where(
+                UsageLog.organization_id == context.organization_id,
+                UsageLog.id.in_([m.id for m in messages if m.role == MessageRole.ASSISTANT]),
+                UsageLog.outcome == UsageOutcome.ANSWERED,
+            )
+        )
+    }
+    return [MessageView(m, [resolve(r) for r in m.citations], authors.get(m.id)) for m in messages]
 
 
 # --- Answering ------------------------------------------------------------------------------------
@@ -193,20 +227,28 @@ def ask(
     db: Session,
     context: OrgContext,
     conversation_id: uuid.UUID,
-    question: str,
+    text: str,
     *,
     embedder: Embedder,
     llm: LLMProvider,
     settings: Settings,
+    second_llm: LLMProvider | None = None,
     cache: AnswerCache | None = None,
 ) -> list[MessageView]:
-    """Answer a question and store both messages. Stores neither if the model fails.
+    """Answer a question and store both messages. Stores neither if no model can answer.
 
-    Without a `cache`, no earlier answer is reused and this one is not kept for later.
+    `text` can start with a command. Without a `cache`, no earlier answer is reused and this one is
+    not kept for later.
     """
     _get_conversation(db, context, conversation_id)
+    command, question = split_command(text)
+    route = choose_model(
+        command, question, llm, second_llm, use_rules=settings.llm_routing == "rules"
+    )
+    model, backup = route.model, route.backup
+    # If one of the two is external, both get only documents with consent.
+    is_external = model.is_external or (backup is not None and backup.is_external)
     asked_at = datetime.now(UTC)
-
     started = time.perf_counter()
     vectors: list[list[float]] = []
 
@@ -215,124 +257,130 @@ def ask(
             vectors.append(next(embedder.embed([question])))
         return vectors[0]
 
-    def current_version() -> str:
-        documents = documents_version(db, context, for_external_ai=llm.is_external)
-        return answer_version(documents, llm.name, llm.model, settings)
+    def current_documents() -> str:
+        return documents_version(db, context, for_external_ai=is_external)
 
-    version = current_version() if cache else ""
-    found = cache.find(context.organization_id, version, question, embed) if cache else Lookup(None)
-    if found.answer:
-        # The version already covers this. Redis is not protected like PostgreSQL, so the passages
-        # are looked up there as well, where another tenant's cannot be found.
-        cited_chunks = {uuid.UUID(c["chunk_id"]) for c in found.answer.citations}
-        if all_searchable(db, context, cited_chunks, for_external_ai=llm.is_external):
-            return _reuse(db, context, conversation_id, question, asked_at, llm, found, started)
-        found = Lookup(CacheResult.MISS)
+    documents = current_documents() if cache else ""
+    chunks: list[RetrievedChunk] | None = None
+    deadline: float | None = None
+    fallback_from: str | None = None
 
-    vector = embed()
-    chunks = search(db, context, question, vector, for_external_ai=llm.is_external)
-    no_answer = NOT_SUPPORTED_ANSWER
-    if llm.is_external:
-        # Consent may have been withdrawn, or a document deleted, since the search. A new
-        # transaction sees every change committed until now. Everything below (source numbers,
-        # usage log, citations) uses only what is left.
+    # At most two rounds. The second one is for the backup, and starts at the end of the first.
+    while True:
+        version = answer_version(documents, model.name, model.model, settings, command)
+        found = Lookup(None)
+        if cache:
+            found = cache.find(context.organization_id, version, question, embed)
+        if found.answer:
+            # The version already covers this. Redis is not protected like PostgreSQL, so the
+            # passages are looked up there as well, where another tenant's cannot be found.
+            cited_chunks = {uuid.UUID(c["chunk_id"]) for c in found.answer.citations}
+            if not all_searchable(db, context, cited_chunks, for_external_ai=is_external):
+                found = Lookup(CacheResult.MISS)
+
+        no_answer = NOT_SUPPORTED_ANSWER
+        if not found.answer:
+            if chunks is None:
+                chunks = search(db, context, question, embed(), for_external_ai=is_external)
+            if is_external:
+                # Consent may have been withdrawn, or a document deleted, since the search. A new
+                # transaction sees every change committed until now. Everything below (source
+                # numbers, usage log, citations) uses only what is left.
+                db.commit()
+                chunks = drop_revoked(db, context, chunks)
+                no_answer = _no_answer(*count_by_consent(db, context))
+        usage = UsageLog(
+            id=uuid.uuid4(),
+            organization_id=context.organization_id,
+            user_id=context.user_id,
+            request_id=get_correlation_id(),
+            provider=model.name,
+            model=model.model,
+            retrieval_ms=_milliseconds_since(started),
+            retrieved=[] if found.answer else [_retrieved(chunk) for chunk in chunks or []],
+            cache_result=found.result,
+            cache_similarity=found.similarity,
+            route_reason=route.reason,
+            fallback_from=fallback_from,
+        )
+        # End the transaction: a model can take many seconds, and waiting requests would otherwise
+        # keep all database connections busy. No lock is held either, so consent withdrawn from
+        # here on counts from the next question.
         db.commit()
-        chunks = drop_revoked(db, context, chunks)
-        no_answer = _no_answer(*count_by_consent(db, context))
-    usage = UsageLog(
-        organization_id=context.organization_id,
-        user_id=context.user_id,
-        request_id=get_correlation_id(),
-        provider=llm.name,
-        model=llm.model,
-        retrieval_ms=_milliseconds_since(started),
-        retrieved=[
-            {
-                "chunk_id": str(c.chunk_id),
-                "similarity": round(c.similarity, 4),
-                "vector_rank": c.vector_rank,
-                "keyword_rank": c.keyword_rank,
-            }
-            for c in chunks
-        ],
-        cache_result=found.result,
-        cache_similarity=found.similarity,
-    )
-    # End the transaction: a model can take many seconds, and waiting requests would otherwise
-    # keep all database connections busy. No lock is held either, so consent withdrawn from here
-    # on counts from the next question.
-    db.commit()
 
-    answer, cited = no_answer, []
-    if not chunks:
-        usage.outcome = UsageOutcome.NO_EVIDENCE  # nothing to send, so nothing is sent
-    else:
-        request = build_request(question, chunks, is_external=llm.is_external)
-        started = time.perf_counter()
+        if found.answer:
+            # No model is called, so there are no tokens to log.
+            usage.outcome = UsageOutcome.ANSWERED
+            answer, citations = found.answer.text, found.answer.citations
+            break
+        if not chunks:
+            usage.outcome = UsageOutcome.NO_EVIDENCE  # nothing to send, so nothing is sent
+            answer, citations = no_answer, []
+            break
+
+        request = build_request(question, chunks, is_external=is_external, command=command)
+        # Both tries share one limit. The first must leave some time for the second.
+        now = time.perf_counter()
+        deadline = deadline or now + settings.llm_timeout_seconds
+        seconds = (deadline - now) * (FIRST_TRY_SHARE if backup else 1)
         try:
-            response = llm.generate(request)
-        except LLMError as exc:
-            usage.model_ms = _milliseconds_since(started)
-            raise _failed(db, usage, exc.code) from exc
-        usage.model_ms = _milliseconds_since(started)
-        usage.prompt_tokens = response.input_tokens
-        usage.completion_tokens = response.output_tokens
-        usage.estimated_cost_usd = estimate_cost(response, settings)
-        try:
-            checked = check_answer(response.text, len(chunks))
+            checked = _generate(
+                model, replace(request, timeout_seconds=max(seconds, 0.1)), usage, settings, chunks
+            )
         except CitationError:
-            # "from None": the rejected text must not get into a log through this error.
+            # "from None": the rejected text must not get into a log through this error. The backup
+            # is not asked: this model was available, it only gave a bad answer.
             raise _failed(db, usage, "model_unverified") from None
+        except LLMError as exc:
+            error = _failed(db, usage, exc.code)
+            if backup is None or exc.code not in BACKUP_HELPS:
+                raise error from exc
+            logger.warning(
+                "asking the backup model",
+                extra={"provider": model.name, "error_code": exc.code, "backup": backup.name},
+            )
+            fallback_from, model, backup = model.model, backup, None
+            started = time.perf_counter()
+            if cache and current_documents() != documents:
+                cache = None  # the passages found above no longer belong to one version
+            continue
         usage.outcome = UsageOutcome.ANSWERED if checked else UsageOutcome.UNSUPPORTED
-        if checked:
-            answer, cited = checked
+        answer, cited = checked or (no_answer, [])
+        citations = [_reference(number, chunks[number - 1]) for number in cited]
+        break
 
     messages = [
-        _message(context, conversation_id, MessageRole.USER, question, asked_at),
+        _message(context, conversation_id, MessageRole.USER, text, asked_at),
         _message(context, conversation_id, MessageRole.ASSISTANT, answer, datetime.now(UTC)),
     ]
-    messages[1].citations = [_reference(number, chunks[number - 1]) for number in cited]
+    messages[1].id = usage.id  # so that the chat can show which model wrote this answer
+    messages[1].citations = citations
     _store(db, context, conversation_id, usage, messages)
     # Kept only if no document or consent has changed since the search.
-    if cache and usage.outcome == UsageOutcome.ANSWERED and found.result != CacheResult.ERROR:
-        saved = SavedAnswer(answer, messages[1].citations)
-        if current_version() == version:
-            cache.save(context.organization_id, version, question, vector, saved)
-    return _with_citations(db, context, messages)
+    is_new = usage.outcome == UsageOutcome.ANSWERED and not found.answer
+    if cache and is_new and found.result != CacheResult.ERROR and current_documents() == documents:
+        saved = SavedAnswer(answer, citations)
+        cache.save(context.organization_id, version, question, embed(), saved)
+    return _views(db, context, messages)
 
 
-def _reuse(
-    db: Session,
-    context: OrgContext,
-    conversation_id: uuid.UUID,
-    question: str,
-    asked_at: datetime,
-    llm: LLMProvider,
-    found: Lookup,
-    started: float,
-) -> list[MessageView]:
-    """Answer with an earlier answer. No model is called, so there are no tokens to log."""
-    messages = [
-        _message(context, conversation_id, MessageRole.USER, question, asked_at),
-        _message(
-            context, conversation_id, MessageRole.ASSISTANT, found.answer.text, datetime.now(UTC)
-        ),
-    ]
-    messages[1].citations = found.answer.citations
-    usage = UsageLog(
-        organization_id=context.organization_id,
-        user_id=context.user_id,
-        request_id=get_correlation_id(),
-        outcome=UsageOutcome.ANSWERED,
-        provider=llm.name,
-        model=llm.model,
-        retrieval_ms=_milliseconds_since(started),
-        retrieved=[],
-        cache_result=found.result,
-        cache_similarity=found.similarity,
-    )
-    _store(db, context, conversation_id, usage, messages)
-    return _with_citations(db, context, messages)
+def _generate(
+    model: LLMProvider,
+    request: LLMRequest,
+    usage: UsageLog,
+    settings: Settings,
+    chunks: list[RetrievedChunk],
+) -> tuple[str, list[int]] | None:
+    """Ask a model once and check its answer. Writes time, tokens and cost into `usage`."""
+    started = time.perf_counter()
+    try:
+        response = model.generate(request)
+    finally:
+        usage.model_ms = _milliseconds_since(started)
+    usage.prompt_tokens = response.input_tokens
+    usage.completion_tokens = response.output_tokens
+    usage.estimated_cost_usd = estimate_cost(response, settings, model.name)
+    return check_answer(response.text, len(chunks))
 
 
 def _store(
@@ -356,6 +404,8 @@ def _store(
             "model": usage.model,
             "chunks": len(usage.retrieved),
             "cache": usage.cache_result,
+            "route": usage.route_reason,
+            "fallback_from": usage.fallback_from,
             "retrieval_ms": usage.retrieval_ms,
             "model_ms": usage.model_ms,
         },
@@ -412,6 +462,15 @@ def _message(
     )
 
 
+def _retrieved(chunk: RetrievedChunk) -> dict:
+    return {
+        "chunk_id": str(chunk.chunk_id),
+        "similarity": round(chunk.similarity, 4),
+        "vector_rank": chunk.vector_rank,
+        "keyword_rank": chunk.keyword_rank,
+    }
+
+
 def _reference(number: int, chunk: RetrievedChunk) -> dict:
     return {
         "number": number,
@@ -421,10 +480,13 @@ def _reference(number: int, chunk: RetrievedChunk) -> dict:
     }
 
 
-def estimate_cost(response: LLMResponse, settings: Settings) -> Decimal | None:
+def estimate_cost(response: LLMResponse, settings: Settings, provider: str) -> Decimal | None:
     """Cost at the configured prices, or None if a price or a token count is unknown."""
     input_price = settings.llm_input_price_per_million
     output_price = settings.llm_output_price_per_million
+    if provider == "groq":
+        input_price = settings.groq_input_price_per_million
+        output_price = settings.groq_output_price_per_million
     if (
         input_price is None
         or output_price is None

@@ -20,3 +20,11 @@ export function providerInfo(id: string) {
     }
   )
 }
+
+const MODELS: Record<string, string> = {
+  'gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite',
+  'gemini-3.8-flash': 'Gemini 3.8 Flash',
+  'openai/gpt-oss-120b': 'GPT-OSS 120B',
+}
+
+export const modelName = (id: string) => MODELS[id] ?? id

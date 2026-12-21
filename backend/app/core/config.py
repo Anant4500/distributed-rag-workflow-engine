@@ -82,11 +82,19 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
     # As above, for Groq. "medium" is Groq's own default; not compared with real calls yet.
     groq_reasoning_effort: Literal["low", "medium", "high"] = "medium"
+    # Gets the harder questions, and is the backup if the main provider is busy, too slow or down
+    # (and the other way round). Then two companies receive questions. Ignored with "fake".
+    llm_second_provider: Literal["none", "gemini", "groq"] = "none"
+    # Who decides what is hard. "off": only people, with a command such as /compare. "rules": also
+    # the words of the question. Whether that gives better answers is not measured yet.
+    llm_routing: Literal["off", "rules"] = "off"
     # Only controls the warning shown to users. Consent is needed for paid providers as well.
     llm_free_tier: bool = True
     # US dollars per million tokens, for cost ESTIMATES. Leave empty if unknown.
     llm_input_price_per_million: Decimal | None = None
     llm_output_price_per_million: Decimal | None = None
+    groq_input_price_per_million: Decimal | None = None
+    groq_output_price_per_million: Decimal | None = None
     # "vector" finds similar meaning, "keyword" finds the same words, "hybrid" merges both lists.
     # All three are supported; "vector" is the default. See ADR 0009.
     retrieval_mode: Literal["vector", "keyword", "hybrid"] = "vector"
@@ -120,6 +128,8 @@ class Settings(BaseSettings):
         "groq_api_key",
         "llm_input_price_per_million",
         "llm_output_price_per_million",
+        "groq_input_price_per_million",
+        "groq_output_price_per_million",
         mode="before",
     )
     @classmethod

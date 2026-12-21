@@ -10,6 +10,7 @@ is waiting for. `_send` hides this: for the rest of the app it is an ordinary fu
 
 import asyncio
 import logging
+import math
 
 import httpx
 
@@ -40,10 +41,10 @@ class HttpProvider:
         self._timeout_seconds = timeout_seconds
         self._transport = transport  # tests pass a simulated one
 
-    def _send(self, body: dict) -> httpx.Response:
+    def _send(self, body: dict, timeout_seconds: float | None = None) -> httpx.Response:
         """Send one request. Every failure becomes an `LLMError` with a safe code."""
         try:
-            response = self._post(body)
+            response = self._post(body, min(self._timeout_seconds, timeout_seconds or math.inf))
         except (TimeoutError, httpx.TimeoutException) as exc:
             raise LLMError("model_timeout") from exc
         except httpx.HTTPError as exc:
@@ -62,13 +63,12 @@ class HttpProvider:
             raise LLMError("model_misconfigured")  # wrong key, model name or region
         return response
 
-    def _post(self, body: dict) -> httpx.Response:
-        """Send one request and read the whole reply, all within `timeout_seconds`."""
+    def _post(self, body: dict, seconds: float) -> httpx.Response:
+        """Send one request and read the whole reply, all within this time."""
 
         async def post() -> httpx.Response:
             # One limit for everything: finding the server, connecting, sending and reading.
             # httpx's own timeout alone starts again with each piece of data that arrives.
-            seconds = self._timeout_seconds
             async with (
                 asyncio.timeout(seconds),
                 httpx.AsyncClient(

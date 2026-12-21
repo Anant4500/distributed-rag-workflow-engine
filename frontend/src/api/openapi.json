@@ -4,6 +4,13 @@
       "AIInfoResponse": {
         "description": "What happens to a question, so that the UI can warn people before they ask.",
         "properties": {
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/Command"
+            },
+            "title": "Commands",
+            "type": "array"
+          },
           "excluded_documents": {
             "title": "Excluded Documents",
             "type": "integer"
@@ -27,17 +34,77 @@
           "searchable_documents": {
             "title": "Searchable Documents",
             "type": "integer"
+          },
+          "second_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Model"
+          },
+          "second_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Provider"
           }
         },
         "required": [
           "provider",
           "model",
+          "second_provider",
+          "second_model",
           "is_external",
           "is_free_tier",
           "searchable_documents",
-          "excluded_documents"
+          "excluded_documents",
+          "commands"
         ],
         "title": "AIInfoResponse",
+        "type": "object"
+      },
+      "AuthorResponse": {
+        "properties": {
+          "fallback_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback From"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "reused": {
+            "title": "Reused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "reused",
+          "fallback_from"
+        ],
+        "title": "AuthorResponse",
         "type": "object"
       },
       "Body_upload_document_api_v1_organizations__organization_id__documents_post": {
@@ -109,6 +176,15 @@
         ],
         "title": "CitationResponse",
         "type": "object"
+      },
+      "Command": {
+        "enum": [
+          "compare",
+          "summarize",
+          "reason"
+        ],
+        "title": "Command",
+        "type": "string"
       },
       "ConversationCreate": {
         "properties": {
@@ -543,6 +619,16 @@
       },
       "MessageResponse": {
         "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "citations": {
             "items": {
               "$ref": "#/components/schemas/CitationResponse"
@@ -573,6 +659,7 @@
           "role",
           "content",
           "citations",
+          "author",
           "created_at"
         ],
         "title": "MessageResponse",
@@ -1383,7 +1470,7 @@
         ]
       },
       "post": {
-        "description": "Ask a question. Returns the stored question and its answer.",
+        "description": "Ask a question, which can start with a command such as \"/compare\". Returns the stored\nquestion and its answer.",
         "operationId": "ask_question_api_v1_organizations__organization_id__conversations__conversation_id__messages_post",
         "parameters": [
           {

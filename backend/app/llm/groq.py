@@ -51,7 +51,7 @@ class GroqProvider(HttpProvider):
             "reasoning_effort": self._reasoning_effort,
             "include_reasoning": False,
         }
-        return self._parse(self._send(body))
+        return self._parse(self._send(body, request.timeout_seconds))
 
     @staticmethod
     def _parse(response: httpx.Response) -> LLMResponse:

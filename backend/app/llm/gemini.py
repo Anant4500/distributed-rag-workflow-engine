@@ -48,7 +48,7 @@ class GeminiProvider(HttpProvider):
                 "thinkingConfig": {"thinkingLevel": self._thinking_level.upper()},
             },
         }
-        return self._parse(self._send(body))
+        return self._parse(self._send(body, request.timeout_seconds))
 
     @staticmethod
     def _parse(response: httpx.Response) -> LLMResponse:

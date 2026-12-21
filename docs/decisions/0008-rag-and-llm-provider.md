@@ -15,13 +15,14 @@
   own key and model (`GROQ_API_KEY`, `GROQ_MODEL`), so a key never goes to the other company. Its reasoning is not requested,
   and an answer that contains it anyway is rejected. It may cite with line numbers (`1†L3`); we never number lines, so
   such an answer is rejected like any other bad citation.
-- Chosen by `LLM_PROVIDER`. `LLM_MODEL` and `LLM_API_KEY` belong to Gemini. One model at a time, no routing.
+- Chosen by `LLM_PROVIDER`. `LLM_MODEL` and `LLM_API_KEY` belong to Gemini. A second model is
+  possible, but off by default: [ADR 0011](0011-two-models.md).
 - **Default model: `gemini-3.5-flash-lite`** (since 2026-12-20). On the free tier, 4 of 8 calls to `gemini-3.8-flash` failed and its
   replies took 28 to 59 seconds. Of 37 calls to the smaller model 1 failed, and replies took 0.7 to 4.7 seconds. It once said
   "not found" although it had the passage. These are few calls, and mostly different questions:
   [results and limits](../benchmarks/gemini-first-use.md).
-- Both are called over plain HTTPS with `httpx`. A failed call is never repeated automatically and
-  there is no fallback to another model or plan, so the app cannot cause surprise costs by itself.
+- Both are called over plain HTTPS with `httpx`. A failed call is never repeated on the same
+  model, and the app never switches to a paid plan. Only if a second model is set up does it get one try (ADR 0011).
 - Tests always use fakes; the real adapters are tested against simulated responses. `conftest.py` protects
   this twice: it removes the keys and selects `fake`, and it stops the adapters from contacting any other
   computer.
