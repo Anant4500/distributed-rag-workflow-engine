@@ -114,6 +114,7 @@ services:
       LLM_INPUT_PRICE_PER_MILLION: ${LLM_INPUT_PRICE_PER_MILLION:-}
       LLM_OUTPUT_PRICE_PER_MILLION: ${LLM_OUTPUT_PRICE_PER_MILLION:-}
       RETRIEVAL_MODE: ${RETRIEVAL_MODE:-vector}
+      ANSWER_CACHE: ${ANSWER_CACHE:-semantic}
     volumes:
       - ./backend:/app # live code reload in development
     ports:

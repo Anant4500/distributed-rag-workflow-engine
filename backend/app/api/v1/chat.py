@@ -18,6 +18,7 @@ from app.schemas.chat import (
 )
 from app.security.dependencies import AppSettings, DbSession, MemberContext
 from app.services import chat as service
+from app.services.answer_cache import AnswerCache, get_answer_cache
 from app.services.embeddings import Embedder, get_embedder
 from app.services.retrieval import count_documents
 
@@ -101,6 +102,7 @@ def ask_question(
     llm: Model,
     settings: AppSettings,
     embedder: Annotated[Embedder, Depends(get_embedder)],
+    cache: Annotated[AnswerCache, Depends(get_answer_cache)],
 ) -> list[MessageResponse]:
     """Ask a question. Returns the stored question and its answer."""
     return _messages(
@@ -112,5 +114,6 @@ def ask_question(
             embedder=embedder,
             llm=llm,
             settings=settings,
+            cache=cache,
         )
     )

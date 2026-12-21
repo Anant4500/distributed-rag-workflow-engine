@@ -95,6 +95,16 @@ class Settings(BaseSettings):
     # model; measured for the default one in ADR 0008.
     retrieval_min_similarity: float = 0.5
 
+    # --- Reusing answers (ADR 0010) -------------------------------------------
+    # "exact": only for the same question. "semantic": also for one with the same meaning.
+    answer_cache: Literal["off", "exact", "semantic"] = "semantic"
+    # Only for "semantic". Measured for the default embedding model; others need another limit.
+    # See docs/benchmarks/question-matching.md.
+    answer_cache_min_similarity: float = Field(default=0.94, ge=0, le=1)
+    answer_cache_hours: int = Field(default=24, ge=1, le=168)
+    answer_cache_max_entries: int = Field(default=200, ge=1, le=1000)  # per organization
+    answer_cache_timeout_seconds: float = Field(default=0.25, gt=0, le=2)
+
     @field_validator("llm_thinking_level", mode="before")
     @classmethod
     def _ignore_case(cls, value: object) -> object:

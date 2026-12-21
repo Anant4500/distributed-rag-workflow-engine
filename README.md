@@ -3,9 +3,10 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **in development, Week 6 of 12.** Questions and answers with citations work (Week 5) and
+> Status: **in development, Week 7 of 12.** Questions and answers with citations work (Week 5) and
 > were [tried with a real model](docs/benchmarks/gemini-first-use.md). Vector, keyword and hybrid search are
-> built and [compared](docs/benchmarks/week6-retrieval.md) (Week 6); vector search is the default. A reranker was tried and rejected. Not deployed yet. See
+> built and [compared](docs/benchmarks/week6-retrieval.md) (Week 6); vector search is the default. A reranker was tried and rejected. Verified answers are
+> [reused](docs/decisions/0010-answer-cache.md) within one organization (Week 7, in progress). Not deployed yet. See
 > [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack

@@ -1,0 +1,160 @@
+{"id": "S01", "split": "tune", "same": true, "type": "reorder", "first": "How many employees does Acme Corp have?", "second": "Acme Corp has how many employees?"}
+{"id": "S02", "split": "final-1", "same": true, "type": "reorder", "first": "What is the notice period for managers?", "second": "For managers, what is the notice period?"}
+{"id": "S03", "split": "tune", "same": true, "type": "reorder", "first": "When does the warranty of the HX-200 end?", "second": "The warranty of the HX-200 ends when?"}
+{"id": "S04", "split": "final-1", "same": true, "type": "reorder", "first": "Which bank holidays apply in Leeds?", "second": "In Leeds, which bank holidays apply?"}
+{"id": "S05", "split": "tune", "same": true, "type": "reorder", "first": "How much luggage can I take on business trips?", "second": "On business trips, how much luggage can I take?"}
+{"id": "S06", "split": "final-1", "same": true, "type": "reorder", "first": "Who approves travel expenses over 500 euros?", "second": "Travel expenses over 500 euros are approved by whom?"}
+{"id": "S07", "split": "tune", "same": true, "type": "reorder", "first": "What did Acme spend on research in 2025?", "second": "In 2025, what did Acme spend on research?"}
+{"id": "S08", "split": "final-1", "same": true, "type": "reorder", "first": "Where is the Tokyo office located?", "second": "The Tokyo office is located where?"}
+{"id": "S09", "split": "tune", "same": true, "type": "reorder", "first": "Is training paid for by the company?", "second": "Does the company pay for training?"}
+{"id": "S10", "split": "final-1", "same": true, "type": "reorder", "first": "Which team maintains the billing system?", "second": "The billing system is maintained by which team?"}
+{"id": "S11", "split": "tune", "same": true, "type": "synonym", "first": "How many vacation days do employees get?", "second": "What is the annual holiday allowance for staff?"}
+{"id": "S12", "split": "final-1", "same": true, "type": "synonym", "first": "What is Acme Corp's headcount?", "second": "How many people work at Acme Corp?"}
+{"id": "S13", "split": "tune", "same": true, "type": "synonym", "first": "What was the total revenue in 2025?", "second": "How much were total sales in 2025?"}
+{"id": "S14", "split": "final-1", "same": true, "type": "synonym", "first": "How do I reset my password?", "second": "What should I do if I forgot my password?"}
+{"id": "S15", "split": "tune", "same": true, "type": "synonym", "first": "Who is the boss of the sales department?", "second": "Who heads the sales department?"}
+{"id": "S16", "split": "final-1", "same": true, "type": "synonym", "first": "When was the company founded?", "second": "In what year was the company established?"}
+{"id": "S17", "split": "tune", "same": true, "type": "synonym", "first": "How long is maternity leave?", "second": "How much time off do new mothers get?"}
+{"id": "S18", "split": "final-1", "same": true, "type": "synonym", "first": "What is the salary range for engineers?", "second": "How much do engineers earn?"}
+{"id": "S19", "split": "tune", "same": true, "type": "synonym", "first": "Can I work from home on Fridays?", "second": "Is remote work permitted on Fridays?"}
+{"id": "S20", "split": "final-1", "same": true, "type": "synonym", "first": "How do I report a stolen laptop?", "second": "My laptop was stolen, whom do I tell?"}
+{"id": "S21", "split": "tune", "same": true, "type": "synonym", "first": "Which laptops can new hires choose from?", "second": "What notebook computers are offered to new starters?"}
+{"id": "S22", "split": "final-1", "same": true, "type": "synonym", "first": "What is the refund deadline?", "second": "Until when can I get my money back?"}
+{"id": "S23", "split": "tune", "same": true, "type": "synonym", "first": "How much does the Premium plan cost?", "second": "What is the price of the Premium plan?"}
+{"id": "S24", "split": "final-1", "same": true, "type": "synonym", "first": "What is the dress code?", "second": "What should I wear to work?"}
+{"id": "S25", "split": "tune", "same": true, "type": "synonym", "first": "Who are the founders of Globex?", "second": "Who started Globex?"}
+{"id": "S26", "split": "final-1", "same": true, "type": "synonym", "first": "How often are salaries reviewed?", "second": "How frequently is pay reviewed?"}
+{"id": "S27", "split": "tune", "same": true, "type": "synonym", "first": "Where do I submit receipts?", "second": "Where should I hand in receipts?"}
+{"id": "S28", "split": "final-1", "same": true, "type": "synonym", "first": "What causes error E-207?", "second": "Why does error E-207 appear?"}
+{"id": "S29", "split": "tune", "same": true, "type": "phrasing", "first": "What is the hybrid work schedule?", "second": "Can you tell me the hybrid work schedule?"}
+{"id": "S30", "split": "final-1", "same": true, "type": "phrasing", "first": "What are the opening hours of the canteen?", "second": "When is the canteen open?"}
+{"id": "S31", "split": "tune", "same": true, "type": "phrasing", "first": "How do I install a firmware update?", "second": "What are the steps to install a firmware update?"}
+{"id": "S32", "split": "final-1", "same": true, "type": "phrasing", "first": "Who can approve remote work?", "second": "Whose approval is needed for remote work?"}
+{"id": "S33", "split": "tune", "same": true, "type": "phrasing", "first": "What is the liability limit in the Velmar agreement?", "second": "How high is the liability limit in the Velmar agreement?"}
+{"id": "S34", "split": "final-1", "same": true, "type": "phrasing", "first": "Does Acme have an office in Pune?", "second": "Is there an Acme office in Pune?"}
+{"id": "S35", "split": "tune", "same": true, "type": "phrasing", "first": "What are the core values?", "second": "List the core values."}
+{"id": "S36", "split": "final-1", "same": true, "type": "phrasing", "first": "How long is the probation period?", "second": "What is the length of the probation period?"}
+{"id": "S37", "split": "tune", "same": true, "type": "phrasing", "first": "What benefits do part-time employees get?", "second": "Which benefits are part-time employees entitled to?"}
+{"id": "S38", "split": "final-1", "same": true, "type": "phrasing", "first": "What is the battery life of the HX-210?", "second": "How long does the battery of the HX-210 last?"}
+{"id": "S39", "split": "tune", "same": true, "type": "phrasing", "first": "Which projects does Dr. Deshmukh lead?", "second": "What projects are led by Dr. Deshmukh?"}
+{"id": "S40", "split": "final-1", "same": true, "type": "phrasing", "first": "How do I apply for a transfer?", "second": "What is the process to apply for a transfer?"}
+{"id": "S41", "split": "tune", "same": true, "type": "phrasing", "first": "What is the maximum hotel price per night?", "second": "How much may a hotel cost per night at most?"}
+{"id": "S42", "split": "final-1", "same": true, "type": "phrasing", "first": "What does the security policy say about USB sticks?", "second": "What are the rules for USB sticks in the security policy?"}
+{"id": "S43", "split": "tune", "same": true, "type": "short", "first": "What is the leave policy?", "second": "leave policy"}
+{"id": "S44", "split": "final-1", "same": true, "type": "short", "first": "What is the wifi password for guests?", "second": "guest wifi password"}
+{"id": "S45", "split": "tune", "same": true, "type": "short", "first": "What are the payment terms for suppliers?", "second": "supplier payment terms"}
+{"id": "S46", "split": "final-1", "same": true, "type": "short", "first": "How many offices does Acme Corp have?", "second": "number of Acme Corp offices"}
+{"id": "S47", "split": "tune", "same": true, "type": "short", "first": "Who is the chief financial officer?", "second": "Who is the CFO?"}
+{"id": "S48", "split": "final-1", "same": true, "type": "short", "first": "What is the address of the headquarters?", "second": "headquarters address"}
+{"id": "S49", "split": "tune", "same": true, "type": "short", "first": "How do I claim overtime?", "second": "claiming overtime"}
+{"id": "S50", "split": "final-1", "same": true, "type": "short", "first": "What is the meeting room booking process?", "second": "how to book a meeting room"}
+{"id": "D01", "split": "tune", "same": false, "type": "number", "first": "What was the revenue in 2025?", "second": "What was the revenue in 2024?"}
+{"id": "D02", "split": "final-1", "same": false, "type": "number", "first": "What does error E-207 mean?", "second": "What does error E-208 mean?"}
+{"id": "D03", "split": "tune", "same": false, "type": "number", "first": "How do I calibrate the HX-200?", "second": "How do I calibrate the HX-210?"}
+{"id": "D04", "split": "final-1", "same": false, "type": "number", "first": "What happens after three warnings?", "second": "What happens after two warnings?"}
+{"id": "D05", "split": "tune", "same": false, "type": "number", "first": "Who approves expenses over 500 euros?", "second": "Who approves expenses over 5000 euros?"}
+{"id": "D06", "split": "final-1", "same": false, "type": "number", "first": "What are the goals for Q1?", "second": "What are the goals for Q3?"}
+{"id": "D07", "split": "tune", "same": false, "type": "name", "first": "Who leads Project Hyperion?", "second": "Who leads Project Catalyst?"}
+{"id": "D08", "split": "final-1", "same": false, "type": "name", "first": "How many employees does Acme Corp have?", "second": "How many employees does Globex have?"}
+{"id": "D09", "split": "tune", "same": false, "type": "name", "first": "When are invoices from Velmar Plastics due?", "second": "When are invoices from Tasko Electronics due?"}
+{"id": "D10", "split": "final-1", "same": false, "type": "name", "first": "What is the address of the Tokyo office?", "second": "What is the address of the Berlin office?"}
+{"id": "D11", "split": "tune", "same": false, "type": "name", "first": "What is Maria Santos responsible for?", "second": "What is Maria Sanchez responsible for?"}
+{"id": "D12", "split": "final-1", "same": false, "type": "name", "first": "What does the Standard plan cost?", "second": "What does the Premium plan cost?"}
+{"id": "D13", "split": "tune", "same": false, "type": "name", "first": "How do I reset the billing system?", "second": "How do I reset the booking system?"}
+{"id": "D14", "split": "final-1", "same": false, "type": "name", "first": "What are the leave rules in Germany?", "second": "What are the leave rules in France?"}
+{"id": "D15", "split": "tune", "same": false, "type": "negation", "first": "Who can approve remote work?", "second": "Who cannot approve remote work?"}
+{"id": "D16", "split": "final-1", "same": false, "type": "negation", "first": "Which costs are covered by the insurance?", "second": "Which costs aren't covered by the insurance?"}
+{"id": "D17", "split": "tune", "same": false, "type": "negation", "first": "Can I travel with a visa?", "second": "Can I travel without a visa?"}
+{"id": "D18", "split": "final-1", "same": false, "type": "negation", "first": "Which employees must wear a badge?", "second": "Which employees must never wear a badge?"}
+{"id": "D19", "split": "tune", "same": false, "type": "negation", "first": "Is parking included?", "second": "Is parking excluded?"}
+{"id": "D20", "split": "final-1", "same": false, "type": "negation", "first": "Which files may be shared?", "second": "Which files may only be shared internally?"}
+{"id": "D21", "split": "tune", "same": false, "type": "opposite", "first": "What is the minimum order quantity?", "second": "What is the maximum order quantity?"}
+{"id": "D22", "split": "final-1", "same": false, "type": "opposite", "first": "What happens before the audit?", "second": "What happens after the audit?"}
+{"id": "D23", "split": "tune", "same": false, "type": "opposite", "first": "Which region had the highest sales?", "second": "Which region had the lowest sales?"}
+{"id": "D24", "split": "final-1", "same": false, "type": "opposite", "first": "How do I enable notifications?", "second": "How do I disable notifications?"}
+{"id": "D25", "split": "tune", "same": false, "type": "opposite", "first": "When does the shift start?", "second": "When does the shift finish?"}
+{"id": "D26", "split": "final-1", "same": false, "type": "opposite", "first": "How do I log in to the portal?", "second": "How do I log out of the portal?"}
+{"id": "D27", "split": "tune", "same": false, "type": "opposite", "first": "Who hires contractors?", "second": "Who pays contractors?"}
+{"id": "D28", "split": "final-1", "same": false, "type": "opposite", "first": "What are the advantages of the merger?", "second": "What are the disadvantages of the merger?"}
+{"id": "D29", "split": "tune", "same": false, "type": "attribute", "first": "How many sick days do employees get?", "second": "How many vacation days do employees get?"}
+{"id": "D30", "split": "final-1", "same": false, "type": "attribute", "first": "How many offices does Acme Corp have?", "second": "How many employees does Acme Corp have?"}
+{"id": "D31", "split": "tune", "same": false, "type": "attribute", "first": "What is the weight of the HX-200?", "second": "What is the width of the HX-200?"}
+{"id": "D32", "split": "final-1", "same": false, "type": "attribute", "first": "Who founded Acme Corp?", "second": "Who owns Acme Corp?"}
+{"id": "D33", "split": "tune", "same": false, "type": "attribute", "first": "When was the contract signed?", "second": "When was the contract terminated?"}
+{"id": "D34", "split": "final-1", "same": false, "type": "attribute", "first": "What is the CEO's email address?", "second": "What is the CEO's phone number?"}
+{"id": "D35", "split": "tune", "same": false, "type": "attribute", "first": "How long is maternity leave?", "second": "How long is paternity leave?"}
+{"id": "D36", "split": "final-1", "same": false, "type": "attribute", "first": "What is the gross margin?", "second": "What is the net margin?"}
+{"id": "D37", "split": "tune", "same": false, "type": "attribute", "first": "Who audits the accounts?", "second": "Who manages the accounts?"}
+{"id": "D38", "split": "final-1", "same": false, "type": "attribute", "first": "What is the refund deadline?", "second": "What is the payment deadline?"}
+{"id": "D39", "split": "tune", "same": false, "type": "scope", "first": "How many employees does Acme Corp have?", "second": "How many employees does Acme Corp have in Pune?"}
+{"id": "D40", "split": "final-1", "same": false, "type": "scope", "first": "What are the benefits for full-time employees?", "second": "What are the benefits for part-time employees?"}
+{"id": "D41", "split": "tune", "same": false, "type": "scope", "first": "What is the leave policy for managers?", "second": "What is the leave policy for interns?"}
+{"id": "D42", "split": "final-1", "same": false, "type": "scope", "first": "What was the revenue last year?", "second": "What was the revenue last quarter?"}
+{"id": "D43", "split": "tune", "same": false, "type": "scope", "first": "What is the travel budget?", "second": "What is the travel budget of the sales team?"}
+{"id": "D44", "split": "final-1", "same": false, "type": "scope", "first": "How do suppliers get paid?", "second": "How do employees get paid?"}
+{"id": "D45", "split": "tune", "same": false, "type": "scope", "first": "What is the notice period?", "second": "What is the notice period during probation?"}
+{"id": "D46", "split": "final-1", "same": false, "type": "scope", "first": "Which products are sold in Europe?", "second": "Which products are sold in Asia?"}
+{"id": "D47", "split": "tune", "same": false, "type": "question", "first": "Who approved the budget?", "second": "When was the budget approved?"}
+{"id": "D48", "split": "final-1", "same": false, "type": "question", "first": "How is the bonus calculated?", "second": "When is the bonus paid?"}
+{"id": "D49", "split": "tune", "same": false, "type": "question", "first": "Why was the project cancelled?", "second": "Who cancelled the project?"}
+{"id": "D50", "split": "final-1", "same": false, "type": "question", "first": "Where is the data stored?", "second": "How long is the data stored?"}
+{"id": "S51", "split": "final-2", "same": true, "type": "reorder", "first": "How many warehouses does Northwind operate?", "second": "Northwind operates how many warehouses?"}
+{"id": "S52", "split": "final-2", "same": true, "type": "reorder", "first": "Who signs contracts on behalf of the company?", "second": "On behalf of the company, who signs contracts?"}
+{"id": "S53", "split": "final-2", "same": true, "type": "reorder", "first": "What is the minimum age for forklift drivers?", "second": "For forklift drivers, what is the minimum age?"}
+{"id": "S54", "split": "final-2", "same": true, "type": "reorder", "first": "When is the payroll run in December?", "second": "In December, when is the payroll run?"}
+{"id": "S55", "split": "final-2", "same": true, "type": "reorder", "first": "Are drones allowed on the site?", "second": "On the site, are drones allowed?"}
+{"id": "S56", "split": "final-2", "same": true, "type": "synonym", "first": "How much does the starter kit cost?", "second": "What is the price of the starter kit?"}
+{"id": "S57", "split": "final-2", "same": true, "type": "synonym", "first": "Who is in charge of the safety committee?", "second": "Who leads the safety committee?"}
+{"id": "S58", "split": "final-2", "same": true, "type": "synonym", "first": "When was the Lisbon branch opened?", "second": "In which year did the Lisbon branch open?"}
+{"id": "S59", "split": "final-2", "same": true, "type": "synonym", "first": "What is the penalty for late delivery?", "second": "What is the fine for late delivery?"}
+{"id": "S60", "split": "final-2", "same": true, "type": "synonym", "first": "How can I contact customer support?", "second": "How do I reach customer support?"}
+{"id": "S61", "split": "final-2", "same": true, "type": "synonym", "first": "Which vaccines are recommended for travellers?", "second": "What vaccinations are advised for travellers?"}
+{"id": "S62", "split": "final-2", "same": true, "type": "synonym", "first": "How long are job applications kept?", "second": "For how long do you store job applications?"}
+{"id": "S63", "split": "final-2", "same": true, "type": "synonym", "first": "What is the deadline for tax documents?", "second": "By when do tax documents have to be handed in?"}
+{"id": "S64", "split": "final-2", "same": true, "type": "synonym", "first": "Do interns receive a salary?", "second": "Are interns paid?"}
+{"id": "S65", "split": "final-2", "same": true, "type": "synonym", "first": "Where can I park my bicycle?", "second": "Where can I leave my bike?"}
+{"id": "S66", "split": "final-2", "same": true, "type": "synonym", "first": "What is Northwind's annual turnover?", "second": "How much revenue does Northwind make per year?"}
+{"id": "S67", "split": "final-2", "same": true, "type": "phrasing", "first": "What is the capacity of the main hall?", "second": "How many people fit into the main hall?"}
+{"id": "S68", "split": "final-2", "same": true, "type": "phrasing", "first": "Please explain the travel approval process.", "second": "How does the travel approval process work?"}
+{"id": "S69", "split": "final-2", "same": true, "type": "phrasing", "first": "What are the requirements for a parking permit?", "second": "What do I need to get a parking permit?"}
+{"id": "S70", "split": "final-2", "same": true, "type": "phrasing", "first": "What is the operating temperature of the TK-90?", "second": "At what temperatures can the TK-90 be operated?"}
+{"id": "S71", "split": "final-2", "same": true, "type": "phrasing", "first": "Which documents are needed for onboarding?", "second": "What documents do I need for onboarding?"}
+{"id": "S72", "split": "final-2", "same": true, "type": "phrasing", "first": "Is there a gym in the Leeds building?", "second": "Does the Leeds building have a gym?"}
+{"id": "S73", "split": "final-2", "same": true, "type": "phrasing", "first": "Who should I ask about my pension?", "second": "Who can answer questions about my pension?"}
+{"id": "S74", "split": "final-2", "same": true, "type": "phrasing", "first": "What is the name of the works council chair?", "second": "Who chairs the works council?"}
+{"id": "S75", "split": "final-2", "same": true, "type": "phrasing", "first": "How many people were hired in 2024?", "second": "What was the number of new hires in 2024?"}
+{"id": "S76", "split": "final-2", "same": true, "type": "short", "first": "What is the expense limit for client dinners?", "second": "client dinner expense limit"}
+{"id": "S77", "split": "final-2", "same": true, "type": "short", "first": "Who is the data protection officer?", "second": "data protection officer"}
+{"id": "S78", "split": "final-2", "same": true, "type": "short", "first": "What are the office hours in Lisbon?", "second": "Lisbon office hours"}
+{"id": "S79", "split": "final-2", "same": true, "type": "short", "first": "What are the steps for closing an account?", "second": "closing an account steps"}
+{"id": "S80", "split": "final-2", "same": true, "type": "short", "first": "What is the return policy?", "second": "return policy"}
+{"id": "D51", "split": "final-2", "same": false, "type": "attribute", "first": "What does alarm A-12 mean?", "second": "How do I clear alarm A-12?"}
+{"id": "D52", "split": "final-2", "same": false, "type": "attribute", "first": "What does alarm A-12 mean?", "second": "What triggers alarm A-12?"}
+{"id": "D53", "split": "final-2", "same": false, "type": "attribute", "first": "How do I open an account?", "second": "How do I close an account?"}
+{"id": "D54", "split": "final-2", "same": false, "type": "attribute", "first": "How much does the starter kit weigh?", "second": "How much does the starter kit cost?"}
+{"id": "D55", "split": "final-2", "same": false, "type": "attribute", "first": "What is the height of the main hall?", "second": "What is the length of the main hall?"}
+{"id": "D56", "split": "final-2", "same": false, "type": "attribute", "first": "Who wrote the safety manual?", "second": "Who approved the safety manual?"}
+{"id": "D57", "split": "final-2", "same": false, "type": "attribute", "first": "What is the interest rate of the loan?", "second": "What is the term of the loan?"}
+{"id": "D58", "split": "final-2", "same": false, "type": "attribute", "first": "How many warehouses does Northwind operate?", "second": "How many trucks does Northwind operate?"}
+{"id": "D59", "split": "final-2", "same": false, "type": "attribute", "first": "What are the risks of the project?", "second": "What are the goals of the project?"}
+{"id": "D60", "split": "final-2", "same": false, "type": "attribute", "first": "How is the TK-90 cleaned?", "second": "How is the TK-90 stored?"}
+{"id": "D61", "split": "final-2", "same": false, "type": "attribute", "first": "What is the penalty for late delivery?", "second": "What is the penalty for early termination?"}
+{"id": "D62", "split": "final-2", "same": false, "type": "name", "first": "Who is the contact person for Lisbon?", "second": "Who is the contact person for London?"}
+{"id": "D63", "split": "final-2", "same": false, "type": "name", "first": "What is Peter Lang's job title?", "second": "What is Petra Lang's job title?"}
+{"id": "D64", "split": "final-2", "same": false, "type": "name", "first": "When was the Lisbon branch opened?", "second": "When was the Leeds branch opened?"}
+{"id": "D65", "split": "final-2", "same": false, "type": "name", "first": "What does the Silver contract include?", "second": "What does the Gold contract include?"}
+{"id": "D66", "split": "final-2", "same": false, "type": "name", "first": "Which laws apply to the Tasko agreement?", "second": "Which laws apply to the Velmar agreement?"}
+{"id": "D67", "split": "final-2", "same": false, "type": "number", "first": "How many people were hired in 2024?", "second": "How many people were hired in 2023?"}
+{"id": "D68", "split": "final-2", "same": false, "type": "number", "first": "What is the operating temperature of the TK-90?", "second": "What is the operating temperature of the TK-80?"}
+{"id": "D69", "split": "final-2", "same": false, "type": "number", "first": "What is described in section 4.1?", "second": "What is described in section 4.2?"}
+{"id": "D70", "split": "final-2", "same": false, "type": "negation", "first": "Which visitors need a badge?", "second": "Which visitors do not need a badge?"}
+{"id": "D71", "split": "final-2", "same": false, "type": "negation", "first": "What is covered by the warranty?", "second": "What is not covered by the warranty?"}
+{"id": "D72", "split": "final-2", "same": false, "type": "negation", "first": "Are drones allowed on the site?", "second": "Are drones banned on the site?"}
+{"id": "D73", "split": "final-2", "same": false, "type": "scope", "first": "What is the return policy?", "second": "What is the return policy for damaged goods?"}
+{"id": "D74", "split": "final-2", "same": false, "type": "scope", "first": "How long are job applications kept?", "second": "How long are invoices kept?"}
+{"id": "D75", "split": "final-2", "same": false, "type": "scope", "first": "What is the expense limit for client dinners?", "second": "What is the expense limit for team dinners?"}
+{"id": "D76", "split": "final-2", "same": false, "type": "scope", "first": "Do interns receive a salary?", "second": "Do interns receive a bonus?"}
+{"id": "D77", "split": "final-2", "same": false, "type": "scope", "first": "What are the office hours in Lisbon?", "second": "What are the office hours in Lisbon on Saturdays?"}
+{"id": "D78", "split": "final-2", "same": false, "type": "question", "first": "Why was the Lisbon branch closed?", "second": "When was the Lisbon branch closed?"}
+{"id": "D79", "split": "final-2", "same": false, "type": "question", "first": "Where are the fire extinguishers?", "second": "Who checks the fire extinguishers?"}
+{"id": "D80", "split": "final-2", "same": false, "type": "question", "first": "How often is the lift inspected?", "second": "Who inspects the lift?"}

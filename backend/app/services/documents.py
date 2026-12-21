@@ -21,6 +21,7 @@ from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundErr
 from app.models import Document, DocumentStatus, IngestionJob, Role, User
 from app.security.dependencies import OrgContext
 from app.services import ingestion
+from app.services.answer_cache import get_answer_cache
 from app.services.file_validation import validate_upload
 from app.services.organizations import record_audit
 from app.services.storage import DocumentStorage
@@ -201,6 +202,8 @@ def set_external_ai(
         action = "document.external_ai_allowed" if allowed else "document.external_ai_forbidden"
         record_audit(db, context, action, "document", document_id)
     db.commit()
+    if not allowed:
+        get_answer_cache().clear(context.organization_id)
     return get_document(db, context, document_id)
 
 
@@ -215,4 +218,5 @@ def delete_document(
     db.flush()  # surface database errors before the irreversible step
     storage.delete(key)
     db.commit()
+    get_answer_cache().clear(context.organization_id)
     logger.info("document deleted", extra={"document_id": document_id})

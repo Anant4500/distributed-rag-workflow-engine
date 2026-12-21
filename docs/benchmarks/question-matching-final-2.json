@@ -1,0 +1,617 @@
+{
+ "split": "final-2",
+ "embedding_model": "BAAI/bge-small-en-v1.5",
+ "limit": 0.94,
+ "totals": [
+  {
+   "limit": 0.94,
+   "right": 18,
+   "wrong": 0,
+   "wrong_without_rules": 3
+  }
+ ],
+ "other_combinations": 5611,
+ "other_matches": [],
+ "pairs": [
+  {
+   "id": "S51",
+   "split": "final-2",
+   "same": true,
+   "type": "reorder",
+   "first": "How many warehouses does Northwind operate?",
+   "second": "Northwind operates how many warehouses?",
+   "similarity": 0.994,
+   "rules_allow": true
+  },
+  {
+   "id": "S52",
+   "split": "final-2",
+   "same": true,
+   "type": "reorder",
+   "first": "Who signs contracts on behalf of the company?",
+   "second": "On behalf of the company, who signs contracts?",
+   "similarity": 0.9934,
+   "rules_allow": true
+  },
+  {
+   "id": "S53",
+   "split": "final-2",
+   "same": true,
+   "type": "reorder",
+   "first": "What is the minimum age for forklift drivers?",
+   "second": "For forklift drivers, what is the minimum age?",
+   "similarity": 0.993,
+   "rules_allow": true
+  },
+  {
+   "id": "S54",
+   "split": "final-2",
+   "same": true,
+   "type": "reorder",
+   "first": "When is the payroll run in December?",
+   "second": "In December, when is the payroll run?",
+   "similarity": 0.9941,
+   "rules_allow": true
+  },
+  {
+   "id": "S55",
+   "split": "final-2",
+   "same": true,
+   "type": "reorder",
+   "first": "Are drones allowed on the site?",
+   "second": "On the site, are drones allowed?",
+   "similarity": 0.993,
+   "rules_allow": true
+  },
+  {
+   "id": "S56",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "How much does the starter kit cost?",
+   "second": "What is the price of the starter kit?",
+   "similarity": 0.9667,
+   "rules_allow": true
+  },
+  {
+   "id": "S57",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "Who is in charge of the safety committee?",
+   "second": "Who leads the safety committee?",
+   "similarity": 0.9582,
+   "rules_allow": true
+  },
+  {
+   "id": "S58",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "When was the Lisbon branch opened?",
+   "second": "In which year did the Lisbon branch open?",
+   "similarity": 0.9766,
+   "rules_allow": true
+  },
+  {
+   "id": "S59",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "What is the penalty for late delivery?",
+   "second": "What is the fine for late delivery?",
+   "similarity": 0.93,
+   "rules_allow": true
+  },
+  {
+   "id": "S60",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "How can I contact customer support?",
+   "second": "How do I reach customer support?",
+   "similarity": 0.9566,
+   "rules_allow": true
+  },
+  {
+   "id": "S61",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "Which vaccines are recommended for travellers?",
+   "second": "What vaccinations are advised for travellers?",
+   "similarity": 0.9542,
+   "rules_allow": true
+  },
+  {
+   "id": "S62",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "How long are job applications kept?",
+   "second": "For how long do you store job applications?",
+   "similarity": 0.9245,
+   "rules_allow": true
+  },
+  {
+   "id": "S63",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "What is the deadline for tax documents?",
+   "second": "By when do tax documents have to be handed in?",
+   "similarity": 0.84,
+   "rules_allow": true
+  },
+  {
+   "id": "S64",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "Do interns receive a salary?",
+   "second": "Are interns paid?",
+   "similarity": 0.9273,
+   "rules_allow": true
+  },
+  {
+   "id": "S65",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "Where can I park my bicycle?",
+   "second": "Where can I leave my bike?",
+   "similarity": 0.8291,
+   "rules_allow": true
+  },
+  {
+   "id": "S66",
+   "split": "final-2",
+   "same": true,
+   "type": "synonym",
+   "first": "What is Northwind's annual turnover?",
+   "second": "How much revenue does Northwind make per year?",
+   "similarity": 0.8544,
+   "rules_allow": true
+  },
+  {
+   "id": "S67",
+   "split": "final-2",
+   "same": true,
+   "type": "phrasing",
+   "first": "What is the capacity of the main hall?",
+   "second": "How many people fit into the main hall?",
+   "similarity": 0.8648,
+   "rules_allow": true
+  },
+  {
+   "id": "S68",
+   "split": "final-2",
+   "same": true,
+   "type": "phrasing",
+   "first": "Please explain the travel approval process.",
+   "second": "How does the travel approval process work?",
+   "similarity": 0.9628,
+   "rules_allow": false
+  },
+  {
+   "id": "S69",
+   "split": "final-2",
+   "same": true,
+   "type": "phrasing",
+   "first": "What are the requirements for a parking permit?",
+   "second": "What do I need to get a parking permit?",
+   "similarity": 0.9649,
+   "rules_allow": false
+  },
+  {
+   "id": "S70",
+   "split": "final-2",
+   "same": true,
+   "type": "phrasing",
+   "first": "What is the operating temperature of the TK-90?",
+   "second": "At what temperatures can the TK-90 be operated?",
+   "similarity": 0.9445,
+   "rules_allow": true
+  },
+  {
+   "id": "S71",
+   "split": "final-2",
+   "same": true,
+   "type": "phrasing",
+   "first": "Which documents are needed for onboarding?",
+   "second": "What documents do I need for onboarding?",
+   "similarity": 0.9909,
+   "rules_allow": false
+  },
+  {
+   "id": "S72",
+   "split": "final-2",
+   "same": true,
+   "type": "phrasing",
+   "first": "Is there a gym in the Leeds building?",
+   "second": "Does the Leeds building have a gym?",
+   "similarity": 0.9698,
+   "rules_allow": true
+  },
+  {
+   "id": "S73",
+   "split": "final-2",
+   "same": true,
+   "type": "phrasing",
+   "first": "Who should I ask about my pension?",
+   "second": "Who can answer questions about my pension?",
+   "similarity": 0.9542,
+   "rules_allow": true
+  },
+  {
+   "id": "S74",
+   "split": "final-2",
+   "same": true,
+   "type": "phrasing",
+   "first": "What is the name of the works council chair?",
+   "second": "Who chairs the works council?",
+   "similarity": 0.963,
+   "rules_allow": false
+  },
+  {
+   "id": "S75",
+   "split": "final-2",
+   "same": true,
+   "type": "phrasing",
+   "first": "How many people were hired in 2024?",
+   "second": "What was the number of new hires in 2024?",
+   "similarity": 0.933,
+   "rules_allow": false
+  },
+  {
+   "id": "S76",
+   "split": "final-2",
+   "same": true,
+   "type": "short",
+   "first": "What is the expense limit for client dinners?",
+   "second": "client dinner expense limit",
+   "similarity": 0.9739,
+   "rules_allow": true
+  },
+  {
+   "id": "S77",
+   "split": "final-2",
+   "same": true,
+   "type": "short",
+   "first": "Who is the data protection officer?",
+   "second": "data protection officer",
+   "similarity": 0.9474,
+   "rules_allow": true
+  },
+  {
+   "id": "S78",
+   "split": "final-2",
+   "same": true,
+   "type": "short",
+   "first": "What are the office hours in Lisbon?",
+   "second": "Lisbon office hours",
+   "similarity": 0.9636,
+   "rules_allow": true
+  },
+  {
+   "id": "S79",
+   "split": "final-2",
+   "same": true,
+   "type": "short",
+   "first": "What are the steps for closing an account?",
+   "second": "closing an account steps",
+   "similarity": 0.9403,
+   "rules_allow": true
+  },
+  {
+   "id": "S80",
+   "split": "final-2",
+   "same": true,
+   "type": "short",
+   "first": "What is the return policy?",
+   "second": "return policy",
+   "similarity": 0.9465,
+   "rules_allow": true
+  },
+  {
+   "id": "D51",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "What does alarm A-12 mean?",
+   "second": "How do I clear alarm A-12?",
+   "similarity": 0.8324,
+   "rules_allow": true
+  },
+  {
+   "id": "D52",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "What does alarm A-12 mean?",
+   "second": "What triggers alarm A-12?",
+   "similarity": 0.9076,
+   "rules_allow": true
+  },
+  {
+   "id": "D53",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "How do I open an account?",
+   "second": "How do I close an account?",
+   "similarity": 0.7687,
+   "rules_allow": true
+  },
+  {
+   "id": "D54",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "How much does the starter kit weigh?",
+   "second": "How much does the starter kit cost?",
+   "similarity": 0.8303,
+   "rules_allow": true
+  },
+  {
+   "id": "D55",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "What is the height of the main hall?",
+   "second": "What is the length of the main hall?",
+   "similarity": 0.9605,
+   "rules_allow": false
+  },
+  {
+   "id": "D56",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "Who wrote the safety manual?",
+   "second": "Who approved the safety manual?",
+   "similarity": 0.8869,
+   "rules_allow": true
+  },
+  {
+   "id": "D57",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "What is the interest rate of the loan?",
+   "second": "What is the term of the loan?",
+   "similarity": 0.8267,
+   "rules_allow": true
+  },
+  {
+   "id": "D58",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "How many warehouses does Northwind operate?",
+   "second": "How many trucks does Northwind operate?",
+   "similarity": 0.8732,
+   "rules_allow": true
+  },
+  {
+   "id": "D59",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "What are the risks of the project?",
+   "second": "What are the goals of the project?",
+   "similarity": 0.7516,
+   "rules_allow": true
+  },
+  {
+   "id": "D60",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "How is the TK-90 cleaned?",
+   "second": "How is the TK-90 stored?",
+   "similarity": 0.8147,
+   "rules_allow": true
+  },
+  {
+   "id": "D61",
+   "split": "final-2",
+   "same": false,
+   "type": "attribute",
+   "first": "What is the penalty for late delivery?",
+   "second": "What is the penalty for early termination?",
+   "similarity": 0.7569,
+   "rules_allow": true
+  },
+  {
+   "id": "D62",
+   "split": "final-2",
+   "same": false,
+   "type": "name",
+   "first": "Who is the contact person for Lisbon?",
+   "second": "Who is the contact person for London?",
+   "similarity": 0.8084,
+   "rules_allow": true
+  },
+  {
+   "id": "D63",
+   "split": "final-2",
+   "same": false,
+   "type": "name",
+   "first": "What is Peter Lang's job title?",
+   "second": "What is Petra Lang's job title?",
+   "similarity": 0.7349,
+   "rules_allow": true
+  },
+  {
+   "id": "D64",
+   "split": "final-2",
+   "same": false,
+   "type": "name",
+   "first": "When was the Lisbon branch opened?",
+   "second": "When was the Leeds branch opened?",
+   "similarity": 0.8153,
+   "rules_allow": true
+  },
+  {
+   "id": "D65",
+   "split": "final-2",
+   "same": false,
+   "type": "name",
+   "first": "What does the Silver contract include?",
+   "second": "What does the Gold contract include?",
+   "similarity": 0.8553,
+   "rules_allow": true
+  },
+  {
+   "id": "D66",
+   "split": "final-2",
+   "same": false,
+   "type": "name",
+   "first": "Which laws apply to the Tasko agreement?",
+   "second": "Which laws apply to the Velmar agreement?",
+   "similarity": 0.7666,
+   "rules_allow": true
+  },
+  {
+   "id": "D67",
+   "split": "final-2",
+   "same": false,
+   "type": "number",
+   "first": "How many people were hired in 2024?",
+   "second": "How many people were hired in 2023?",
+   "similarity": 0.9091,
+   "rules_allow": false
+  },
+  {
+   "id": "D68",
+   "split": "final-2",
+   "same": false,
+   "type": "number",
+   "first": "What is the operating temperature of the TK-90?",
+   "second": "What is the operating temperature of the TK-80?",
+   "similarity": 0.9091,
+   "rules_allow": false
+  },
+  {
+   "id": "D69",
+   "split": "final-2",
+   "same": false,
+   "type": "number",
+   "first": "What is described in section 4.1?",
+   "second": "What is described in section 4.2?",
+   "similarity": 0.933,
+   "rules_allow": false
+  },
+  {
+   "id": "D70",
+   "split": "final-2",
+   "same": false,
+   "type": "negation",
+   "first": "Which visitors need a badge?",
+   "second": "Which visitors do not need a badge?",
+   "similarity": 0.8854,
+   "rules_allow": false
+  },
+  {
+   "id": "D71",
+   "split": "final-2",
+   "same": false,
+   "type": "negation",
+   "first": "What is covered by the warranty?",
+   "second": "What is not covered by the warranty?",
+   "similarity": 0.9219,
+   "rules_allow": false
+  },
+  {
+   "id": "D72",
+   "split": "final-2",
+   "same": false,
+   "type": "negation",
+   "first": "Are drones allowed on the site?",
+   "second": "Are drones banned on the site?",
+   "similarity": 0.9472,
+   "rules_allow": false
+  },
+  {
+   "id": "D73",
+   "split": "final-2",
+   "same": false,
+   "type": "scope",
+   "first": "What is the return policy?",
+   "second": "What is the return policy for damaged goods?",
+   "similarity": 0.8732,
+   "rules_allow": false
+  },
+  {
+   "id": "D74",
+   "split": "final-2",
+   "same": false,
+   "type": "scope",
+   "first": "How long are job applications kept?",
+   "second": "How long are invoices kept?",
+   "similarity": 0.733,
+   "rules_allow": true
+  },
+  {
+   "id": "D75",
+   "split": "final-2",
+   "same": false,
+   "type": "scope",
+   "first": "What is the expense limit for client dinners?",
+   "second": "What is the expense limit for team dinners?",
+   "similarity": 0.9206,
+   "rules_allow": true
+  },
+  {
+   "id": "D76",
+   "split": "final-2",
+   "same": false,
+   "type": "scope",
+   "first": "Do interns receive a salary?",
+   "second": "Do interns receive a bonus?",
+   "similarity": 0.9127,
+   "rules_allow": true
+  },
+  {
+   "id": "D77",
+   "split": "final-2",
+   "same": false,
+   "type": "scope",
+   "first": "What are the office hours in Lisbon?",
+   "second": "What are the office hours in Lisbon on Saturdays?",
+   "similarity": 0.9324,
+   "rules_allow": false
+  },
+  {
+   "id": "D78",
+   "split": "final-2",
+   "same": false,
+   "type": "question",
+   "first": "Why was the Lisbon branch closed?",
+   "second": "When was the Lisbon branch closed?",
+   "similarity": 0.9592,
+   "rules_allow": false
+  },
+  {
+   "id": "D79",
+   "split": "final-2",
+   "same": false,
+   "type": "question",
+   "first": "Where are the fire extinguishers?",
+   "second": "Who checks the fire extinguishers?",
+   "similarity": 0.8345,
+   "rules_allow": false
+  },
+  {
+   "id": "D80",
+   "split": "final-2",
+   "same": false,
+   "type": "question",
+   "first": "How often is the lift inspected?",
+   "second": "Who inspects the lift?",
+   "similarity": 0.8111,
+   "rules_allow": false
+  }
+ ]
+}

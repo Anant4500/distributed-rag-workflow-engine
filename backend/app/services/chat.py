@@ -20,6 +20,7 @@ from app.core.errors import NotFoundError, ServiceUnavailableError
 from app.core.request_context import get_correlation_id
 from app.llm import LLMError, LLMProvider, LLMResponse
 from app.models import (
+    CacheResult,
     Conversation,
     Document,
     DocumentChunk,
@@ -29,9 +30,17 @@ from app.models import (
     UsageOutcome,
 )
 from app.security.dependencies import OrgContext
+from app.services.answer_cache import AnswerCache, Lookup, SavedAnswer, answer_version
 from app.services.embeddings import Embedder
 from app.services.grounding import CitationError, build_request, check_answer
-from app.services.retrieval import RetrievedChunk, count_by_consent, drop_revoked, search
+from app.services.retrieval import (
+    RetrievedChunk,
+    all_searchable,
+    count_by_consent,
+    documents_version,
+    drop_revoked,
+    search,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -188,13 +197,38 @@ def ask(
     embedder: Embedder,
     llm: LLMProvider,
     settings: Settings,
+    cache: AnswerCache | None = None,
 ) -> list[MessageView]:
-    """Answer a question and store both messages. Stores neither if the model fails."""
+    """Answer a question and store both messages. Stores neither if the model fails.
+
+    Without a `cache`, no earlier answer is reused and this one is not kept for later.
+    """
     _get_conversation(db, context, conversation_id)
     asked_at = datetime.now(UTC)
 
     started = time.perf_counter()
-    vector = next(embedder.embed([question]))
+    vectors: list[list[float]] = []
+
+    def embed() -> list[float]:
+        if not vectors:
+            vectors.append(next(embedder.embed([question])))
+        return vectors[0]
+
+    def current_version() -> str:
+        documents = documents_version(db, context, for_external_ai=llm.is_external)
+        return answer_version(documents, llm.name, llm.model, settings)
+
+    version = current_version() if cache else ""
+    found = cache.find(context.organization_id, version, question, embed) if cache else Lookup(None)
+    if found.answer:
+        # The version already covers this. Redis is not protected like PostgreSQL, so the passages
+        # are looked up there as well, where another tenant's cannot be found.
+        cited_chunks = {uuid.UUID(c["chunk_id"]) for c in found.answer.citations}
+        if all_searchable(db, context, cited_chunks, for_external_ai=llm.is_external):
+            return _reuse(db, context, conversation_id, question, asked_at, llm, found, started)
+        found = Lookup(CacheResult.MISS)
+
+    vector = embed()
     chunks = search(db, context, question, vector, for_external_ai=llm.is_external)
     no_answer = NOT_SUPPORTED_ANSWER
     if llm.is_external:
@@ -220,6 +254,8 @@ def ask(
             }
             for c in chunks
         ],
+        cache_result=found.result,
+        cache_similarity=found.similarity,
     )
     # End the transaction: a model can take many seconds, and waiting requests would otherwise
     # keep all database connections busy. No lock is held either, so consent withdrawn from here
@@ -255,6 +291,56 @@ def ask(
         _message(context, conversation_id, MessageRole.ASSISTANT, answer, datetime.now(UTC)),
     ]
     messages[1].citations = [_reference(number, chunks[number - 1]) for number in cited]
+    _store(db, context, conversation_id, usage, messages)
+    # Kept only if no document or consent has changed since the search.
+    if cache and usage.outcome == UsageOutcome.ANSWERED and found.result != CacheResult.ERROR:
+        saved = SavedAnswer(answer, messages[1].citations)
+        if current_version() == version:
+            cache.save(context.organization_id, version, question, vector, saved)
+    return _with_citations(db, context, messages)
+
+
+def _reuse(
+    db: Session,
+    context: OrgContext,
+    conversation_id: uuid.UUID,
+    question: str,
+    asked_at: datetime,
+    llm: LLMProvider,
+    found: Lookup,
+    started: float,
+) -> list[MessageView]:
+    """Answer with an earlier answer. No model is called, so there are no tokens to log."""
+    messages = [
+        _message(context, conversation_id, MessageRole.USER, question, asked_at),
+        _message(
+            context, conversation_id, MessageRole.ASSISTANT, found.answer.text, datetime.now(UTC)
+        ),
+    ]
+    messages[1].citations = found.answer.citations
+    usage = UsageLog(
+        organization_id=context.organization_id,
+        user_id=context.user_id,
+        request_id=get_correlation_id(),
+        outcome=UsageOutcome.ANSWERED,
+        provider=llm.name,
+        model=llm.model,
+        retrieval_ms=_milliseconds_since(started),
+        retrieved=[],
+        cache_result=found.result,
+        cache_similarity=found.similarity,
+    )
+    _store(db, context, conversation_id, usage, messages)
+    return _with_citations(db, context, messages)
+
+
+def _store(
+    db: Session,
+    context: OrgContext,
+    conversation_id: uuid.UUID,
+    usage: UsageLog,
+    messages: list[Message],
+) -> None:
     # Saved first: the model was used, even if the chat was deleted while it was answering.
     db.add(usage)
     db.commit()
@@ -265,14 +351,14 @@ def ask(
         "question answered",
         extra={
             "outcome": usage.outcome,
-            "provider": llm.name,
-            "model": llm.model,
-            "chunks": len(chunks),
+            "provider": usage.provider,
+            "model": usage.model,
+            "chunks": len(usage.retrieved),
+            "cache": usage.cache_result,
             "retrieval_ms": usage.retrieval_ms,
             "model_ms": usage.model_ms,
         },
     )
-    return _with_citations(db, context, messages)
 
 
 def _no_answer(allowed: int, not_allowed: int) -> str:

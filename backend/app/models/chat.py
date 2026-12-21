@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import (
     DateTime,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -75,6 +76,13 @@ class UsageOutcome(enum.StrEnum):
     ERROR = "error"
 
 
+class CacheResult(enum.StrEnum):
+    EXACT = "exact"  # reused: the same question
+    SEMANTIC = "semantic"  # reused: a question with the same meaning
+    MISS = "miss"  # nothing that could be reused
+    ERROR = "error"  # Redis did not answer, so the question was answered as usual
+
+
 class UsageLog(Base):
     """One question: which model, how many tokens, how long. Never the question or answer."""
 
@@ -101,4 +109,11 @@ class UsageLog(Base):
     # [{"chunk_id": "...", "similarity": 0.71, "vector_rank": 1, "keyword_rank": null}, ...]
     # for every chunk given to the model. A rank is null if that search did not find the chunk.
     retrieved: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    # NULL if the answer cache was switched off.
+    cache_result: Mapped[CacheResult | None] = mapped_column(text_enum(CacheResult))
+    # How close the closest saved question was. NULL if none was compared by meaning.
+    cache_similarity: Mapped[float | None] = mapped_column(Float)
+    # For choosing between models, which is not built yet: always NULL.
+    route_reason: Mapped[str | None] = mapped_column(String(30))
+    fallback_from: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

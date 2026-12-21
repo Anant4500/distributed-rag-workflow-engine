@@ -25,7 +25,7 @@
 | Container | Image | Purpose | Port (host, localhost only) |
 |---|---|---|---|
 | `postgres` | `pgvector/pgvector:pg17` | Relational data + vectors | 5432 |
-| `redis` | `redis:7-alpine` | Celery broker/results, later cache + rate limits | 6379 |
+| `redis` | `redis:7-alpine` | Answer cache ([ADR 0010](../decisions/0010-answer-cache.md)), Celery broker/results, later rate limits | 6379 |
 | `minio` | `cgr.dev/chainguard/minio` | S3-compatible private object storage | 9000 (API), 9001 (console) |
 | `migrate` | backend image | One-shot: `alembic upgrade head` + create bucket, then exits | — |
 | `api` | backend image | FastAPI via uvicorn | 8000 |
