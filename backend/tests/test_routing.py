@@ -138,8 +138,10 @@ def test_choosing() -> None:
     assert choose(None, hard, rules=False) == (main, second, None)
     assert choose(None, hard, rules=True) == (second, main, "rule:reasoning")
     assert choose(None, easy, rules=True) == (main, second, "rule:simple")
+    # Without the rules, the second model is only the backup, also for commands.
+    assert choose(Command.COMPARE, easy, rules=False) == (main, second, "command:compare")
+    assert choose(Command.COMPARE, easy, rules=True) == (second, main, "command:compare")
     for rules in (True, False):
-        assert choose(Command.COMPARE, easy, rules=rules) == (second, main, "command:compare")
         assert choose(Command.COMPARE, easy, None, rules=rules) == (main, None, "command:compare")
         assert choose(None, hard, None, rules=rules) == (main, None, None)
 
@@ -336,24 +338,24 @@ LARGE = {"provider": "large-ai", "model": "large-1", "reused": False, "fallback_
 
 @pytest.mark.integration
 @pytest.mark.parametrize("command", list(Command))
-def test_a_command_uses_the_second_model(chat, small, large, logs, command) -> None:
+def test_a_command_adds_a_task(chat, small, large, logs, command) -> None:
     chat.add()
     answer = chat.ask(f"/{command} {TOPIC}")
-    assert answer["author"] == LARGE
-    assert small.requests == []
-    assert large.question == TOPIC
-    assert f"/{command}" not in large.everything_sent
-    assert large.requests[0].system == system_prompt(command)
+    assert answer["author"] == SMALL
+    assert large.requests == []  # it is only the backup
+    assert small.question == TOPIC
+    assert f"/{command}" not in small.everything_sent
+    assert small.requests[0].system == system_prompt(command)
     (log,) = logs()
-    assert (log["route_reason"], log["model"]) == (f"command:{command}", "large-1")
+    assert (log["route_reason"], log["model"]) == (f"command:{command}", "small-1")
     # The chat keeps what was typed, and still knows the model later.
     saved = chat.http.get(chat.messages).json()
     assert [m["content"] for m in saved] == [f"/{command} {TOPIC}", answer["content"]]
-    assert [m["author"] for m in saved] == [None, LARGE]
+    assert [m["author"] for m in saved] == [None, SMALL]
 
 
 @pytest.mark.integration
-def test_without_rules_only_commands_choose(chat, small, large, logs) -> None:
+def test_without_rules_the_main_model_answers_everything(chat, small, large, logs) -> None:
     chat.add()
     assert chat.ask(f"Compare the {TOPIC}")["author"] == SMALL
     assert large.requests == []
@@ -367,7 +369,9 @@ def test_rules_choose(chat, small, large, logs, rules) -> None:
     assert chat.ask(f"Compare the {TOPIC}")["author"] == LARGE
     assert large.question == f"Compare the {TOPIC}"
     assert large.requests[0].system == SYSTEM_PROMPT  # the special tasks are only for commands
-    assert [log["route_reason"] for log in logs()] == ["rule:simple", "rule:compare"]
+    assert chat.ask(f"/reason {TOPIC}")["author"] == LARGE
+    reasons = ["rule:simple", "rule:compare", "command:reason"]
+    assert [log["route_reason"] for log in logs()] == reasons
 
 
 @pytest.mark.integration
@@ -453,9 +457,9 @@ def test_the_other_model_gets_one_try(chat, small, large, logs, code) -> None:
 @pytest.mark.integration
 def test_the_backup_of_a_command_keeps_the_task(chat, small, large, logs) -> None:
     chat.add()
-    large.error = "model_quota_exceeded"
-    assert chat.ask(f"/reason {TOPIC}")["author"] == SMALL | {"fallback_from": "large-1"}
-    assert small.requests[0].system == system_prompt(Command.REASON)
+    small.error = "model_quota_exceeded"
+    assert chat.ask(f"/reason {TOPIC}")["author"] == LARGE | {"fallback_from": "small-1"}
+    assert large.requests[0].system == system_prompt(Command.REASON)
     assert [log["route_reason"] for log in logs()] == ["command:reason"] * 2
 
 
@@ -624,28 +628,28 @@ def test_saved_answers_belong_to_one_command(chat, small, large, cache, logs) ->
     chat.add()
     for typed in (TOPIC, f"/summarize {TOPIC}", f"/reason {TOPIC}"):
         assert chat.ask(typed)["author"]["reused"] is False
-    assert (len(small.requests), len(large.requests)) == (1, 2)
+    assert len(small.requests) == 3
     again = chat.ask(f"/SUMMARIZE  {TOPIC}")
-    assert again["author"] == LARGE | {"reused": True}
+    assert again["author"] == SMALL | {"reused": True}
     assert chat.http.get(chat.messages).json()[1]["author"]["reused"] is True
-    assert (len(small.requests), len(large.requests)) == (1, 2)
+    assert len(small.requests) == 3
     assert [log["cache_result"] for log in logs()] == ["miss", "miss", "miss", "exact"]
 
 
 @pytest.mark.integration
 def test_an_answer_of_the_backup_is_saved_as_its_own(chat, small, large, cache, logs) -> None:
     chat.add()
-    large.error = "model_quota_exceeded"
+    small.error = "model_quota_exceeded"
     first = chat.ask(f"/compare {TOPIC}")
-    # While the large model is still not available, the small one is not asked again.
+    # While the main model is still not available, the backup is not asked again.
     second = chat.ask(f"/compare {TOPIC}")
-    assert len(small.requests) == 1
+    assert len(large.requests) == 1
     assert second["content"] == first["content"]
-    assert second["author"] == SMALL | {"reused": True, "fallback_from": "large-1"}
+    assert second["author"] == LARGE | {"reused": True, "fallback_from": "small-1"}
 
     # But once it is back, it answers itself.
-    large.error = None
-    assert chat.ask(f"/compare {TOPIC}")["author"] == LARGE
+    small.error = None
+    assert chat.ask(f"/compare {TOPIC}")["author"] == SMALL
 
 
 @pytest.mark.integration
@@ -676,8 +680,8 @@ def test_the_backup_does_not_reuse_an_answer_from_before_a_change(
     chat, small, large, cache
 ) -> None:
     chat.add()
-    large.error = "model_unavailable"
-    chat.ask(f"/compare {TOPIC}")  # answered and saved by the small model
-    large.meanwhile = lambda: chat.add(LEAVE + ". Even more", name="new.txt")
+    small.error = "model_unavailable"
+    chat.ask(f"/compare {TOPIC}")  # answered and saved by the backup
+    small.meanwhile = lambda: chat.add(LEAVE + ". Even more", name="new.txt")
     assert chat.ask(f"/compare {TOPIC}")["author"]["reused"] is False
-    assert len(small.requests) == 2
+    assert len(large.requests) == 2

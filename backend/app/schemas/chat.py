@@ -59,7 +59,7 @@ class AIInfoResponse(BaseModel):
 
     provider: str
     model: str
-    # Answers the commands, and is the backup. Null if there is only one model.
+    # The backup. Null if there is only one model.
     second_provider: str | None
     second_model: str | None
     is_external: bool

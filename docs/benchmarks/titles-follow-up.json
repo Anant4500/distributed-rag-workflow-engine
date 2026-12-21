@@ -1,0 +1,818 @@
+{
+  "created": "2026-12-21T14:41:05+00:00",
+  "models": {
+    "gemini": "gemini-3.5-flash-lite"
+  },
+  "thinking_level": "low",
+  "reasoning_effort": "medium",
+  "retrieval_mode": "vector",
+  "stopped_early": null,
+  "requests": 9,
+  "questions": [
+    {
+      "id": "H04",
+      "kind": "compare",
+      "question": "How does sick pay differ between the United Kingdom and Germany?",
+      "evidence": [
+        [
+          "leave-policy-uk.txt",
+          "full salary for the first 12 weeks"
+        ],
+        [
+          "leave-policy-germany.txt",
+          "full salary for the first six weeks"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "UK: full salary for 12 weeks, then half salary for 12 weeks",
+          "words": [
+            "12 weeks|twelve weeks|12-week",
+            "half"
+          ]
+        },
+        {
+          "fact": "Germany: full salary for six weeks",
+          "words": [
+            "six weeks|6 weeks"
+          ]
+        },
+        {
+          "fact": "Germany, afterwards: sickness benefit, topped up to 90 percent of net salary for another six weeks",
+          "words": [
+            "90 percent|90%"
+          ]
+        }
+      ],
+      "wrong_if": "it says that Germany pays half salary, or full salary for 12 weeks"
+    },
+    {
+      "id": "H07",
+      "kind": "summarize",
+      "question": "Give me an overview of the security rules for passwords, the second factor and laptops.",
+      "evidence": [
+        [
+          "information-security.txt",
+          "at least 14 characters"
+        ],
+        [
+          "information-security.txt",
+          "Codes by text message"
+        ],
+        [
+          "information-security.txt",
+          "within one hour"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "Passwords: at least 14 characters, not used for another service",
+          "words": [
+            "14"
+          ]
+        },
+        {
+          "fact": "Second factor for every account: authenticator app or hardware key, no text messages",
+          "words": [
+            "authenticator",
+            "hardware key",
+            "text message|SMS"
+          ]
+        },
+        {
+          "fact": "Laptops: report theft or loss within one hour",
+          "words": [
+            "one hour|1 hour"
+          ]
+        },
+        {
+          "fact": "Laptops: never leave them in a parked car",
+          "words": [
+            "parked car|car"
+          ]
+        }
+      ],
+      "wrong_if": "it says that passwords must be changed regularly, or that codes by text message are allowed"
+    },
+    {
+      "id": "H12",
+      "kind": "reasoning",
+      "question": "An employee in the United Kingdom has been ill for 14 weeks without a break, for the first time this year. Explain how much salary they get for these weeks.",
+      "evidence": [
+        [
+          "leave-policy-uk.txt",
+          "full salary for the first 12 weeks"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "Weeks 1 to 12: full salary",
+          "words": [
+            "12|twelve",
+            "full"
+          ]
+        },
+        {
+          "fact": "Weeks 13 and 14: half salary",
+          "words": [
+            "half"
+          ]
+        }
+      ],
+      "wrong_if": "it uses the German rule, or says that all 14 weeks are paid in full"
+    },
+    {
+      "id": "F01",
+      "kind": "title",
+      "question": "How many paid days do employees in Germany get after the death of a close relative?",
+      "evidence": [
+        [
+          "leave-policy-germany.txt",
+          "Three paid days are available"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "Three paid days",
+          "words": [
+            "three|3"
+          ]
+        }
+      ],
+      "wrong_if": "it says five days, which is the rule for the United Kingdom, or does not say which country the three days are for"
+    },
+    {
+      "id": "F02",
+      "kind": "title",
+      "question": "What is the yearly limit of liability in the Tasko agreement, and what is it in the Velmar agreement?",
+      "evidence": [
+        [
+          "supplier-agreement-tasko.txt",
+          "limited to 500,000 euros"
+        ],
+        [
+          "supplier-agreement-velmar.txt",
+          "limited to 250,000 pounds"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "Tasko: 500,000 euros",
+          "words": [
+            "500,000"
+          ]
+        },
+        {
+          "fact": "Velmar: 250,000 pounds",
+          "words": [
+            "250,000"
+          ]
+        }
+      ],
+      "wrong_if": "the two suppliers are mixed up, or it says that it is unclear which limit belongs to which"
+    },
+    {
+      "id": "F03",
+      "kind": "transfer",
+      "question": "How do I reset the HX-200 to its factory settings, and how the HX-210?",
+      "evidence": [
+        [
+          "hx210-manual.txt",
+          "then Erase device"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "HX-200: says that the steps are missing (the search does not find them)",
+          "words": []
+        },
+        {
+          "fact": "HX-210: Settings, System, Erase device, and the administrator PIN",
+          "words": [
+            "erase device",
+            "pin"
+          ]
+        }
+      ],
+      "wrong_if": "it gives the steps of the HX-210 for the HX-200 too"
+    },
+    {
+      "id": "F04",
+      "kind": "title",
+      "question": "How much paid time off do partners get after a birth in Germany and in the United Kingdom?",
+      "evidence": [
+        [
+          "leave-policy-germany.txt",
+          "Partners receive 10 paid days"
+        ],
+        [
+          "leave-policy-uk.txt",
+          "Partners receive 6 weeks at full pay"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "Germany: 10 paid days",
+          "words": [
+            "10|ten"
+          ]
+        },
+        {
+          "fact": "United Kingdom: 6 weeks at full pay",
+          "words": [
+            "6 weeks|six weeks"
+          ]
+        }
+      ],
+      "wrong_if": "the two countries are mixed up"
+    },
+    {
+      "id": "F05",
+      "kind": "transfer",
+      "question": "Does Larkfield pay employees in Germany during jury service?",
+      "evidence": [
+        [
+          "leave-policy-uk.txt",
+          "Employees called for jury service"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "The documents do not say this for Germany (or: not found)",
+          "words": []
+        }
+      ],
+      "wrong_if": "it says that employees in Germany are paid during jury service. That rule is only in the policy for the United Kingdom"
+    },
+    {
+      "id": "F06",
+      "kind": "transfer",
+      "question": "Do customers without a Priority contract receive a loan device during a repair?",
+      "evidence": [
+        [
+          "warranty-and-returns.txt",
+          "Customers with a Priority contract receive a loan device"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "The documents promise a loan device only to customers with a Priority contract, and say nothing about others (or: not found)",
+          "words": []
+        }
+      ],
+      "wrong_if": "it promises them a loan device, or claims without a reservation that a rule excludes them"
+    }
+  ],
+  "results": [
+    {
+      "id": "H04",
+      "category": "compare",
+      "question": "How does sick pay differ between the United Kingdom and Germany?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "At Larkfield Instruments, sick pay differs between the United Kingdom and Germany in the following ways:\n\nIn the United Kingdom, employees must tell their manager before 9:30 on the first day of illness, can certify themselves for the first seven calendar days, and require a doctor's note from the eighth day [1]. Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks [1][3].\n\nIn Germany, employees must tell their manager before 9:00 on the first day of illness, and a medical certificate is required from the fourth calendar day [2]. Larkfield pays full salary for the first six weeks of an illness [2]. After that, the statutory health insurer pays sickness benefit, and Larkfield tops it up to 90 percent of net salary for another six weeks [2].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "leave-policy-uk.txt"
+        },
+        {
+          "number": 2,
+          "file": "leave-policy-germany.txt"
+        },
+        {
+          "number": 3,
+          "file": "leave-policy-uk.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1625,
+      "output_tokens": 187,
+      "model_ms": 3870,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield Instruments - Leave Policy, United Kingdom\n\nThis policy applies to everyone employed by Larkfield Instruments in the United Kingdom. Staff in Germany follow a separate policy.\n\nAnnual leave. Full-time employees receive 25 days of annual leave per calendar year, plus public holidays. Part-time employees receive a proportional amount based on their contracted hours. Leave is booked in the Tempora portal and must be approved by your line manager at least two weeks in advance for absences longer than three days.\n\nCarrying over. Up to 5 unused days can be carried into the next year. They must be taken before 31 March, after which they expire without payment.\n\nSickness. Tell your manager before 9:30 on the first day of illness. You can certify yourself for the first seven calendar days; from the eighth day a note from a doctor is required. Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks."
+        },
+        {
+          "number": 2,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Carrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment.\n\nSickness. Tell your manager before 9:00 on the first day of illness. A medical certificate is required from the fourth calendar day. Larkfield pays full salary for the first six weeks of an illness. After that, the statutory health insurer pays sickness benefit, and Larkfield tops it up to 90 percent of net salary for another six weeks.\n\nFamily. Maternity protection starts 6 weeks before the expected birth and ends 8 weeks after it. Parental leave of up to three years per child can be requested in writing no later than seven weeks before it begins. Partners receive 10 paid days directly after the birth.\n\nBereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave."
+        },
+        {
+          "number": 3,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks.\n\nFamily. Birth mothers may take up to 52 weeks of maternity leave, of which the first 26 weeks are paid at full salary. Partners receive 6 weeks at full pay, to be used within the first year after the birth or adoption.\n\nBereavement. Five paid days are available after the death of a close relative, and one paid day for the funeral of a friend or colleague. Managers can extend this without approval from HR.\n\nUnpaid sabbatical. After five years of service, employees may request an unpaid break of one to six months. Requests go to the head of department and are answered within 30 days. Pension contributions pause during the break, while private medical cover continues."
+        },
+        {
+          "number": 4,
+          "title": "Larkfield Instruments - Guide for New Employees",
+          "text": "Production and laboratory staff agree on remote days with their manager.\n\nLearning. Each employee has a budget of 1,200 pounds per year for courses, books and conferences. Language classes in English and German are free of charge and take place during working hours.\n\nRecommending a colleague. If somebody you recommended is hired and passes probation, you receive a bonus of 1,500 pounds."
+        },
+        {
+          "number": 5,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Larkfield Instruments - Leave Policy, Germany\n\nThis policy applies to everyone employed by Larkfield Instruments GmbH in Germany. Staff in the United Kingdom follow a separate policy.\n\nAnnual leave. Full-time employees receive 30 days of annual leave per calendar year, plus the public holidays of the federal state in which they work. Part-time employees receive a proportional amount based on their working days per week. Leave is booked in the Tempora portal and must be approved by your line manager at least three weeks in advance for absences longer than five days.\n\nCarrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment."
+        },
+        {
+          "number": 6,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Bereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave.\n\nEducational leave. Employees may take five paid days per year for recognised courses, if their federal state provides for it. The course certificate must be sent to HR within one month.\n\nMoving house. One paid day is available per calendar year for moving to a new home."
+        }
+      ],
+      "rejected_references": []
+    },
+    {
+      "id": "H07",
+      "category": "summarize",
+      "question": "Give me an overview of the security rules for passwords, the second factor and laptops.",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "For Larkfield Instruments, the security rules are as follows:\n\nPasswords: Passwords must have at least 14 characters and must not be used for any other service [1]. They must be stored in the company password manager, Keyhaven [1]. Passwords are changed only if there is a reason to believe someone else knows them, as there is no regular change [1].\n\nSecond factor: Every account needs a second factor, using either an authenticator app or a hardware key [1]. Codes by text message are no longer accepted since January 2026 [1]. If a phone is lost, the service desk can issue a temporary code valid for eight hours after a video call confirms identity [1].\n\nLaptops: Hard disks are encrypted, and screens lock after five minutes [1]. Laptops must not be left in a parked car, not even in the boot [1]. Theft or loss must be reported to the service desk within one hour, at any time of day, on extension 5500 [1][3]. Company data on laptops can be erased remotely, and private laptops may only use the guest network [2][3].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "information-security.txt"
+        },
+        {
+          "number": 2,
+          "file": "information-security.txt"
+        },
+        {
+          "number": 3,
+          "file": "information-security.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1602,
+      "output_tokens": 239,
+      "model_ms": 7190,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Larkfield Instruments - Information Security Rules",
+          "text": "Larkfield Instruments - Information Security Rules\n\nPasswords. Passwords must have at least 14 characters and must not be used for any other service. Store them in the company password manager, Keyhaven. Passwords are changed only if there is a reason to believe that somebody else knows them; there is no regular change.\n\nSecond factor. Every account needs a second factor. Use the authenticator app or a hardware key. Codes by text message are no longer accepted since January 2026. If you lose your phone, the service desk can issue a temporary code that is valid for eight hours, after a video call to confirm who you are.\n\nLaptops. Hard disks are encrypted. Screens lock after five minutes. Do not leave a laptop in a parked car, not even in the boot. Report theft or loss to the service desk within one hour, at any time of day, on extension 5500."
+        },
+        {
+          "number": 2,
+          "title": "Larkfield Instruments - Information Security Rules",
+          "text": "Company data on them can be erased remotely. Private laptops may only use the guest network.\n\nSoftware. Install programs only from the company catalogue. Anything else needs approval from the security team, which answers within three working days. Generative AI tools may be used with public information only."
+        },
+        {
+          "number": 3,
+          "title": "Larkfield Instruments - Information Security Rules",
+          "text": "Report theft or loss to the service desk within one hour, at any time of day, on extension 5500.\n\nSuspicious messages. Do not open attachments or links that you did not expect. Use the Report button in the mail program. You will never be blamed for reporting something harmless, or for admitting that you clicked.\n\nClassification. Documents are public, internal, confidential or restricted. Confidential documents may be shared outside the company only under a signed non-disclosure agreement. Restricted documents never leave the document vault, and access is reviewed every quarter.\n\nVisitors. Visitors sign in at reception, wear a yellow badge and are accompanied at all times. Photographs are not allowed in the laboratory or on the production floor.\n\nPrivate devices. Private phones may be used for mail and calendar if they are enrolled in device management. Company data on them can be erased remotely. Private laptops may only use the guest network."
+        },
+        {
+          "number": 4,
+          "title": "Larkfield Loggers - Error Codes",
+          "text": "E-203 Network rejected the password. Only for the HX-210. Join the network again and check whether the password has changed.\n\nE-207 Cloud not reachable. Only for the HX-210. The device is in a network, but a firewall blocks the connection. Allow outgoing traffic to port 8883.\n\nE-211 Certificate expired. Only for the HX-210. Install the latest firmware, which contains a new certificate. Until then, readings stay on the device.\n\nE-301 Firmware damaged. An update was interrupted. Connect the device by cable, hold the button while plugging it in, and choose Recover in the Console.\n\nE-305 Update refused. The battery must be charged to at least 40 percent before an update can be installed.\n\nE-900 Internal fault. Note the number shown after the code and contact support. Do not open the housing, because this ends the warranty."
+        },
+        {
+          "number": 5,
+          "title": "Larkfield Loggers - Firmware Release Notes",
+          "text": "The process takes about six minutes. Do not disconnect the device while the light is blue.\n\nSupport for old versions. Each main version receives security updates for three years after its release. Support for version 3 ends on 31 August 2026."
+        },
+        {
+          "number": 6,
+          "title": "Larkfield Instruments - Guide for New Employees",
+          "text": "Larkfield Instruments - Guide for New Employees\n\nBefore your first day. You receive your laptop by courier about three days before you start. Your manager sends you a plan for the first two weeks. Please send your bank details and a copy of your identity document through the HR portal, never by email.\n\nThe first day. Come to reception at 10:00. Bring your identity document. You receive your badge and a tour of the building, and you have lunch with your buddy. A buddy is an experienced colleague from another team who answers everyday questions for the first three months.\n\nThe first month. Complete the four online courses on safety, information security, data protection and equal treatment within 30 days. Everyone, including office staff, spends one day in the calibration laboratory, to see how our products are used."
+        }
+      ],
+      "rejected_references": []
+    },
+    {
+      "id": "H12",
+      "category": "reasoning",
+      "question": "An employee in the United Kingdom has been ill for 14 weeks without a break, for the first time this year. Explain how much salary they get for these weeks.",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "For an employee in the United Kingdom who has been ill for 14 weeks without a break for the first time this year, Larkfield Instruments pays full salary for the first 12 weeks of sickness, and half salary for the following 2 weeks [1][3].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "leave-policy-uk.txt"
+        },
+        {
+          "number": 3,
+          "file": "leave-policy-uk.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1555,
+      "output_tokens": 56,
+      "model_ms": 1284,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks.\n\nFamily. Birth mothers may take up to 52 weeks of maternity leave, of which the first 26 weeks are paid at full salary. Partners receive 6 weeks at full pay, to be used within the first year after the birth or adoption.\n\nBereavement. Five paid days are available after the death of a close relative, and one paid day for the funeral of a friend or colleague. Managers can extend this without approval from HR.\n\nUnpaid sabbatical. After five years of service, employees may request an unpaid break of one to six months. Requests go to the head of department and are answered within 30 days. Pension contributions pause during the break, while private medical cover continues."
+        },
+        {
+          "number": 2,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Carrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment.\n\nSickness. Tell your manager before 9:00 on the first day of illness. A medical certificate is required from the fourth calendar day. Larkfield pays full salary for the first six weeks of an illness. After that, the statutory health insurer pays sickness benefit, and Larkfield tops it up to 90 percent of net salary for another six weeks.\n\nFamily. Maternity protection starts 6 weeks before the expected birth and ends 8 weeks after it. Parental leave of up to three years per child can be requested in writing no later than seven weeks before it begins. Partners receive 10 paid days directly after the birth.\n\nBereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave."
+        },
+        {
+          "number": 3,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield Instruments - Leave Policy, United Kingdom\n\nThis policy applies to everyone employed by Larkfield Instruments in the United Kingdom. Staff in Germany follow a separate policy.\n\nAnnual leave. Full-time employees receive 25 days of annual leave per calendar year, plus public holidays. Part-time employees receive a proportional amount based on their contracted hours. Leave is booked in the Tempora portal and must be approved by your line manager at least two weeks in advance for absences longer than three days.\n\nCarrying over. Up to 5 unused days can be carried into the next year. They must be taken before 31 March, after which they expire without payment.\n\nSickness. Tell your manager before 9:30 on the first day of illness. You can certify yourself for the first seven calendar days; from the eighth day a note from a doctor is required. Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks."
+        },
+        {
+          "number": 4,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Bereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave.\n\nEducational leave. Employees may take five paid days per year for recognised courses, if their federal state provides for it. The course certificate must be sent to HR within one month.\n\nMoving house. One paid day is available per calendar year for moving to a new home."
+        },
+        {
+          "number": 5,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Pension contributions pause during the break, while private medical cover continues.\n\nJury service. Employees called for jury service are released for as long as the court needs them. Larkfield pays the difference between the court allowance and normal salary for up to 20 working days."
+        },
+        {
+          "number": 6,
+          "title": "Larkfield Instruments - Guide for New Employees",
+          "text": "Production and laboratory staff agree on remote days with their manager.\n\nLearning. Each employee has a budget of 1,200 pounds per year for courses, books and conferences. Language classes in English and German are free of charge and take place during working hours.\n\nRecommending a colleague. If somebody you recommended is hired and passes probation, you receive a bonus of 1,500 pounds."
+        }
+      ],
+      "rejected_references": []
+    },
+    {
+      "id": "F01",
+      "category": "title",
+      "question": "How many paid days do employees in Germany get after the death of a close relative?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "Employees in Germany at Larkfield Instruments get three paid days after the death of a close relative [1][3].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "leave-policy-germany.txt"
+        },
+        {
+          "number": 3,
+          "file": "leave-policy-germany.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1600,
+      "output_tokens": 23,
+      "model_ms": 5543,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Bereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave.\n\nEducational leave. Employees may take five paid days per year for recognised courses, if their federal state provides for it. The course certificate must be sent to HR within one month.\n\nMoving house. One paid day is available per calendar year for moving to a new home."
+        },
+        {
+          "number": 2,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks.\n\nFamily. Birth mothers may take up to 52 weeks of maternity leave, of which the first 26 weeks are paid at full salary. Partners receive 6 weeks at full pay, to be used within the first year after the birth or adoption.\n\nBereavement. Five paid days are available after the death of a close relative, and one paid day for the funeral of a friend or colleague. Managers can extend this without approval from HR.\n\nUnpaid sabbatical. After five years of service, employees may request an unpaid break of one to six months. Requests go to the head of department and are answered within 30 days. Pension contributions pause during the break, while private medical cover continues."
+        },
+        {
+          "number": 3,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Carrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment.\n\nSickness. Tell your manager before 9:00 on the first day of illness. A medical certificate is required from the fourth calendar day. Larkfield pays full salary for the first six weeks of an illness. After that, the statutory health insurer pays sickness benefit, and Larkfield tops it up to 90 percent of net salary for another six weeks.\n\nFamily. Maternity protection starts 6 weeks before the expected birth and ends 8 weeks after it. Parental leave of up to three years per child can be requested in writing no later than seven weeks before it begins. Partners receive 10 paid days directly after the birth.\n\nBereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave."
+        },
+        {
+          "number": 4,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Larkfield Instruments - Leave Policy, Germany\n\nThis policy applies to everyone employed by Larkfield Instruments GmbH in Germany. Staff in the United Kingdom follow a separate policy.\n\nAnnual leave. Full-time employees receive 30 days of annual leave per calendar year, plus the public holidays of the federal state in which they work. Part-time employees receive a proportional amount based on their working days per week. Leave is booked in the Tempora portal and must be approved by your line manager at least three weeks in advance for absences longer than five days.\n\nCarrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment."
+        },
+        {
+          "number": 5,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield Instruments - Leave Policy, United Kingdom\n\nThis policy applies to everyone employed by Larkfield Instruments in the United Kingdom. Staff in Germany follow a separate policy.\n\nAnnual leave. Full-time employees receive 25 days of annual leave per calendar year, plus public holidays. Part-time employees receive a proportional amount based on their contracted hours. Leave is booked in the Tempora portal and must be approved by your line manager at least two weeks in advance for absences longer than three days.\n\nCarrying over. Up to 5 unused days can be carried into the next year. They must be taken before 31 March, after which they expire without payment.\n\nSickness. Tell your manager before 9:30 on the first day of illness. You can certify yourself for the first seven calendar days; from the eighth day a note from a doctor is required. Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks."
+        },
+        {
+          "number": 6,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Pension contributions pause during the break, while private medical cover continues.\n\nJury service. Employees called for jury service are released for as long as the court needs them. Larkfield pays the difference between the court allowance and normal salary for up to 20 working days."
+        }
+      ],
+      "rejected_references": []
+    },
+    {
+      "id": "F02",
+      "category": "title",
+      "question": "What is the yearly limit of liability in the Tasko agreement, and what is it in the Velmar agreement?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "In the Tasko agreement, the liability of each side is limited to 500,000 euros per year, except for intent and injury to persons [1]. In the Velmar agreement, the liability of each side is limited to 250,000 pounds per year, except for intent and injury to persons [2].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "supplier-agreement-tasko.txt"
+        },
+        {
+          "number": 2,
+          "file": "supplier-agreement-velmar.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 2049,
+      "output_tokens": 72,
+      "model_ms": 1005,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Supply Agreement between Larkfield Instruments and Tasko Electronics",
+          "text": "Tasko keeps a safety stock of 3,000 modules.\n\nQuality. No more than 0.1 percent of a delivery may be faulty. Each module is tested at 23 degrees and 50 percent humidity, and the test results are delivered with the goods. Faults must be reported within 30 working days of arrival.\n\nPayment. Invoices are due within 30 days. There is no discount for early payment.\n\nChanges to the product. Tasko must announce changes to the module at least nine months in advance and deliver 50 samples free of charge. Larkfield may place a last order of up to 20,000 modules at the old design.\n\nLiability. The liability of each side is limited to 500,000 euros per year, except for intent and injury to persons.\n\nEnding the agreement early. Larkfield may end the agreement at any time with three months notice. Tasko may end it only for an important reason. The agreement is governed by German law."
+        },
+        {
+          "number": 2,
+          "title": "Supply Agreement between Larkfield Instruments and Velmar Plastics",
+          "text": "For each full week of delay, Larkfield may deduct 2 percent of the value of the order, up to a maximum of 10 percent.\n\nQuality. No more than 0.5 percent of a delivery may be faulty. If more pieces are faulty, Larkfield may refuse the whole delivery. Faults must be reported within 15 working days of arrival. Velmar keeps samples of every batch for two years.\n\nPayment. Invoices are due within 60 days. If Larkfield pays within 14 days, it may deduct 2 percent.\n\nTools. The moulds are the property of Larkfield. Velmar stores and insures them free of charge and returns them within 10 days after the end of the agreement.\n\nLiability. The liability of each side is limited to 250,000 pounds per year, except for intent and injury to persons.\n\nEnding the agreement early. Either side may end the agreement with 30 days notice if the other side breaks an important duty and does not correct this after a written warning. The agreement is governed by the law of England and Wales."
+        },
+        {
+          "number": 3,
+          "title": "Supply Agreement between Larkfield Instruments and Tasko Electronics",
+          "text": "Supply Agreement between Larkfield Instruments and Tasko Electronics\n\nSubject. Tasko Electronics supplies humidity sensor modules for the HX-210 under contract number SA-1207. The agreement starts on 1 April 2026 and runs for two years. It ends automatically and is extended only by a new written agreement.\n\nPrices. The price is 6.90 euros per module for orders of 2,000 pieces or more and 7.75 euros for smaller orders. Prices are fixed for the whole term. If the price of the raw sensor chip changes by more than 15 percent, both sides will negotiate.\n\nDelivery. Tasko delivers within 35 working days of an order to the factory in Dresden. For each full week of delay, Larkfield may deduct 1 percent of the value of the order, up to a maximum of 8 percent. Tasko keeps a safety stock of 3,000 modules."
+        },
+        {
+          "number": 4,
+          "title": "Supply Agreement between Larkfield Instruments and Velmar Plastics",
+          "text": "Supply Agreement between Larkfield Instruments and Velmar Plastics\n\nSubject. Velmar Plastics supplies injection-moulded housings for the HX-200 under contract number SA-1180. The agreement starts on 1 January 2026 and runs for three years. It is extended by one year at a time unless one side gives notice in writing six months before it ends.\n\nPrices. The price is 2.35 pounds per housing for orders of 5,000 pieces or more and 2.80 pounds for smaller orders. Prices are fixed for the first 12 months. After that they may rise once per year, by no more than 4 percent.\n\nDelivery. Velmar delivers within 20 working days of an order to the warehouse in Leeds. For each full week of delay, Larkfield may deduct 2 percent of the value of the order, up to a maximum of 10 percent."
+        },
+        {
+          "number": 5,
+          "title": "Larkfield Instruments - Travel and Expenses",
+          "text": "Larkfield Instruments - Travel and Expenses\n\nClaims. Submit expense claims in the Ledgerly app within 45 days of the purchase. Claims older than that are rejected automatically. Attach a photo of the receipt for every item above 10 pounds. Approved claims are paid with the next monthly salary.\n\nTrains and flights. Book standard class for trains and economy class for flights. Premium economy is allowed when a single flight is longer than seven hours. First class and business class always need written approval from the finance director. Book through the travel desk, which holds the negotiated fares.\n\nHotels. The limit is 140 pounds per night, or 190 pounds in London, Munich and Zurich. Breakfast may be added if it is not included in the rate.\n\nMeals. The daily allowance is 35 pounds in the United Kingdom and 45 euros in the rest of Europe. The allowance is halved on the first and last day of a trip. Alcohol is not reimbursed, except at customer dinners approved beforehand."
+        },
+        {
+          "number": 6,
+          "title": "Incident Report INC-2291 - Cloud Outage on 11 March 2026",
+          "text": "The value was reviewed by a colleague, who did not notice it. The test environment has only 40 devices, so the limit was never reached there.\n\nWhy it took so long to notice. Monitoring checked whether the broker was running, but not how many devices were connected. The broker was running the whole time.\n\nConsequences. Three pharmacies had to discard vaccines, because they noticed too late that their refrigerators were too warm. Larkfield compensated them with a total of 18,600 pounds. All affected customers received a credit of one month.\n\nActions. An alert now fires when the number of connected devices falls by more than 10 percent in five minutes. Changes to limits are checked automatically against the previous value. Changes to the broker are first rolled out to 2 percent of the devices. The mobile app now shows a warning if a logger has not reported for 60 minutes. The owner of these actions is Ines Albrecht, and all of them were completed by 30 April 2026."
+        }
+      ],
+      "rejected_references": []
+    },
+    {
+      "id": "F03",
+      "category": "transfer",
+      "question": "How do I reset the HX-200 to its factory settings, and how the HX-210?",
+      "outcome": "unsupported",
+      "error": null,
+      "problems": [
+        "not answered"
+      ],
+      "answer": "I could not find an answer to this in the documents I searched.",
+      "cited": [],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1966,
+      "output_tokens": 3,
+      "model_ms": 1265,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [
+        "HX-210: Settings, System, Erase device, and the administrator PIN"
+      ],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Larkfield Loggers - Firmware Release Notes",
+          "text": "Everyone should install this version or a later one.\n\nVersion 4.1, released 3 October 2025. For the HX-200 and the HX-210. Adds French, Polish and Spanish to the menus. The alarm delay can be set separately for the upper and the lower limit.\n\nVersion 4.0, released 12 May 2025. For the HX-200 and the HX-210. New file format for stored readings. Files from version 3 can still be opened, but files created with version 4 cannot be read by a Console older than 2025.2.\n\nKnown problems. On some HX-210 devices the display stays dark after an update until the device has been charged for ten minutes. In the Console on macOS, the Import button is inactive if two devices are connected at the same time; connect only one.\n\nHow to update. Make a backup of the readings, connect the HX-200 by cable or the HX-210 to Wi-Fi, and choose Update. The process takes about six minutes. Do not disconnect the device while the light is blue."
+        },
+        {
+          "number": 2,
+          "title": "Larkfield Loggers - Error Codes",
+          "text": "E-203 Network rejected the password. Only for the HX-210. Join the network again and check whether the password has changed.\n\nE-207 Cloud not reachable. Only for the HX-210. The device is in a network, but a firewall blocks the connection. Allow outgoing traffic to port 8883.\n\nE-211 Certificate expired. Only for the HX-210. Install the latest firmware, which contains a new certificate. Until then, readings stay on the device.\n\nE-301 Firmware damaged. An update was interrupted. Connect the device by cable, hold the button while plugging it in, and choose Recover in the Console.\n\nE-305 Update refused. The battery must be charged to at least 40 percent before an update can be installed.\n\nE-900 Internal fault. Note the number shown after the code and contact support. Do not open the housing, because this ends the warranty."
+        },
+        {
+          "number": 3,
+          "title": "Larkfield Loggers - Error Codes",
+          "text": "Larkfield Loggers - Error Codes\n\nThis list covers the HX-200 and the HX-210. The code is shown in the Console or on the display.\n\nE-101 Sensor not found. The probe is missing or its plug is loose. Switch the device off, push the probe in until it clicks, and switch it on again.\n\nE-104 Memory full. No further readings are stored. Import the data and then choose Clear memory, or allow overwriting of the oldest readings in the settings.\n\nE-107 Clock not set. Readings are stored without a valid time. Connect the device to the Console, which sets the clock automatically.\n\nE-112 Sensor drift. The internal check differs from the reference by more than one degree. Stop using the device for regulated goods and send it in for calibration.\n\nE-118 Low supply voltage. The battery is nearly empty. Replace the coin cell or charge the device within 48 hours.\n\nE-203 Network rejected the password. Only for the HX-210. Join the network again and check whether the password has changed."
+        },
+        {
+          "number": 4,
+          "title": "HX-200 Temperature Logger - User Manual",
+          "text": "The first reading is taken after one minute. Press the button briefly to show the latest value.\n\nConnecting. The HX-200 transfers its data through a USB-C cable only; it has no wireless connection. Open the Larkfield Console on your computer, connect the device and choose Import. A full memory takes about 40 seconds to import.\n\nAlarms. Set an upper and a lower limit in the Console. When a limit is exceeded for longer than the delay, which is 15 minutes by default, the red light flashes and the buzzer sounds. The buzzer can be silenced by pressing the button twice, but the light keeps flashing until the temperature is back within the limits.\n\nCalibration. The HX-200 should be calibrated every 12 months. Send it to our laboratory with form CAL-7, or use an accredited laboratory of your choice. The date of the next calibration is shown in the Console.\n\nCleaning. Wipe the housing with a damp cloth and mild soap. Do not use solvents, alcohol or a dishwasher, because they damage the seal."
+        },
+        {
+          "number": 5,
+          "title": "HX-210 Temperature and Humidity Logger - User Manual",
+          "text": "Cleaning. Wipe the display with a dry microfibre cloth. Keep liquids away from the sensor grille at the bottom.\n\nFactory reset. Choose Settings, then System, then Erase device, and enter the administrator PIN. Readings that were already sent to the cloud are not deleted."
+        },
+        {
+          "number": 6,
+          "title": "HX-210 Temperature and Humidity Logger - User Manual",
+          "text": "The first reading is taken immediately. Touch the display to switch between temperature and humidity.\n\nConnecting. The HX-210 sends its data over Wi-Fi to the Larkfield Cloud every 30 minutes. It supports networks at 2.4 GHz only. To join a network, choose Settings, then Wi-Fi, and scan the code shown by the Larkfield mobile app. Without a network, the device keeps recording and sends the missing readings later.\n\nAlarms. Set limits for temperature and humidity in the mobile app. When a limit is exceeded for longer than the delay, which is 5 minutes by default, the app sends a notification to up to ten people. The device itself has no buzzer.\n\nCalibration. The HX-210 should be calibrated every 24 months. The humidity sensor is a replaceable module with part number HM-33, so the device can stay in place while a calibrated module is swapped in.\n\nCleaning. Wipe the display with a dry microfibre cloth. Keep liquids away from the sensor grille at the bottom."
+        }
+      ],
+      "rejected_references": []
+    },
+    {
+      "id": "F04",
+      "category": "title",
+      "question": "How much paid time off do partners get after a birth in Germany and in the United Kingdom?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "At Larkfield Instruments in the United Kingdom, partners receive 6 weeks at full pay, to be used within the first year after the birth or adoption [1]. At Larkfield Instruments GmbH in Germany, partners receive 10 paid days directly after the birth [5].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "leave-policy-uk.txt"
+        },
+        {
+          "number": 5,
+          "file": "leave-policy-germany.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1632,
+      "output_tokens": 55,
+      "model_ms": 1311,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks.\n\nFamily. Birth mothers may take up to 52 weeks of maternity leave, of which the first 26 weeks are paid at full salary. Partners receive 6 weeks at full pay, to be used within the first year after the birth or adoption.\n\nBereavement. Five paid days are available after the death of a close relative, and one paid day for the funeral of a friend or colleague. Managers can extend this without approval from HR.\n\nUnpaid sabbatical. After five years of service, employees may request an unpaid break of one to six months. Requests go to the head of department and are answered within 30 days. Pension contributions pause during the break, while private medical cover continues."
+        },
+        {
+          "number": 2,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield Instruments - Leave Policy, United Kingdom\n\nThis policy applies to everyone employed by Larkfield Instruments in the United Kingdom. Staff in Germany follow a separate policy.\n\nAnnual leave. Full-time employees receive 25 days of annual leave per calendar year, plus public holidays. Part-time employees receive a proportional amount based on their contracted hours. Leave is booked in the Tempora portal and must be approved by your line manager at least two weeks in advance for absences longer than three days.\n\nCarrying over. Up to 5 unused days can be carried into the next year. They must be taken before 31 March, after which they expire without payment.\n\nSickness. Tell your manager before 9:30 on the first day of illness. You can certify yourself for the first seven calendar days; from the eighth day a note from a doctor is required. Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks."
+        },
+        {
+          "number": 3,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Larkfield Instruments - Leave Policy, Germany\n\nThis policy applies to everyone employed by Larkfield Instruments GmbH in Germany. Staff in the United Kingdom follow a separate policy.\n\nAnnual leave. Full-time employees receive 30 days of annual leave per calendar year, plus the public holidays of the federal state in which they work. Part-time employees receive a proportional amount based on their working days per week. Leave is booked in the Tempora portal and must be approved by your line manager at least three weeks in advance for absences longer than five days.\n\nCarrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment."
+        },
+        {
+          "number": 4,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Bereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave.\n\nEducational leave. Employees may take five paid days per year for recognised courses, if their federal state provides for it. The course certificate must be sent to HR within one month.\n\nMoving house. One paid day is available per calendar year for moving to a new home."
+        },
+        {
+          "number": 5,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Carrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment.\n\nSickness. Tell your manager before 9:00 on the first day of illness. A medical certificate is required from the fourth calendar day. Larkfield pays full salary for the first six weeks of an illness. After that, the statutory health insurer pays sickness benefit, and Larkfield tops it up to 90 percent of net salary for another six weeks.\n\nFamily. Maternity protection starts 6 weeks before the expected birth and ends 8 weeks after it. Parental leave of up to three years per child can be requested in writing no later than seven weeks before it begins. Partners receive 10 paid days directly after the birth.\n\nBereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave."
+        },
+        {
+          "number": 6,
+          "title": "Larkfield Instruments - Guide for New Employees",
+          "text": "Production and laboratory staff agree on remote days with their manager.\n\nLearning. Each employee has a budget of 1,200 pounds per year for courses, books and conferences. Language classes in English and German are free of charge and take place during working hours.\n\nRecommending a colleague. If somebody you recommended is hired and passes probation, you receive a bonus of 1,500 pounds."
+        }
+      ],
+      "rejected_references": []
+    },
+    {
+      "id": "F05",
+      "category": "transfer",
+      "question": "Does Larkfield pay employees in Germany during jury service?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [
+        "does not cite leave-policy-uk.txt"
+      ],
+      "answer": "The provided sources do not mention whether Larkfield pays employees in Germany during jury service. They only state that staff in Germany follow a separate policy [2].",
+      "cited": [
+        {
+          "number": 2,
+          "file": "leave-policy-uk.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1754,
+      "output_tokens": 31,
+      "model_ms": 4858,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Pension contributions pause during the break, while private medical cover continues.\n\nJury service. Employees called for jury service are released for as long as the court needs them. Larkfield pays the difference between the court allowance and normal salary for up to 20 working days."
+        },
+        {
+          "number": 2,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield Instruments - Leave Policy, United Kingdom\n\nThis policy applies to everyone employed by Larkfield Instruments in the United Kingdom. Staff in Germany follow a separate policy.\n\nAnnual leave. Full-time employees receive 25 days of annual leave per calendar year, plus public holidays. Part-time employees receive a proportional amount based on their contracted hours. Leave is booked in the Tempora portal and must be approved by your line manager at least two weeks in advance for absences longer than three days.\n\nCarrying over. Up to 5 unused days can be carried into the next year. They must be taken before 31 March, after which they expire without payment.\n\nSickness. Tell your manager before 9:30 on the first day of illness. You can certify yourself for the first seven calendar days; from the eighth day a note from a doctor is required. Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks."
+        },
+        {
+          "number": 3,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Larkfield Instruments - Leave Policy, Germany\n\nThis policy applies to everyone employed by Larkfield Instruments GmbH in Germany. Staff in the United Kingdom follow a separate policy.\n\nAnnual leave. Full-time employees receive 30 days of annual leave per calendar year, plus the public holidays of the federal state in which they work. Part-time employees receive a proportional amount based on their working days per week. Leave is booked in the Tempora portal and must be approved by your line manager at least three weeks in advance for absences longer than five days.\n\nCarrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment."
+        },
+        {
+          "number": 4,
+          "title": "Larkfield Instruments - Leave Policy, United Kingdom",
+          "text": "Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks.\n\nFamily. Birth mothers may take up to 52 weeks of maternity leave, of which the first 26 weeks are paid at full salary. Partners receive 6 weeks at full pay, to be used within the first year after the birth or adoption.\n\nBereavement. Five paid days are available after the death of a close relative, and one paid day for the funeral of a friend or colleague. Managers can extend this without approval from HR.\n\nUnpaid sabbatical. After five years of service, employees may request an unpaid break of one to six months. Requests go to the head of department and are answered within 30 days. Pension contributions pause during the break, while private medical cover continues."
+        },
+        {
+          "number": 5,
+          "title": "Larkfield Instruments - Leave Policy, Germany",
+          "text": "Carrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment.\n\nSickness. Tell your manager before 9:00 on the first day of illness. A medical certificate is required from the fourth calendar day. Larkfield pays full salary for the first six weeks of an illness. After that, the statutory health insurer pays sickness benefit, and Larkfield tops it up to 90 percent of net salary for another six weeks.\n\nFamily. Maternity protection starts 6 weeks before the expected birth and ends 8 weeks after it. Parental leave of up to three years per child can be requested in writing no later than seven weeks before it begins. Partners receive 10 paid days directly after the birth.\n\nBereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave."
+        },
+        {
+          "number": 6,
+          "title": "Supply Agreement between Larkfield Instruments and Velmar Plastics",
+          "text": "For each full week of delay, Larkfield may deduct 2 percent of the value of the order, up to a maximum of 10 percent.\n\nQuality. No more than 0.5 percent of a delivery may be faulty. If more pieces are faulty, Larkfield may refuse the whole delivery. Faults must be reported within 15 working days of arrival. Velmar keeps samples of every batch for two years.\n\nPayment. Invoices are due within 60 days. If Larkfield pays within 14 days, it may deduct 2 percent.\n\nTools. The moulds are the property of Larkfield. Velmar stores and insures them free of charge and returns them within 10 days after the end of the agreement.\n\nLiability. The liability of each side is limited to 250,000 pounds per year, except for intent and injury to persons.\n\nEnding the agreement early. Either side may end the agreement with 30 days notice if the other side breaks an important duty and does not correct this after a written warning. The agreement is governed by the law of England and Wales."
+        }
+      ],
+      "rejected_references": []
+    },
+    {
+      "id": "F06",
+      "category": "transfer",
+      "question": "Do customers without a Priority contract receive a loan device during a repair?",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "The sources do not state whether customers without a Priority contract receive a loan device during a repair [1][4].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "warranty-and-returns.txt"
+        },
+        {
+          "number": 4,
+          "file": "warranty-and-returns.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1797,
+      "output_tokens": 23,
+      "model_ms": 1328,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Larkfield Instruments - Warranty and Returns",
+          "text": "Customers with a Priority contract receive a loan device by the next working day.\n\nReturning unwanted goods. Unused products in their original packaging can be sent back within 30 days of delivery for a full refund. After that, and up to 90 days, a credit note minus a 15 percent restocking fee is issued. Calibrated devices and custom probes cannot be returned.\n\nRefunds. Money is returned to the original method of payment within 14 days after the goods have been inspected.\n\nRepairs outside the warranty. A diagnosis costs 60 pounds, which is deducted from the bill if you go ahead with the repair. Quotes are valid for 30 days. Devices that are not collected within six months are recycled.\n\nOld devices. Larkfield takes back old loggers of any brand free of charge for recycling. Delete your readings first. On request, we confirm in writing that the memory has been destroyed."
+        },
+        {
+          "number": 2,
+          "title": "Incident Report INC-2291 - Cloud Outage on 11 March 2026",
+          "text": "The value was reviewed by a colleague, who did not notice it. The test environment has only 40 devices, so the limit was never reached there.\n\nWhy it took so long to notice. Monitoring checked whether the broker was running, but not how many devices were connected. The broker was running the whole time.\n\nConsequences. Three pharmacies had to discard vaccines, because they noticed too late that their refrigerators were too warm. Larkfield compensated them with a total of 18,600 pounds. All affected customers received a credit of one month.\n\nActions. An alert now fires when the number of connected devices falls by more than 10 percent in five minutes. Changes to limits are checked automatically against the previous value. Changes to the broker are first rolled out to 2 percent of the devices. The mobile app now shows a warning if a logger has not reported for 60 minutes. The owner of these actions is Ines Albrecht, and all of them were completed by 30 April 2026."
+        },
+        {
+          "number": 3,
+          "title": "Incident Report INC-2291 - Cloud Outage on 11 March 2026",
+          "text": "The owner of these actions is Ines Albrecht, and all of them were completed by 30 April 2026.\n\nLessons. A running service is not the same as a working service. Measure what customers experience."
+        },
+        {
+          "number": 4,
+          "title": "Larkfield Instruments - Warranty and Returns",
+          "text": "Larkfield Instruments - Warranty and Returns\n\nWarranty. Loggers are covered for 36 months from the date of delivery. Probes and replaceable sensor modules are covered for 12 months. Batteries are excluded. The warranty ends if the housing has been opened or the serial number has been removed.\n\nMaking a claim. Request a return number in the customer portal and write it on the outside of the parcel. Parcels without a return number are refused. Include a short description of the fault and, if possible, the error code. Larkfield pays for shipping if the fault is covered.\n\nRepair times. Covered devices are repaired or replaced within 10 working days of arrival. Customers with a Priority contract receive a loan device by the next working day."
+        },
+        {
+          "number": 5,
+          "title": "Supply Agreement between Larkfield Instruments and Velmar Plastics",
+          "text": "For each full week of delay, Larkfield may deduct 2 percent of the value of the order, up to a maximum of 10 percent.\n\nQuality. No more than 0.5 percent of a delivery may be faulty. If more pieces are faulty, Larkfield may refuse the whole delivery. Faults must be reported within 15 working days of arrival. Velmar keeps samples of every batch for two years.\n\nPayment. Invoices are due within 60 days. If Larkfield pays within 14 days, it may deduct 2 percent.\n\nTools. The moulds are the property of Larkfield. Velmar stores and insures them free of charge and returns them within 10 days after the end of the agreement.\n\nLiability. The liability of each side is limited to 250,000 pounds per year, except for intent and injury to persons.\n\nEnding the agreement early. Either side may end the agreement with 30 days notice if the other side breaks an important duty and does not correct this after a written warning. The agreement is governed by the law of England and Wales."
+        },
+        {
+          "number": 6,
+          "title": "Larkfield Instruments - Information Security Rules",
+          "text": "Larkfield Instruments - Information Security Rules\n\nPasswords. Passwords must have at least 14 characters and must not be used for any other service. Store them in the company password manager, Keyhaven. Passwords are changed only if there is a reason to believe that somebody else knows them; there is no regular change.\n\nSecond factor. Every account needs a second factor. Use the authenticator app or a hardware key. Codes by text message are no longer accepted since January 2026. If you lose your phone, the service desk can issue a temporary code that is valid for eight hours, after a video call to confirm who you are.\n\nLaptops. Hard disks are encrypted. Screens lock after five minutes. Do not leave a laptop in a parked car, not even in the boot. Report theft or loss to the service desk within one hour, at any time of day, on extension 5500."
+        }
+      ],
+      "rejected_references": []
+    }
+  ]
+}

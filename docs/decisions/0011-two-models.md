@@ -1,8 +1,9 @@
-# ADR 0011 — Two models: commands, rules and one backup try
+# ADR 0011 — Commands, and a second model as the backup
 
-- Status: implemented, tested with simulated replies only. Not switched on: `LLM_SECOND_PROVIDER` is `none` and
+- Status: implemented. Not switched on: `LLM_SECOND_PROVIDER` is `none` and
   `LLM_ROUTING` is `off`.
-- Date: 2026-12-21
+- Date: 2026-12-21. Changed the same day after [a comparison](../benchmarks/two-models.md): the main model also answers the
+  commands, and the second one is only the backup.
 
 ## Which model answers
 
@@ -11,15 +12,16 @@
 
 | Situation | Model | `route_reason` |
 |---|---|---|
-| The person starts with `/compare`, `/summarize` or `/reason` | second | `command:compare`, ... |
-| No command, and `LLM_ROUTING=rules` finds a harder question | second | `rule:compare`, `rule:summarize`, `rule:reasoning`, `rule:multi_part` |
-| No command, and the rules find nothing special | main | `rule:simple` |
-| No command, rules off | main | empty |
+| The person starts with `/compare`, `/summarize` or `/reason` | main | `command:compare`, ... |
+| No command | main | empty |
+| `LLM_ROUTING=rules`: a command, or the rules find a harder question | second | `command:compare`, ..., `rule:compare`, `rule:summarize`, `rule:reasoning`, `rule:multi_part` |
+| `LLM_ROUTING=rules`: nothing special | main | `rule:simple` |
 
 - **Fixed rules, no AI** (`services/routing.py`). An AI that chooses would cost one more request for every question. Rules
   are free, instant and easy to test. They see words, not the meaning: "Which project is cheaper?" counts as simple. They
   know only English. A wrong choice is not dangerous, because both models get the same passages and both answers must pass the
-  same check. The rules stay off until a comparison shows that the second model is better for these questions.
+  same check. **The rules stay off:** in [a comparison](../benchmarks/two-models.md) with 15
+  harder questions, the second model was not better (11 right, main model 14).
 - **Commands** also add a task to the instructions, after all the usual rules. The command itself is removed before the
   search and is not sent. An unknown command, or one without a question, gives a hint; nothing is sent or stored.
 - With one model, commands work too, and that model answers them. **In test mode there is never a second model**, whatever
@@ -53,7 +55,7 @@ available, a saved answer of the backup is used before the backup is asked. As s
 
 ## Limits
 
-- No real call was made with two models. Whether GPT-OSS is better, and how often its citations are rejected, is not known.
+- Only the single models were tried with real calls, not the commands and the backup.
 - While a model's quota is used up, each new question still tries it first. That costs a moment, but no quota.
 - `/summarize` summarizes the passages the search finds (at most 6), not a whole document. `/compare` searches once for the whole
   text, so one side can get fewer passages. Both prompts tell the model to say what is missing.

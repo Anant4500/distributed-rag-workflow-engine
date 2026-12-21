@@ -2,7 +2,6 @@ import { type FormEvent, type KeyboardEvent, useId, useRef, useState } from 'rea
 
 import { Button } from '../../components/ui'
 import { COMMANDS, type Command, commandOf, commandProblem, suggestions, withCommand } from './commands'
-import { modelName } from './providers'
 import type { AIInfo } from './queries'
 
 /** The question box, with a menu that opens after typing "/" and buttons that do the same. */
@@ -108,11 +107,6 @@ export function QuestionForm({
                   </li>
                 ))}
               </ul>
-              {info.second_model && (
-                <p className="px-3 py-1 text-xs text-slate-500">
-                  Commands are answered by {modelName(info.second_model)}.
-                </p>
-              )}
             </div>
           )}
         </div>

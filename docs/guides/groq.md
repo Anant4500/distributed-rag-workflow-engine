@@ -1,7 +1,7 @@
 # Using Groq (GPT-OSS 120B)
 
-The app works without this: the default provider is `fake`. **No real call to Groq has been made yet.** The
-adapter was only tested with simulated replies. Facts below were read from Groq's public pages on 2026-12-21
+The app works without this: the default provider is `fake`. It was [tried with 17 real
+requests](../benchmarks/two-models.md): 15 answers, all with valid citations, and 2 closed connections. Facts below were read from Groq's public pages on 2026-12-21
 and **can change**, so check them yourself first.
 
 ## Before you start
@@ -59,9 +59,9 @@ LLM_PROVIDER=gemini
 LLM_SECOND_PROVIDER=groq
 ```
 
-Both keys must be set. Groq answers `/compare`, `/summarize` and `/reason`, Gemini everything else, and each is the backup
-of the other. `LLM_ROUTING=rules` also sends questions with words such as "compare" or "why" to Groq; we have not measured
-yet whether that helps. How it works: [ADR 0011](../decisions/0011-two-models.md).
+Both keys must be set. Gemini answers everything, and Groq is asked only if Gemini is busy, too slow or down.
+`LLM_ROUTING=rules` sends commands and questions with words such as "compare" or "why" to Groq, but [that did not
+help](../benchmarks/two-models.md) in our test. How it works: [ADR 0011](../decisions/0011-two-models.md).
 
 ## Go back
 

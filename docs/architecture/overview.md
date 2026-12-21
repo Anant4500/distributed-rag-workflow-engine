@@ -92,7 +92,7 @@ messages, crashes and retries: [ADR 0007](../decisions/0007-async-ingestion.md).
 ## Answering a question
 
 ```
-question -> take off a command such as /compare, choose the model
+question -> take off a command such as /compare
          -> same question answered before, and nothing changed since? reuse that answer (no model)
          -> embed locally -> compare with this organization's chunks
          -> external provider? only documents with "Allow external AI"

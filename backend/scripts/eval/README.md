@@ -138,3 +138,43 @@ read [the guide](../../../docs/guides/gemini.md) first. The test database must e
 - **Result:** `problems` is an automatic check of citations and a few words. It is strict: an answer such as
   "the documents do not say this [1]" counts as answered. So a person must read each answer.
   `answer_was_sent` is false if the search had already missed the passage.
+
+## Compare two real models
+
+`compare.py` asks Gemini and GPT-OSS on Groq the same 15 harder questions about `documents/`. It is for one decision:
+should the app send harder questions to the second model by itself (`LLM_ROUTING=rules`,
+[ADR 0011](../../../docs/decisions/0011-two-models.md))? The answer so far is
+[no](../../../docs/benchmarks/two-models.md).
+
+```powershell
+cd backend
+uv run python -m scripts.eval.compare
+uv run python -m scripts.eval.compare --check-search
+uv run python -m scripts.eval.compare --send-to-google-and-groq --only H01 --save ../docs/benchmarks/new-one.json
+```
+
+The first two send nothing. The third needs `LLM_API_KEY` and `GROQ_API_KEY` in `.env`; read both guides first
+([Gemini](../../../docs/guides/gemini.md), [Groq](../../../docs/guides/groq.md)).
+
+**Questions** (`hard_questions.json`): 5 comparisons, 3 summaries, 5 that need reasoning, 2 with several parts. The facts that a
+right answer needs, and what makes it wrong, were written down before any model saw them. The app's search finds all
+needed quotes for each question. That does not prove that a passage is clear by itself: see the results.
+
+**Fair comparison:**
+
+- Both models get exactly the same instructions and passages, without a command. The script stops if they differ.
+- **Limit:** 40 requests for both models together, over all runs, counted in `compare-requests.log` before sending. A run
+  that could need more than what is left does not start. Nothing is repeated automatically.
+- Only a technical failure may be asked again (`--only H07 --models groq`). A bad answer or a rejected citation stays.
+- `--sheet` writes the answers for grading without the names of the models. `--grades` then adds them up.
+
+**The rule, fixed before the first call:** automatic routing is suggested only if all 15 questions have a real result from both
+models, Groq has at least 2 more right answers, and Groq has no more rejected citations than Gemini.
+
+**Follow-up:** `--follow-up` asks only Gemini 9 questions, 3 that had mistakes and 6 new ones, to see whether titles and clearer
+instructions help. It has its own limit of 12 requests, and 9 are used.
+[Result](../../../docs/benchmarks/two-models.md#follow-up-titles-and-clearer-instructions): 7 of 9 right. `follow_up_questions.json` was also written before any answer was
+seen.
+
+**Limits:** 15 questions, asked once, by the author of the documents and of the code. A difference of 2 can be luck. The style of
+an answer may give away the model, so the grading is not perfectly blind.

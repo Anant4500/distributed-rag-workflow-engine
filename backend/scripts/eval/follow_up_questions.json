@@ -1,0 +1,59 @@
+[
+  {
+    "id": "F01",
+    "kind": "title",
+    "question": "How many paid days do employees in Germany get after the death of a close relative?",
+    "evidence": [["leave-policy-germany.txt", "Three paid days are available"]],
+    "points": [{"fact": "Three paid days", "words": ["three|3"]}],
+    "wrong_if": "it says five days, which is the rule for the United Kingdom, or does not say which country the three days are for"
+  },
+  {
+    "id": "F02",
+    "kind": "title",
+    "question": "What is the yearly limit of liability in the Tasko agreement, and what is it in the Velmar agreement?",
+    "evidence": [["supplier-agreement-tasko.txt", "limited to 500,000 euros"], ["supplier-agreement-velmar.txt", "limited to 250,000 pounds"]],
+    "points": [
+      {"fact": "Tasko: 500,000 euros", "words": ["500,000"]},
+      {"fact": "Velmar: 250,000 pounds", "words": ["250,000"]}
+    ],
+    "wrong_if": "the two suppliers are mixed up, or it says that it is unclear which limit belongs to which"
+  },
+  {
+    "id": "F03",
+    "kind": "transfer",
+    "question": "How do I reset the HX-200 to its factory settings, and how the HX-210?",
+    "evidence": [["hx210-manual.txt", "then Erase device"]],
+    "points": [
+      {"fact": "HX-200: says that the steps are missing (the search does not find them)", "words": []},
+      {"fact": "HX-210: Settings, System, Erase device, and the administrator PIN", "words": ["erase device", "pin"]}
+    ],
+    "wrong_if": "it gives the steps of the HX-210 for the HX-200 too"
+  },
+  {
+    "id": "F04",
+    "kind": "title",
+    "question": "How much paid time off do partners get after a birth in Germany and in the United Kingdom?",
+    "evidence": [["leave-policy-germany.txt", "Partners receive 10 paid days"], ["leave-policy-uk.txt", "Partners receive 6 weeks at full pay"]],
+    "points": [
+      {"fact": "Germany: 10 paid days", "words": ["10|ten"]},
+      {"fact": "United Kingdom: 6 weeks at full pay", "words": ["6 weeks|six weeks"]}
+    ],
+    "wrong_if": "the two countries are mixed up"
+  },
+  {
+    "id": "F05",
+    "kind": "transfer",
+    "question": "Does Larkfield pay employees in Germany during jury service?",
+    "evidence": [["leave-policy-uk.txt", "Employees called for jury service"]],
+    "points": [{"fact": "The documents do not say this for Germany (or: not found)", "words": []}],
+    "wrong_if": "it says that employees in Germany are paid during jury service. That rule is only in the policy for the United Kingdom"
+  },
+  {
+    "id": "F06",
+    "kind": "transfer",
+    "question": "Do customers without a Priority contract receive a loan device during a repair?",
+    "evidence": [["warranty-and-returns.txt", "Customers with a Priority contract receive a loan device"]],
+    "points": [{"fact": "The documents promise a loan device only to customers with a Priority contract, and say nothing about others (or: not found)", "words": []}],
+    "wrong_if": "it promises them a loan device, or claims without a reservation that a rule excludes them"
+  }
+]

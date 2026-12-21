@@ -1,0 +1,101 @@
+{
+  "created": "2026-12-21T14:07:33+00:00",
+  "models": {
+    "groq": "openai/gpt-oss-120b"
+  },
+  "thinking_level": "low",
+  "reasoning_effort": "medium",
+  "retrieval_mode": "vector",
+  "stopped_early": null,
+  "requests": 1,
+  "questions": [
+    {
+      "id": "H12",
+      "kind": "reasoning",
+      "question": "An employee in the United Kingdom has been ill for 14 weeks without a break, for the first time this year. Explain how much salary they get for these weeks.",
+      "evidence": [
+        [
+          "leave-policy-uk.txt",
+          "full salary for the first 12 weeks"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "Weeks 1 to 12: full salary",
+          "words": [
+            "12|twelve",
+            "full"
+          ]
+        },
+        {
+          "fact": "Weeks 13 and 14: half salary",
+          "words": [
+            "half"
+          ]
+        }
+      ],
+      "wrong_if": "it uses the German rule, or says that all 14 weeks are paid in full"
+    }
+  ],
+  "results": [
+    {
+      "id": "H12",
+      "category": "reasoning",
+      "question": "An employee in the United Kingdom has been ill for 14 weeks without a break, for the first time this year. Explain how much salary they get for these weeks.",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "The sources give different sickness‑pay rules for Larkfield in the United Kingdom.\n\n* **Sources 1 and 3** say the company pays the employee’s full salary for the first 12 weeks of any sickness spell in a rolling twelve‑month period and then half salary for the next 12 weeks. Thus, for a 14‑week illness the employee would receive full salary for weeks 1‑12 and half salary for weeks 13‑14 [1][3].\n\n* **Source 2** states that Larkfield pays full salary for the first 6 weeks of an illness, after which the statutory health insurer pays a sickness benefit and Larkfield tops it up to 90 percent of net salary for another 6 weeks. The policy described stops after 12 weeks, and the source does not say what is paid for weeks 13‑14 [2].\n\nBecause the sources disagree, both sets of rules are reported. The first two sources give a clear answer for the full 14 weeks; the third source only covers the first 12 weeks.",
+      "cited": [
+        {
+          "number": 1,
+          "file": "leave-policy-uk.txt"
+        },
+        {
+          "number": 2,
+          "file": "leave-policy-germany.txt"
+        },
+        {
+          "number": 3,
+          "file": "leave-policy-uk.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1362,
+      "output_tokens": 696,
+      "model_ms": 1719,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "text": "Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks.\n\nFamily. Birth mothers may take up to 52 weeks of maternity leave, of which the first 26 weeks are paid at full salary. Partners receive 6 weeks at full pay, to be used within the first year after the birth or adoption.\n\nBereavement. Five paid days are available after the death of a close relative, and one paid day for the funeral of a friend or colleague. Managers can extend this without approval from HR.\n\nUnpaid sabbatical. After five years of service, employees may request an unpaid break of one to six months. Requests go to the head of department and are answered within 30 days. Pension contributions pause during the break, while private medical cover continues."
+        },
+        {
+          "number": 2,
+          "text": "Carrying over. Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment.\n\nSickness. Tell your manager before 9:00 on the first day of illness. A medical certificate is required from the fourth calendar day. Larkfield pays full salary for the first six weeks of an illness. After that, the statutory health insurer pays sickness benefit, and Larkfield tops it up to 90 percent of net salary for another six weeks.\n\nFamily. Maternity protection starts 6 weeks before the expected birth and ends 8 weeks after it. Parental leave of up to three years per child can be requested in writing no later than seven weeks before it begins. Partners receive 10 paid days directly after the birth.\n\nBereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave."
+        },
+        {
+          "number": 3,
+          "text": "Larkfield Instruments - Leave Policy, United Kingdom\n\nThis policy applies to everyone employed by Larkfield Instruments in the United Kingdom. Staff in Germany follow a separate policy.\n\nAnnual leave. Full-time employees receive 25 days of annual leave per calendar year, plus public holidays. Part-time employees receive a proportional amount based on their contracted hours. Leave is booked in the Tempora portal and must be approved by your line manager at least two weeks in advance for absences longer than three days.\n\nCarrying over. Up to 5 unused days can be carried into the next year. They must be taken before 31 March, after which they expire without payment.\n\nSickness. Tell your manager before 9:30 on the first day of illness. You can certify yourself for the first seven calendar days; from the eighth day a note from a doctor is required. Larkfield pays full salary for the first 12 weeks of sickness in any rolling twelve-month period and half salary for the following 12 weeks."
+        },
+        {
+          "number": 4,
+          "text": "Bereavement. Three paid days are available after the death of a close relative. Further days can be taken as annual leave.\n\nEducational leave. Employees may take five paid days per year for recognised courses, if their federal state provides for it. The course certificate must be sent to HR within one month.\n\nMoving house. One paid day is available per calendar year for moving to a new home."
+        },
+        {
+          "number": 5,
+          "text": "Pension contributions pause during the break, while private medical cover continues.\n\nJury service. Employees called for jury service are released for as long as the court needs them. Larkfield pays the difference between the court allowance and normal salary for up to 20 working days."
+        },
+        {
+          "number": 6,
+          "text": "Production and laboratory staff agree on remote days with their manager.\n\nLearning. Each employee has a budget of 1,200 pounds per year for courses, books and conferences. Language classes in English and German are free of charge and take place during working hours.\n\nRecommending a colleague. If somebody you recommended is hired and passes probation, you receive a bonus of 1,500 pounds."
+        }
+      ],
+      "rejected_references": []
+    }
+  ]
+}

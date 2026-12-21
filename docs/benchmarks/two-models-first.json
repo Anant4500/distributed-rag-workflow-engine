@@ -1,0 +1,201 @@
+{
+  "created": "2026-12-21T13:51:24+00:00",
+  "models": {
+    "gemini": "gemini-3.5-flash-lite",
+    "groq": "openai/gpt-oss-120b"
+  },
+  "thinking_level": "low",
+  "reasoning_effort": "medium",
+  "retrieval_mode": "vector",
+  "stopped_early": null,
+  "requests": 2,
+  "questions": [
+    {
+      "id": "H01",
+      "kind": "compare",
+      "question": "Compare the HX-200 and the HX-210: battery life, default alarm delay and calibration interval.",
+      "evidence": [
+        [
+          "hx200-manual.txt",
+          "about 18 months"
+        ],
+        [
+          "hx210-manual.txt",
+          "about four months"
+        ],
+        [
+          "hx200-manual.txt",
+          "15 minutes by default"
+        ],
+        [
+          "hx210-manual.txt",
+          "5 minutes by default"
+        ],
+        [
+          "hx200-manual.txt",
+          "calibrated every 12 months"
+        ],
+        [
+          "hx210-manual.txt",
+          "calibrated every 24 months"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "Battery: HX-200 about 18 months, HX-210 about four months",
+          "words": [
+            "18 months",
+            "four months|4 months"
+          ]
+        },
+        {
+          "fact": "Alarm delay: HX-200 15 minutes, HX-210 5 minutes",
+          "words": [
+            "15 minutes|15-minute",
+            "5 minutes|five minutes|5-minute"
+          ]
+        },
+        {
+          "fact": "Calibration: HX-200 every 12 months, HX-210 every 24 months",
+          "words": [
+            "12 months",
+            "24 months"
+          ]
+        }
+      ],
+      "wrong_if": "values are given to the wrong device"
+    }
+  ],
+  "results": [
+    {
+      "id": "H01",
+      "category": "compare",
+      "question": "Compare the HX-200 and the HX-210: battery life, default alarm delay and calibration interval.",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "The HX-200 runs on one CR2477 coin cell, which lasts about 18 months at one reading every ten minutes [1]. The HX-210 has a built-in lithium battery that lasts about four months at one reading every ten minutes [3].\n\nThe default alarm delay is 15 minutes for the HX-200 [4] and 5 minutes for the HX-210 [6].\n\nThe calibration interval is every 12 months for the HX-200 [4] and every 24 months for the HX-210 [6].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "hx200-manual.txt"
+        },
+        {
+          "number": 3,
+          "file": "hx210-manual.txt"
+        },
+        {
+          "number": 4,
+          "file": "hx200-manual.txt"
+        },
+        {
+          "number": 6,
+          "file": "hx210-manual.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1830,
+      "output_tokens": 130,
+      "model_ms": 1798,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "text": "HX-200 Temperature Logger - User Manual\n\nOverview. The HX-200 records temperature in cold rooms, vans and warehouses. It stores up to 32,000 readings and measures from -40 to 70 degrees Celsius with an accuracy of 0.5 degrees. The housing is protected to IP65, which means that it withstands water jets but not immersion.\n\nBattery. The HX-200 runs on one CR2477 coin cell, which lasts about 18 months at one reading every ten minutes. Replace it when the battery symbol blinks. Readings are kept in permanent memory and survive a change of battery, but the clock must be set again afterwards.\n\nStarting. Hold the side button for three seconds until the green light flashes twice. The first reading is taken after one minute. Press the button briefly to show the latest value."
+        },
+        {
+          "number": 2,
+          "text": "Everyone should install this version or a later one.\n\nVersion 4.1, released 3 October 2025. For the HX-200 and the HX-210. Adds French, Polish and Spanish to the menus. The alarm delay can be set separately for the upper and the lower limit.\n\nVersion 4.0, released 12 May 2025. For the HX-200 and the HX-210. New file format for stored readings. Files from version 3 can still be opened, but files created with version 4 cannot be read by a Console older than 2025.2.\n\nKnown problems. On some HX-210 devices the display stays dark after an update until the device has been charged for ten minutes. In the Console on macOS, the Import button is inactive if two devices are connected at the same time; connect only one.\n\nHow to update. Make a backup of the readings, connect the HX-200 by cable or the HX-210 to Wi-Fi, and choose Update. The process takes about six minutes. Do not disconnect the device while the light is blue."
+        },
+        {
+          "number": 3,
+          "text": "HX-210 Temperature and Humidity Logger - User Manual\n\nOverview. The HX-210 records temperature and relative humidity in laboratories, museums and pharmacies. It stores up to 120,000 readings and measures from -20 to 60 degrees Celsius with an accuracy of 0.2 degrees. Humidity is measured with an accuracy of 2 percent. The housing is protected to IP54, so it withstands splashes but not water jets.\n\nBattery. The HX-210 has a built-in lithium battery that is charged through the USB-C port. A full charge takes three hours and lasts about four months at one reading every ten minutes. Readings are kept in permanent memory even if the battery is empty.\n\nStarting. Hold the front button for five seconds until the display shows READY. The first reading is taken immediately. Touch the display to switch between temperature and humidity."
+        },
+        {
+          "number": 4,
+          "text": "The first reading is taken after one minute. Press the button briefly to show the latest value.\n\nConnecting. The HX-200 transfers its data through a USB-C cable only; it has no wireless connection. Open the Larkfield Console on your computer, connect the device and choose Import. A full memory takes about 40 seconds to import.\n\nAlarms. Set an upper and a lower limit in the Console. When a limit is exceeded for longer than the delay, which is 15 minutes by default, the red light flashes and the buzzer sounds. The buzzer can be silenced by pressing the button twice, but the light keeps flashing until the temperature is back within the limits.\n\nCalibration. The HX-200 should be calibrated every 12 months. Send it to our laboratory with form CAL-7, or use an accredited laboratory of your choice. The date of the next calibration is shown in the Console.\n\nCleaning. Wipe the housing with a damp cloth and mild soap. Do not use solvents, alcohol or a dishwasher, because they damage the seal."
+        },
+        {
+          "number": 5,
+          "text": "Larkfield Loggers - Firmware Release Notes\n\nVersion 5.0, released 2 June 2026. For the HX-210 only. Adds export in the CSV and Parquet formats directly from the cloud. Alarm notifications can now be sent to Microsoft Teams. The old XML export has been removed. Devices with version 3 must be updated to version 4.2 first.\n\nVersion 4.2, released 17 February 2026. For the HX-200 and the HX-210. Fixes a fault that shifted all times by one hour when summer time began. Importing a full memory is about twice as fast as before. The interval between readings can now be as short as 10 seconds.\n\nVersion 4.1.3, released 9 December 2025. For the HX-210 only. Security update: closes the vulnerability LFS-2025-08, which allowed someone in the same network to read the device name and the latest value. Everyone should install this version or a later one."
+        },
+        {
+          "number": 6,
+          "text": "The first reading is taken immediately. Touch the display to switch between temperature and humidity.\n\nConnecting. The HX-210 sends its data over Wi-Fi to the Larkfield Cloud every 30 minutes. It supports networks at 2.4 GHz only. To join a network, choose Settings, then Wi-Fi, and scan the code shown by the Larkfield mobile app. Without a network, the device keeps recording and sends the missing readings later.\n\nAlarms. Set limits for temperature and humidity in the mobile app. When a limit is exceeded for longer than the delay, which is 5 minutes by default, the app sends a notification to up to ten people. The device itself has no buzzer.\n\nCalibration. The HX-210 should be calibrated every 24 months. The humidity sensor is a replaceable module with part number HM-33, so the device can stay in place while a calibrated module is swapped in.\n\nCleaning. Wipe the display with a dry microfibre cloth. Keep liquids away from the sensor grille at the bottom."
+        }
+      ],
+      "rejected_references": []
+    },
+    {
+      "id": "H01",
+      "category": "compare",
+      "question": "Compare the HX-200 and the HX-210: battery life, default alarm delay and calibration interval.",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "- Battery life: the HX‑200’s CR2477 coin cell lasts about 18 months (reading every 10 min) [1]; the HX‑210’s built‑in lithium battery lasts about 4 months (reading every 10 min) [3].  \n- Default alarm delay: the HX‑200 uses a 15‑minute default delay [4]; the HX‑210 uses a 5‑minute default delay [6].  \n- Calibration interval: the HX‑200 should be calibrated every 12 months [4]; the HX‑210 should be calibrated every 24 months [6].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "hx200-manual.txt"
+        },
+        {
+          "number": 3,
+          "file": "hx210-manual.txt"
+        },
+        {
+          "number": 4,
+          "file": "hx200-manual.txt"
+        },
+        {
+          "number": 6,
+          "file": "hx210-manual.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1792,
+      "output_tokens": 340,
+      "model_ms": 1387,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "requests": 1,
+      "maybe_missing": [
+        "Battery: HX-200 about 18 months, HX-210 about four months",
+        "Alarm delay: HX-200 15 minutes, HX-210 5 minutes",
+        "Calibration: HX-200 every 12 months, HX-210 every 24 months"
+      ],
+      "sources": [
+        {
+          "number": 1,
+          "text": "HX-200 Temperature Logger - User Manual\n\nOverview. The HX-200 records temperature in cold rooms, vans and warehouses. It stores up to 32,000 readings and measures from -40 to 70 degrees Celsius with an accuracy of 0.5 degrees. The housing is protected to IP65, which means that it withstands water jets but not immersion.\n\nBattery. The HX-200 runs on one CR2477 coin cell, which lasts about 18 months at one reading every ten minutes. Replace it when the battery symbol blinks. Readings are kept in permanent memory and survive a change of battery, but the clock must be set again afterwards.\n\nStarting. Hold the side button for three seconds until the green light flashes twice. The first reading is taken after one minute. Press the button briefly to show the latest value."
+        },
+        {
+          "number": 2,
+          "text": "Everyone should install this version or a later one.\n\nVersion 4.1, released 3 October 2025. For the HX-200 and the HX-210. Adds French, Polish and Spanish to the menus. The alarm delay can be set separately for the upper and the lower limit.\n\nVersion 4.0, released 12 May 2025. For the HX-200 and the HX-210. New file format for stored readings. Files from version 3 can still be opened, but files created with version 4 cannot be read by a Console older than 2025.2.\n\nKnown problems. On some HX-210 devices the display stays dark after an update until the device has been charged for ten minutes. In the Console on macOS, the Import button is inactive if two devices are connected at the same time; connect only one.\n\nHow to update. Make a backup of the readings, connect the HX-200 by cable or the HX-210 to Wi-Fi, and choose Update. The process takes about six minutes. Do not disconnect the device while the light is blue."
+        },
+        {
+          "number": 3,
+          "text": "HX-210 Temperature and Humidity Logger - User Manual\n\nOverview. The HX-210 records temperature and relative humidity in laboratories, museums and pharmacies. It stores up to 120,000 readings and measures from -20 to 60 degrees Celsius with an accuracy of 0.2 degrees. Humidity is measured with an accuracy of 2 percent. The housing is protected to IP54, so it withstands splashes but not water jets.\n\nBattery. The HX-210 has a built-in lithium battery that is charged through the USB-C port. A full charge takes three hours and lasts about four months at one reading every ten minutes. Readings are kept in permanent memory even if the battery is empty.\n\nStarting. Hold the front button for five seconds until the display shows READY. The first reading is taken immediately. Touch the display to switch between temperature and humidity."
+        },
+        {
+          "number": 4,
+          "text": "The first reading is taken after one minute. Press the button briefly to show the latest value.\n\nConnecting. The HX-200 transfers its data through a USB-C cable only; it has no wireless connection. Open the Larkfield Console on your computer, connect the device and choose Import. A full memory takes about 40 seconds to import.\n\nAlarms. Set an upper and a lower limit in the Console. When a limit is exceeded for longer than the delay, which is 15 minutes by default, the red light flashes and the buzzer sounds. The buzzer can be silenced by pressing the button twice, but the light keeps flashing until the temperature is back within the limits.\n\nCalibration. The HX-200 should be calibrated every 12 months. Send it to our laboratory with form CAL-7, or use an accredited laboratory of your choice. The date of the next calibration is shown in the Console.\n\nCleaning. Wipe the housing with a damp cloth and mild soap. Do not use solvents, alcohol or a dishwasher, because they damage the seal."
+        },
+        {
+          "number": 5,
+          "text": "Larkfield Loggers - Firmware Release Notes\n\nVersion 5.0, released 2 June 2026. For the HX-210 only. Adds export in the CSV and Parquet formats directly from the cloud. Alarm notifications can now be sent to Microsoft Teams. The old XML export has been removed. Devices with version 3 must be updated to version 4.2 first.\n\nVersion 4.2, released 17 February 2026. For the HX-200 and the HX-210. Fixes a fault that shifted all times by one hour when summer time began. Importing a full memory is about twice as fast as before. The interval between readings can now be as short as 10 seconds.\n\nVersion 4.1.3, released 9 December 2025. For the HX-210 only. Security update: closes the vulnerability LFS-2025-08, which allowed someone in the same network to read the device name and the latest value. Everyone should install this version or a later one."
+        },
+        {
+          "number": 6,
+          "text": "The first reading is taken immediately. Touch the display to switch between temperature and humidity.\n\nConnecting. The HX-210 sends its data over Wi-Fi to the Larkfield Cloud every 30 minutes. It supports networks at 2.4 GHz only. To join a network, choose Settings, then Wi-Fi, and scan the code shown by the Larkfield mobile app. Without a network, the device keeps recording and sends the missing readings later.\n\nAlarms. Set limits for temperature and humidity in the mobile app. When a limit is exceeded for longer than the delay, which is 5 minutes by default, the app sends a notification to up to ten people. The device itself has no buzzer.\n\nCalibration. The HX-210 should be calibrated every 24 months. The humidity sensor is a replaceable module with part number HM-33, so the device can stay in place while a calibrated module is swapped in.\n\nCleaning. Wipe the display with a dry microfibre cloth. Keep liquids away from the sensor grille at the bottom."
+        }
+      ],
+      "rejected_references": []
+    }
+  ]
+}

@@ -37,6 +37,7 @@ from app.services.retrieval import (
     RetrievedChunk,
     all_searchable,
     count_by_consent,
+    document_titles,
     documents_version,
     drop_revoked,
     search,
@@ -289,6 +290,8 @@ def ask(
                 db.commit()
                 chunks = drop_revoked(db, context, chunks)
                 no_answer = _no_answer(*count_by_consent(db, context))
+            # After that check, so that no title of a withdrawn document is sent either.
+            titles = document_titles(db, context, chunks)
         usage = UsageLog(
             id=uuid.uuid4(),
             organization_id=context.organization_id,
@@ -318,7 +321,9 @@ def ask(
             answer, citations = no_answer, []
             break
 
-        request = build_request(question, chunks, is_external=is_external, command=command)
+        request = build_request(
+            question, chunks, is_external=is_external, command=command, titles=titles
+        )
         # Both tries share one limit. The first must leave some time for the second.
         now = time.perf_counter()
         deadline = deadline or now + settings.llm_timeout_seconds

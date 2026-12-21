@@ -82,11 +82,11 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
     # As above, for Groq. "medium" is Groq's own default; not compared with real calls yet.
     groq_reasoning_effort: Literal["low", "medium", "high"] = "medium"
-    # Gets the harder questions, and is the backup if the main provider is busy, too slow or down
-    # (and the other way round). Then two companies receive questions. Ignored with "fake".
+    # The backup if the main provider is busy, too slow or down. Then two companies can receive
+    # questions. Ignored with "fake".
     llm_second_provider: Literal["none", "gemini", "groq"] = "none"
-    # Who decides what is hard. "off": only people, with a command such as /compare. "rules": also
-    # the words of the question. Whether that gives better answers is not measured yet.
+    # "off": the main provider answers everything. "rules": the second one gets commands such as
+    # /compare and harder questions. That did not help in our test: docs/benchmarks/two-models.md.
     llm_routing: Literal["off", "rules"] = "off"
     # Only controls the warning shown to users. Consent is needed for paid providers as well.
     llm_free_tier: bool = True

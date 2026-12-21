@@ -1,0 +1,106 @@
+{
+  "created": "2026-12-21T14:07:50+00:00",
+  "models": {
+    "groq": "openai/gpt-oss-120b"
+  },
+  "thinking_level": "low",
+  "reasoning_effort": "medium",
+  "retrieval_mode": "vector",
+  "stopped_early": null,
+  "requests": 1,
+  "questions": [
+    {
+      "id": "H03",
+      "kind": "compare",
+      "question": "Compare the deductions for late delivery in the Velmar and the Tasko agreement, including the maximum.",
+      "evidence": [
+        [
+          "supplier-agreement-velmar.txt",
+          "up to a maximum of 10 percent"
+        ],
+        [
+          "supplier-agreement-tasko.txt",
+          "up to a maximum of 8 percent"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "Velmar: 2 percent per full week, at most 10 percent",
+          "words": [
+            "2 percent|2%",
+            "10 percent|10%"
+          ]
+        },
+        {
+          "fact": "Tasko: 1 percent per full week, at most 8 percent",
+          "words": [
+            "1 percent|1%",
+            "8 percent|8%"
+          ]
+        }
+      ],
+      "wrong_if": "the two suppliers are mixed up"
+    }
+  ],
+  "results": [
+    {
+      "id": "H03",
+      "category": "compare",
+      "question": "Compare the deductions for late delivery in the Velmar and the Tasko agreement, including the maximum.",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "Velmar: Larkfield may deduct 2 percent of the order value for each full week of delay, with the total deduction limited to a maximum of 10 percent [2][4].\n\nTasko: Larkfield may deduct 1 percent of the order value for each full week of delay, with the total deduction limited to a maximum of 8 percent [3].",
+      "cited": [
+        {
+          "number": 2,
+          "file": "supplier-agreement-velmar.txt"
+        },
+        {
+          "number": 3,
+          "file": "supplier-agreement-tasko.txt"
+        },
+        {
+          "number": 4,
+          "file": "supplier-agreement-velmar.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1757,
+      "output_tokens": 357,
+      "model_ms": 1263,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "text": "Tasko keeps a safety stock of 3,000 modules.\n\nQuality. No more than 0.1 percent of a delivery may be faulty. Each module is tested at 23 degrees and 50 percent humidity, and the test results are delivered with the goods. Faults must be reported within 30 working days of arrival.\n\nPayment. Invoices are due within 30 days. There is no discount for early payment.\n\nChanges to the product. Tasko must announce changes to the module at least nine months in advance and deliver 50 samples free of charge. Larkfield may place a last order of up to 20,000 modules at the old design.\n\nLiability. The liability of each side is limited to 500,000 euros per year, except for intent and injury to persons.\n\nEnding the agreement early. Larkfield may end the agreement at any time with three months notice. Tasko may end it only for an important reason. The agreement is governed by German law."
+        },
+        {
+          "number": 2,
+          "text": "For each full week of delay, Larkfield may deduct 2 percent of the value of the order, up to a maximum of 10 percent.\n\nQuality. No more than 0.5 percent of a delivery may be faulty. If more pieces are faulty, Larkfield may refuse the whole delivery. Faults must be reported within 15 working days of arrival. Velmar keeps samples of every batch for two years.\n\nPayment. Invoices are due within 60 days. If Larkfield pays within 14 days, it may deduct 2 percent.\n\nTools. The moulds are the property of Larkfield. Velmar stores and insures them free of charge and returns them within 10 days after the end of the agreement.\n\nLiability. The liability of each side is limited to 250,000 pounds per year, except for intent and injury to persons.\n\nEnding the agreement early. Either side may end the agreement with 30 days notice if the other side breaks an important duty and does not correct this after a written warning. The agreement is governed by the law of England and Wales."
+        },
+        {
+          "number": 3,
+          "text": "Supply Agreement between Larkfield Instruments and Tasko Electronics\n\nSubject. Tasko Electronics supplies humidity sensor modules for the HX-210 under contract number SA-1207. The agreement starts on 1 April 2026 and runs for two years. It ends automatically and is extended only by a new written agreement.\n\nPrices. The price is 6.90 euros per module for orders of 2,000 pieces or more and 7.75 euros for smaller orders. Prices are fixed for the whole term. If the price of the raw sensor chip changes by more than 15 percent, both sides will negotiate.\n\nDelivery. Tasko delivers within 35 working days of an order to the factory in Dresden. For each full week of delay, Larkfield may deduct 1 percent of the value of the order, up to a maximum of 8 percent. Tasko keeps a safety stock of 3,000 modules."
+        },
+        {
+          "number": 4,
+          "text": "Supply Agreement between Larkfield Instruments and Velmar Plastics\n\nSubject. Velmar Plastics supplies injection-moulded housings for the HX-200 under contract number SA-1180. The agreement starts on 1 January 2026 and runs for three years. It is extended by one year at a time unless one side gives notice in writing six months before it ends.\n\nPrices. The price is 2.35 pounds per housing for orders of 5,000 pieces or more and 2.80 pounds for smaller orders. Prices are fixed for the first 12 months. After that they may rise once per year, by no more than 4 percent.\n\nDelivery. Velmar delivers within 20 working days of an order to the warehouse in Leeds. For each full week of delay, Larkfield may deduct 2 percent of the value of the order, up to a maximum of 10 percent."
+        },
+        {
+          "number": 5,
+          "text": "Larkfield Instruments - Travel and Expenses\n\nClaims. Submit expense claims in the Ledgerly app within 45 days of the purchase. Claims older than that are rejected automatically. Attach a photo of the receipt for every item above 10 pounds. Approved claims are paid with the next monthly salary.\n\nTrains and flights. Book standard class for trains and economy class for flights. Premium economy is allowed when a single flight is longer than seven hours. First class and business class always need written approval from the finance director. Book through the travel desk, which holds the negotiated fares.\n\nHotels. The limit is 140 pounds per night, or 190 pounds in London, Munich and Zurich. Breakfast may be added if it is not included in the rate.\n\nMeals. The daily allowance is 35 pounds in the United Kingdom and 45 euros in the rest of Europe. The allowance is halved on the first and last day of a trip. Alcohol is not reimbursed, except at customer dinners approved beforehand."
+        },
+        {
+          "number": 6,
+          "text": "The allowance is halved on the first and last day of a trip. Alcohol is not reimbursed, except at customer dinners approved beforehand.\n\nPrivate cars. Mileage is paid at 45 pence per mile for the first 10,000 miles in a tax year and at 25 pence after that. Driving is only reimbursed if the train would take more than 90 minutes longer. Parking is covered, but fines never are.\n\nWorking from home. Larkfield contributes up to 300 pounds once every three years towards a desk, chair or monitor for a home office. The equipment belongs to the employee after 24 months.\n\nGifts. Gifts to customers may not exceed 50 pounds per person and year. Gifts received from suppliers that are worth more than 25 pounds must be reported to compliance@larkfield.example."
+        }
+      ],
+      "rejected_references": []
+    }
+  ]
+}

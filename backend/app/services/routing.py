@@ -85,13 +85,16 @@ def choose_model(
     *,
     use_rules: bool,
 ) -> Route:
-    """The second model is for harder questions. Without one, `main` answers everything."""
+    """`main` answers everything, and `second` is its backup.
+
+    Only with `use_rules` does the second model get the harder questions, and `main` is the backup.
+    """
     reason, is_hard = None, False
     if command:
         reason, is_hard = f"command:{command}", True
     elif second and use_rules:
         kind = kind_of(question)
         reason, is_hard = f"rule:{kind}", kind != "simple"
-    if second and is_hard:
+    if second and use_rules and is_hard:
         return Route(second, main, reason)
     return Route(main, second, reason)

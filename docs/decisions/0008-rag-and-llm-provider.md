@@ -11,7 +11,7 @@
 - The app talks to an `LLMProvider` (`backend/app/llm/`): send a prompt, get text and token counts.
   Adapters: `fake` (default, offline), `gemini` and `groq`. Anthropic or OpenAI need one new file. The network code
   (one limit for the whole call, no repeats, safe error codes) is shared in `http.py`.
-- `groq` runs the open model GPT-OSS 120B. It was tested with simulated replies only; no real call was made yet. It has its
+- `groq` runs the open model GPT-OSS 120B. First real calls: [results](../benchmarks/two-models.md). It has its
   own key and model (`GROQ_API_KEY`, `GROQ_MODEL`), so a key never goes to the other company. Its reasoning is not requested,
   and an answer that contains it anyway is rejected. It may cite with line numbers (`1†L3`); we never number lines, so
   such an answer is rejected like any other bad citation.
@@ -51,6 +51,9 @@ our servers only with consent:
   documents have no answer; or they have none, and N other documents were left out. The app never says that the answer
   *is* in a document that was left out, because it has not looked. Every member can see the list of documents, so the
   number reveals nothing new.
+- Each passage is sent with the title of its document (2026-12-21), because only a document's first passage contains it. In a
+  test, a rule about sick pay did not say for which country it was. The title is the first line of the text, if it looks
+  like one, and never the filename. It is read after the second check of consent.
 - One switch covers every external provider. The question that is shown before it is turned on, and the notice in the chat,
   name Google and Groq and say what each does with the texts. When Groq was added, no document in our database was
   allowed, so nobody had agreed to the older text. A new company needs a new text, and existing consent must be asked for
