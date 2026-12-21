@@ -69,7 +69,7 @@ class Settings(BaseSettings):
 
     # --- Questions and answers ------------------------------------------------
     # "fake" needs no key and sends nothing anywhere. Any other value contacts a real provider.
-    llm_provider: Literal["fake", "gemini"] = "fake"
+    llm_provider: Literal["fake", "gemini", "groq"] = "fake"
     llm_model: str = "gemini-3.5-flash-lite"  # why: docs/benchmarks/gemini-first-use.md
     llm_api_key: SecretStr | None = Field(default=None, min_length=1)
     # For the whole call, from finding the server to the last byte of the answer.
@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     # How long the model thinks before it answers. More can help with hard questions, but takes
     # longer and uses up the tokens of the answer. Only "low" was tried so far.
     llm_thinking_level: Literal["low", "medium", "high"] = "low"
+    # Groq has its own key and model, so that both providers can be set up at the same time.
+    groq_api_key: SecretStr | None = Field(default=None, min_length=1)
+    groq_model: str = "openai/gpt-oss-120b"
+    # As above, for Groq. "medium" is Groq's own default; not compared with real calls yet.
+    groq_reasoning_effort: Literal["low", "medium", "high"] = "medium"
     # Only controls the warning shown to users. Consent is needed for paid providers as well.
     llm_free_tier: bool = True
     # US dollars per million tokens, for cost ESTIMATES. Leave empty if unknown.
@@ -105,13 +110,17 @@ class Settings(BaseSettings):
     answer_cache_max_entries: int = Field(default=200, ge=1, le=1000)  # per organization
     answer_cache_timeout_seconds: float = Field(default=0.25, gt=0, le=2)
 
-    @field_validator("llm_thinking_level", mode="before")
+    @field_validator("llm_thinking_level", "groq_reasoning_effort", mode="before")
     @classmethod
     def _ignore_case(cls, value: object) -> object:
         return value.lower() if isinstance(value, str) else value
 
     @field_validator(
-        "llm_api_key", "llm_input_price_per_million", "llm_output_price_per_million", mode="before"
+        "llm_api_key",
+        "groq_api_key",
+        "llm_input_price_per_million",
+        "llm_output_price_per_million",
+        mode="before",
     )
     @classmethod
     def _empty_means_unset(cls, value: object) -> object:

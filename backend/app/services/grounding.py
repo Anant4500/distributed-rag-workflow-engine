@@ -117,6 +117,9 @@ def _looks_like_reference(content: str, numbers: list[int]) -> bool:
     True for "[1-3]", "[1;2]", "[]" and "[Source 1]", false for "[a-z]", "[HX-200]" and
     "[2020-2021]". In doubt it says yes: hiding a good answer is better than showing a wrong one.
     """
+    # GPT-OSS models sometimes write U+3010 "1\u2020L3" U+3011: a source and its lines.
+    if "\u2020" in content:
+        return True
     if not content.strip() or re.match(r"\s*sources?\b", content, re.IGNORECASE):
         return True
     has_letters = any(character.isalpha() for character in content)

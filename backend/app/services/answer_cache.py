@@ -166,6 +166,7 @@ def answer_version(documents: str, llm_name: str, llm_model: str, settings: Sett
         llm_name,
         llm_model,
         settings.llm_thinking_level,
+        settings.groq_reasoning_effort,
         SYSTEM_PROMPT,
         settings.embedding_model,
         settings.retrieval_mode,

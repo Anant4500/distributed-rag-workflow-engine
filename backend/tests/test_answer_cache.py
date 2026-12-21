@@ -103,6 +103,7 @@ def test_version_depends_on_everything_that_changes_answers() -> None:
     }
     for change in (
         {"llm_thinking_level": "high"},
+        {"groq_reasoning_effort": "high"},
         {"embedding_model": "other"},
         {"retrieval_mode": "hybrid"},
         {"retrieval_top_k": 3},
@@ -111,7 +112,7 @@ def test_version_depends_on_everything_that_changes_answers() -> None:
         {"retrieval_min_similarity": 0.6},
     ):
         versions.add(answer_version("docs", "gemini", "lite", settings.model_copy(update=change)))
-    assert len(versions) == 11
+    assert len(versions) == 12
 
 
 # --- The cache by itself --------------------------------------------------------------------------

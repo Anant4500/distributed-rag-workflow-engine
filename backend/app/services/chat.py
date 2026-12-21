@@ -53,6 +53,7 @@ NOTHING_ALLOWED_ANSWER = (
 ERROR_MESSAGES = {
     "model_quota_exceeded": "The AI provider's usage limit is reached. Please try again later.",
     "model_timeout": "The AI model took too long to answer. Please try again.",
+    "model_request_too_large": "The question and its passages are too long for the AI model.",
     "model_declined": "The AI model declined to answer this question.",
     "model_incomplete": "The AI model's answer was cut off. Please ask a more specific question.",
     "model_misconfigured": "The AI model is not set up correctly. Please contact an administrator.",

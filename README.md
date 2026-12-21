@@ -50,7 +50,8 @@ Creates two organizations (Acme Corp and Globex) with three users: `alice@exampl
 
 By default, answers come from a built-in fake that only quotes your documents. It needs no account
 and sends nothing anywhere. To use Google Gemini, read [the guide](docs/guides/gemini.md) first: free-tier
-prompts may be used by Google and read by people.
+prompts may be used by Google and read by people. There is also an adapter for [Groq](docs/guides/groq.md), tested with
+simulated replies only.
 
 Frontend details: [frontend/README.md](frontend/README.md).
 

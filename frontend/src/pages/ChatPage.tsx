@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 
 import { Button, ErrorNote } from '../components/ui'
 import { ConversationList } from '../features/chat/ConversationList'
+import { providerInfo } from '../features/chat/providers'
 import {
   type AIInfo,
   type ChatMessage,
@@ -13,7 +14,6 @@ import {
   useMessages,
 } from '../features/chat/queries'
 
-const PROVIDER_NAMES: Record<string, string> = { gemini: 'Google' }
 
 export function ChatPage() {
   const { organizationId = '', conversationId } = useParams()
@@ -43,22 +43,20 @@ export function ChatPage() {
 }
 
 function PrivacyNotice({ info }: { info: AIInfo }) {
-  const provider = PROVIDER_NAMES[info.provider] ?? info.provider
+  const { name, freeTier } = providerInfo(info.provider)
   return (
     <div className="space-y-2 text-sm">
       {info.is_free_tier && (
         <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
           <p className="font-semibold">Do not enter confidential or personal information.</p>
           <p className="mt-1">
-            Questions and answers here use the free tier of {provider}. {provider} may use your
-            questions, the document passages sent with them, and the answers to improve its
-            products, and people may review them.
+            Questions and answers here use the free tier of {name}. {freeTier}
           </p>
         </div>
       )}
       {info.is_external && !info.is_free_tier && (
         <p role="note" className="rounded-lg border border-slate-200 bg-white p-4">
-          Your questions and passages from allowed documents are sent to {provider}.
+          Your questions and passages from allowed documents are sent to {name}.
         </p>
       )}
       {!info.is_external && (

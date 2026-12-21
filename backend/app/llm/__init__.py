@@ -10,6 +10,7 @@ from app.core.config import Settings, get_settings
 from app.llm.base import LLMError, LLMProvider, LLMRequest, LLMResponse
 from app.llm.fake import FakeProvider
 from app.llm.gemini import GeminiProvider
+from app.llm.groq import GroqProvider
 
 __all__ = [
     "LLMError",
@@ -30,6 +31,15 @@ def create_provider(settings: Settings) -> LLMProvider:
             api_key=settings.llm_api_key.get_secret_value(),
             timeout_seconds=settings.llm_timeout_seconds,
             thinking_level=settings.llm_thinking_level,
+        )
+    if settings.llm_provider == "groq":
+        if settings.groq_api_key is None:
+            raise RuntimeError("GROQ_API_KEY is required when LLM_PROVIDER=groq")
+        return GroqProvider(
+            model=settings.groq_model,
+            api_key=settings.groq_api_key.get_secret_value(),
+            timeout_seconds=settings.llm_timeout_seconds,
+            reasoning_effort=settings.groq_reasoning_effort,
         )
     return FakeProvider()
 

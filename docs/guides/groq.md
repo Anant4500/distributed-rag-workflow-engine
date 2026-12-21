@@ -1,0 +1,56 @@
+# Using Groq (GPT-OSS 120B)
+
+The app works without this: the default provider is `fake`. **No real call to Groq has been made yet.** The
+adapter was only tested with simulated replies. Facts below were read from Groq's public pages on 2026-12-21
+and **can change**, so check them yourself first.
+
+## Before you start
+
+Groq's [data page](https://console.groq.com/docs/your-data) says:
+
+- Questions and answers are not kept by default. They may be stored for up to 30 days, or longer if the law
+  requires it, to investigate errors or misuse. **Zero Data Retention** in the Data Controls settings turns this off.
+- Stored data is in the United States.
+- Numbers about your usage are always kept, but not the texts.
+
+This is what Groq says; the app cannot check it. Use only made-up sample documents.
+
+## 1. Account and key
+
+1. Sign up at [console.groq.com](https://console.groq.com) and stay on the **Free** plan. Do not add a payment card.
+2. Turn on Zero Data Retention under Settings, Data Controls.
+3. Check your own [limits](https://console.groq.com/settings/limits). Published for `openai/gpt-oss-120b` on the Free
+   plan: 10 requests and 8,000 tokens per minute, 100 requests and 200,000 tokens per day.
+4. Create an API key yourself and put it only in your local `.env`, which Git ignores. Never put it in chat, code,
+   screenshots or the frontend.
+
+**What the limits mean for us:** a question with its passages used up to 1,900 tokens in our Gemini tests, and up to
+4,096 more are reserved for the answer. One question fits, but only one to a few per minute. We do not know yet
+whether Groq counts the reserved tokens or only the used ones.
+
+## 2. Configure the app
+
+```
+LLM_PROVIDER=groq
+GROQ_API_KEY=<your key>
+LLM_FREE_TIER=true
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `GROQ_MODEL` | openai/gpt-oss-120b | Another model may need other settings |
+| `GROQ_REASONING_EFFORT` | medium | `low`, `medium` or `high`. More takes longer and uses more tokens |
+| `LLM_TIMEOUT_SECONDS` | 45 | Limit for the whole call, for every provider |
+
+`LLM_INPUT_PRICE_PER_MILLION` and `LLM_OUTPUT_PRICE_PER_MILLION` belong to the provider in use. Change them too, or
+leave them empty.
+
+Apply it with `docker compose up -d --no-deps api`. **From now on, questions really go to Groq.** A key alone sends
+nothing. Documents still need "Allow external AI".
+
+The messages in the chat are the same as [for Gemini](gemini.md#4-try-it). One more: "too long for the AI model" means
+that the request alone is larger than the model or your plan allows.
+
+## Go back
+
+Set `LLM_PROVIDER=fake` and run the same command. If a key may have leaked, delete it in the Groq console.
