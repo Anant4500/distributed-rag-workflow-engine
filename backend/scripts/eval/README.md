@@ -171,10 +171,44 @@ needed quotes for each question. That does not prove that a passage is clear by 
 **The rule, fixed before the first call:** automatic routing is suggested only if all 15 questions have a real result from both
 models, Groq has at least 2 more right answers, and Groq has no more rejected citations than Gemini.
 
-**Follow-up:** `--follow-up` asks only Gemini 9 questions, 3 that had mistakes and 6 new ones, to see whether titles and clearer
-instructions help. It has its own limit of 12 requests, and 9 are used.
-[Result](../../../docs/benchmarks/two-models.md#follow-up-titles-and-clearer-instructions): 7 of 9 right. `follow_up_questions.json` was also written before any answer was
-seen.
+**Follow-up:** `--follow-up` asks only Gemini 9 questions, 3 that had mistakes and 6 new ones. `follow_up_questions.json` was written
+before any answer was seen. It was used twice, each time with its own limit of 12 requests:
+
+1. After titles and clearer instructions: [7 of 9 right](../../../docs/benchmarks/two-models.md#follow-up-titles-and-clearer-instructions).
+2. After documents were cut at paragraphs: [9 of 9 right](../../../docs/benchmarks/passages.md#real-answers). 11 requests are used.
+   Before this run, the expected answer to F03 was changed: the steps for the HX-200 are found now.
 
 **Limits:** 15 questions, asked once, by the author of the documents and of the code. A difference of 2 can be luck. The style of
 an answer may give away the model, so the grading is not perfectly blind.
+
+## Measure the second check of answers
+
+`check_answers.py` measures [the second check](../../../docs/decisions/0012-second-check.md): does it find wrong claims, and does
+it leave right ones alone? A program does the grading. The 44 answers are in `answer_check_cases.json`:
+
+| Group | Answers | Mistake |
+|---|---|---|
+| C | 12 real ones | none |
+| R | 3 real ones | the real one about laptops |
+| P | 9 real ones | planted, such as a wrong number |
+| W | 10 new ones | a fact is moved to a neighbouring thing, as in R |
+| M | 10 new ones | none. Same questions and passages as W |
+
+```powershell
+uv run python -m scripts.eval.check_answers                                  # shows the answers, sends nothing
+uv run python -m scripts.eval.check_answers --send-to-google --save new.json # 44 requests, limit 50 for all runs
+uv run python -m scripts.eval.check_answers --results new.json               # counts
+```
+
+**First version:** only C, R and P. [Its rule was not met](../../../docs/benchmarks/second-check.md): it missed all of R.
+
+**Second version:** [stopped after 10 requests](../../../docs/benchmarks/second-check.md#second-version), because its rule could not be
+met any more. W and M were written after the check was changed, and were not tried. Agreed before the first request, the check is suggested only if all of this holds:
+
+- at least 10 of the 12 mistakes in R and P are caught, with all 3 of R
+- at least 8 of the 10 mistakes in W are caught
+- at most 2 of the 22 right answers (C, M) are changed
+- at most 3 of the 44 replies cannot be used
+
+**Limits of this measurement:** W, M and the planted mistakes were written by the author of the check. The laptop mistake was known
+while its instructions were written. 44 answers are few, all about one fictional company and in English.

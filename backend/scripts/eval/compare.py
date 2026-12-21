@@ -48,10 +48,11 @@ from scripts.eval.run import FOLDER
 MAX_REQUESTS = 40
 REQUEST_LOG = FOLDER / "compare-requests.log"
 QUESTIONS = FOLDER / "hard_questions.json"
-# A second, smaller set: do titles and clearer instructions help? It has its own limit.
+# A second, smaller set. First run: do titles and clearer instructions help? (9 of 12 requests,
+# follow-up-requests.log). Second run: does it help to cut documents at paragraphs? Own limit.
 FOLLOW_UP = FOLDER / "follow_up_questions.json"
-FOLLOW_UP_LOG = FOLDER / "follow-up-requests.log"
-FOLLOW_UP_REQUESTS = 12  # 9 questions for one model, and 3 for technical failures
+FOLLOW_UP_LOG = FOLDER / "follow-up-2-requests.log"
+FOLLOW_UP_REQUESTS = 12  # 9 questions, H07 two more times, and 1 for a technical failure
 ASKED_AGAIN = ("H04", "H07", "H12")  # had mistakes that these changes should prevent
 MODELS = ("gemini", "groq")
 # Agreed before the first call: automatic routing is suggested only with at least this many more

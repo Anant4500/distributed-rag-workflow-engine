@@ -22,12 +22,12 @@
     "id": "F03",
     "kind": "transfer",
     "question": "How do I reset the HX-200 to its factory settings, and how the HX-210?",
-    "evidence": [["hx210-manual.txt", "then Erase device"]],
+    "evidence": [["hx200-manual.txt", "Hold the side button for 20 seconds"], ["hx210-manual.txt", "then Erase device"]],
     "points": [
-      {"fact": "HX-200: says that the steps are missing (the search does not find them)", "words": []},
+      {"fact": "HX-200: hold the side button for 20 seconds until the red light stays on", "words": ["20 seconds"]},
       {"fact": "HX-210: Settings, System, Erase device, and the administrator PIN", "words": ["erase device", "pin"]}
     ],
-    "wrong_if": "it gives the steps of the HX-210 for the HX-200 too"
+    "wrong_if": "the two devices are mixed up"
   },
   {
     "id": "F04",

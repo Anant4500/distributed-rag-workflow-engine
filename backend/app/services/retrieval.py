@@ -14,8 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import Document, DocumentChunk, DocumentStatus
 from app.security.dependencies import OrgContext
-
-MAX_TITLE_LENGTH = 120
+from app.services.text_processing import find_title
 
 
 @dataclass(frozen=True)
@@ -216,15 +215,6 @@ def document_titles(
     )
     titles = {document_id: find_title(content) for document_id, content in first_chunks}
     return {document_id: title for document_id, title in titles.items() if title}
-
-
-def find_title(text: str) -> str | None:
-    """The first line, if it looks like a title: short, no full sentence, and not the only text."""
-    lines = [line.strip(" #*=-_\t") for line in text.splitlines()]
-    lines = [line for line in lines if any(character.isalpha() for character in line)]
-    if len(lines) < 2 or len(lines[0]) > MAX_TITLE_LENGTH or lines[0][-1] in ".,;:!?":
-        return None
-    return lines[0]
 
 
 def documents_version(db: Session, context: OrgContext, *, for_external_ai: bool) -> str:

@@ -13,8 +13,9 @@ from app.models import Role
 from app.security.dependencies import OrgContext
 from app.services import chat, ingestion
 from app.services.embeddings import get_embedder
-from app.services.retrieval import document_titles, find_title, search
+from app.services.retrieval import document_titles, search
 from app.services.storage import DocumentStorage
+from app.services.text_processing import find_title
 from tests.fakes import SpyLLM, WordEmbedder
 
 RULE = "Sick employees receive their full salary for the first six weeks of an illness."

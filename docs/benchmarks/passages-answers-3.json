@@ -1,0 +1,120 @@
+{
+  "created": "2026-12-21T16:47:00+00:00",
+  "models": {
+    "gemini": "gemini-3.5-flash-lite"
+  },
+  "thinking_level": "low",
+  "reasoning_effort": "medium",
+  "retrieval_mode": "vector",
+  "stopped_early": null,
+  "requests": 1,
+  "questions": [
+    {
+      "id": "H07",
+      "kind": "summarize",
+      "question": "Give me an overview of the security rules for passwords, the second factor and laptops.",
+      "evidence": [
+        [
+          "information-security.txt",
+          "at least 14 characters"
+        ],
+        [
+          "information-security.txt",
+          "Codes by text message"
+        ],
+        [
+          "information-security.txt",
+          "within one hour"
+        ]
+      ],
+      "points": [
+        {
+          "fact": "Passwords: at least 14 characters, not used for another service",
+          "words": [
+            "14"
+          ]
+        },
+        {
+          "fact": "Second factor for every account: authenticator app or hardware key, no text messages",
+          "words": [
+            "authenticator",
+            "hardware key",
+            "text message|SMS"
+          ]
+        },
+        {
+          "fact": "Laptops: report theft or loss within one hour",
+          "words": [
+            "one hour|1 hour"
+          ]
+        },
+        {
+          "fact": "Laptops: never leave them in a parked car",
+          "words": [
+            "parked car|car"
+          ]
+        }
+      ],
+      "wrong_if": "it says that passwords must be changed regularly, or that codes by text message are allowed"
+    }
+  ],
+  "results": [
+    {
+      "id": "H07",
+      "category": "summarize",
+      "question": "Give me an overview of the security rules for passwords, the second factor and laptops.",
+      "outcome": "answered",
+      "error": null,
+      "problems": [],
+      "answer": "At Larkfield Instruments, the security rules are as follows:\n\nPasswords: Passwords must have at least 14 characters and must not be used for any other service [1]. They must be stored in the company password manager, Keyhaven [1]. Passwords are changed only if there is a reason to believe that somebody else knows them, as there is no regular change [1].\n\nSecond factor: Every account needs a second factor, using either the authenticator app or a hardware key [1]. Codes by text message are no longer accepted since January 2026 [1]. If a phone is lost, the service desk can issue a temporary code valid for eight hours, after a video call to confirm identity [1].\n\nLaptops: Hard disks are encrypted, and screens lock after five minutes [1]. Laptops must not be left in a parked car, not even in the boot [1]. Theft or loss must be reported to the service desk within one hour, at any time of day, on extension 5500 [1].",
+      "cited": [
+        {
+          "number": 1,
+          "file": "information-security.txt"
+        }
+      ],
+      "passages_sent": 6,
+      "answer_was_sent": true,
+      "input_tokens": 1752,
+      "output_tokens": 217,
+      "model_ms": 2341,
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "maybe_missing": [],
+      "sources": [
+        {
+          "number": 1,
+          "title": "Larkfield Instruments - Information Security Rules",
+          "text": "Larkfield Instruments - Information Security Rules\n\nPasswords. Passwords must have at least 14 characters and must not be used for any other service. Store them in the company password manager, Keyhaven. Passwords are changed only if there is a reason to believe that somebody else knows them; there is no regular change.\n\nSecond factor. Every account needs a second factor. Use the authenticator app or a hardware key. Codes by text message are no longer accepted since January 2026. If you lose your phone, the service desk can issue a temporary code that is valid for eight hours, after a video call to confirm who you are.\n\nLaptops. Hard disks are encrypted. Screens lock after five minutes. Do not leave a laptop in a parked car, not even in the boot. Report theft or loss to the service desk within one hour, at any time of day, on extension 5500."
+        },
+        {
+          "number": 2,
+          "title": "Larkfield Instruments - Information Security Rules",
+          "text": "Software. Install programs only from the company catalogue. Anything else needs approval from the security team, which answers within three working days. Generative AI tools may be used with public information only."
+        },
+        {
+          "number": 3,
+          "title": "Larkfield Instruments - Information Security Rules",
+          "text": "Suspicious messages. Do not open attachments or links that you did not expect. Use the Report button in the mail program. You will never be blamed for reporting something harmless, or for admitting that you clicked.\n\nClassification. Documents are public, internal, confidential or restricted. Confidential documents may be shared outside the company only under a signed non-disclosure agreement. Restricted documents never leave the document vault, and access is reviewed every quarter.\n\nVisitors. Visitors sign in at reception, wear a yellow badge and are accompanied at all times. Photographs are not allowed in the laboratory or on the production floor.\n\nPrivate devices. Private phones may be used for mail and calendar if they are enrolled in device management. Company data on them can be erased remotely. Private laptops may only use the guest network."
+        },
+        {
+          "number": 4,
+          "title": "Larkfield Loggers - Error Codes",
+          "text": "E-203 Network rejected the password. Only for the HX-210. Join the network again and check whether the password has changed.\n\nE-207 Cloud not reachable. Only for the HX-210. The device is in a network, but a firewall blocks the connection. Allow outgoing traffic to port 8883.\n\nE-211 Certificate expired. Only for the HX-210. Install the latest firmware, which contains a new certificate. Until then, readings stay on the device.\n\nE-301 Firmware damaged. An update was interrupted. Connect the device by cable, hold the button while plugging it in, and choose Recover in the Console.\n\nE-305 Update refused. The battery must be charged to at least 40 percent before an update can be installed.\n\nE-900 Internal fault. Note the number shown after the code and contact support. Do not open the housing, because this ends the warranty."
+        },
+        {
+          "number": 5,
+          "title": "Larkfield Instruments - Guide for New Employees",
+          "text": "Larkfield Instruments - Guide for New Employees\n\nBefore your first day. You receive your laptop by courier about three days before you start. Your manager sends you a plan for the first two weeks. Please send your bank details and a copy of your identity document through the HR portal, never by email.\n\nThe first day. Come to reception at 10:00. Bring your identity document. You receive your badge and a tour of the building, and you have lunch with your buddy. A buddy is an experienced colleague from another team who answers everyday questions for the first three months.\n\nThe first month. Complete the four online courses on safety, information security, data protection and equal treatment within 30 days. Everyone, including office staff, spends one day in the calibration laboratory, to see how our products are used."
+        },
+        {
+          "number": 6,
+          "title": "Larkfield Loggers - Error Codes",
+          "text": "Larkfield Loggers - Error Codes\n\nThis list covers the HX-200 and the HX-210. The code is shown in the Console or on the display.\n\nE-101 Sensor not found. The probe is missing or its plug is loose. Switch the device off, push the probe in until it clicks, and switch it on again.\n\nE-104 Memory full. No further readings are stored. Import the data and then choose Clear memory, or allow overwriting of the oldest readings in the settings.\n\nE-107 Clock not set. Readings are stored without a valid time. Connect the device to the Console, which sets the clock automatically.\n\nE-112 Sensor drift. The internal check differs from the reference by more than one degree. Stop using the device for regulated goods and send it in for calibration.\n\nE-118 Low supply voltage. The battery is nearly empty. Replace the coin cell or charge the device within 48 hours.\n\nE-203 Network rejected the password. Only for the HX-210. Join the network again and check whether the password has changed."
+        }
+      ],
+      "rejected_references": []
+    }
+  ]
+}

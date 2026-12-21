@@ -8,7 +8,9 @@ from app.services.text_processing import (
     chunk_pages,
     extract_pages,
     normalize,
+    texts_to_embed,
 )
+from scripts.eval.run import load_documents
 from tests.documents import HANDBOOK, LAB, PROGRAMS, PROJECTS
 from tests.pdf_files import encrypt, make_pdf
 
@@ -252,3 +254,87 @@ def test_overlap_prefers_a_sentence_start() -> None:
     chunks = _chunk(" ".join(f"This is sentence number {n}." for n in range(100)))
     assert len(chunks) > 1
     assert all(c.content.startswith("This is") for c in chunks)
+
+
+# --- Whole paragraphs -----------------------------------------------------------------------------
+
+
+def _paragraph(name: str, length: int) -> str:
+    text = f"{name} starts here."
+    while len(text) < length - 30:
+        text += f" More about {name}."
+    return text
+
+
+@pytest.mark.parametrize("lengths", [(300,) * 12, (700,) * 6, (260, 900, 150, 260, 990, 300, 600)])
+def test_chunks_start_and_end_with_whole_paragraphs(lengths) -> None:
+    paragraphs = [_paragraph(f"P{n}", length) for n, length in enumerate(lengths)]
+    chunks = [chunk.content for chunk in _chunk("\n\n".join(paragraphs))]
+    assert all(set(chunk.split("\n\n")) <= set(paragraphs) for chunk in chunks)
+    assert all(any(p in chunk for chunk in chunks) for p in paragraphs)  # nothing lost
+    assert all(len(chunk) <= CHUNK_SIZE for chunk in chunks)
+
+
+def test_a_chunk_never_starts_with_an_unclear_them() -> None:
+    """The real case: a passage began with "Company data on them" and "laptops" came next."""
+    text = load_documents()["information-security.txt"]
+    chunks = [chunk.content for chunk in _chunk(text)]
+    about_phones = [chunk for chunk in chunks if "Company data on them can be erased" in chunk]
+    assert about_phones
+    assert all("Private phones may be used" in chunk for chunk in about_phones)
+
+
+def test_a_tiny_chunk_is_filled_up_instead() -> None:
+    """Known limit: then a long paragraph is cut inside, but both parts share whole sentences."""
+    tiny, long = _paragraph("Tiny", 80), _paragraph("Long", 980)
+    chunks = [chunk.content for chunk in _chunk(f"{tiny}\n\n{long}")]
+    assert len(chunks) == 2
+    assert chunks[0].startswith(f"{tiny}\n\nLong starts here.")
+    assert chunks[1].startswith("More about Long.")
+
+
+def test_a_heading_is_repeated_with_its_text() -> None:
+    before, after = _paragraph("Before", 900), _paragraph("After", 500)
+    chunks = [chunk.content for chunk in _chunk(f"{before}\n\nWarranty\n\n{after}")]
+    assert chunks == [f"{before}\n\nWarranty", f"Warranty\n\n{after}"]
+
+
+def test_only_a_too_long_paragraph_is_cut_inside() -> None:
+    short, long = _paragraph("Short", 400), _paragraph("Long", 2500)
+    chunks = [chunk.content for chunk in _chunk(f"{short}\n\n{long}\n\n{short}")]
+    assert chunks[0] == short
+    assert chunks[1].startswith("Long starts here.")
+    parts = [chunk for chunk in chunks if chunk.startswith("More about Long.")]
+    assert len(parts) == 2  # they begin with a whole sentence
+    assert chunks[-1].endswith(short)
+
+
+# --- Titles for the vectors -----------------------------------------------------------------------
+
+
+def _embedded(text: str, max_tokens: int = 512) -> tuple[list[str], list[str]]:
+    chunks = _chunk(text, max_tokens=max_tokens)
+    return [c.content for c in chunks], texts_to_embed(chunks, _words, max_tokens)
+
+
+def test_later_chunks_are_embedded_with_the_title() -> None:
+    text = "HX-200 - Manual\n\n" + "\n\n".join(_paragraph(f"P{n}", 700) for n in range(3))
+    stored, embedded = _embedded(text)
+    assert len(stored) == 3
+    assert embedded == [stored[0], *(f"HX-200 - Manual\n\n{chunk}" for chunk in stored[1:])]
+
+
+def test_without_a_title_nothing_is_added() -> None:
+    stored, embedded = _embedded("\n\n".join(_paragraph(f"P{n}", 700) for n in range(3)))
+    assert embedded == stored
+    assert texts_to_embed([], _words, 512) == []
+
+
+def test_the_title_never_pushes_text_out_of_the_model() -> None:
+    title = "a title of twenty very short words " + "x " * 12 + "y"
+    text = f"{title}\n\n" + " ".join(f"word{n}" for n in range(300))
+    stored, embedded = _embedded(text, max_tokens=50)
+    assert max(map(_words, embedded)) <= 50
+    pairs = list(zip(stored[1:], embedded[1:], strict=True))
+    assert any(one == other for one, other in pairs)  # full, so it stays without the title
+    assert all(other in (one, f"{title}\n\n{one}") for one, other in pairs)

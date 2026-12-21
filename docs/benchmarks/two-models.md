@@ -24,6 +24,9 @@ The two failed calls were asked once more, as allowed. 8 of the 40 approved requ
 | H06: outage | GPT-OSS | Left out that no readings were lost |
 | H07: security rules | both | Said that data on *laptops* can be erased remotely. The document says this about private phones. GPT-OSS also added "even if it is powered off" |
 
+The mistake in H07 is partly our app's fault too: [one passage started in the middle of the paragraph](second-check.md#what-the-model-was-given),
+without the phones.
+
 **H07 matters most:** both answers passed the citation check. It proves only that the cited passage exists, not that the
 passage says the same.
 
@@ -38,7 +41,7 @@ before the test only looked whether the needed quotes are found, and missed this
 
 **Changed after this test:** every passage is now sent with the title of its document, and the instructions say to keep facts
 with the thing they are about. The same weakness affects the search: it does not
-find how to reset the HX-200, because that passage does not name the device.
+find how to reset the HX-200, because that passage does not name the device ([changed since](passages.md)).
 
 ## Follow-up: titles and clearer instructions
 
@@ -53,11 +56,12 @@ find how to reset the HX-200, because that passage does not name the device.
 | F05, F06: a rule that applies only to others | Right: says that the documents do not state it |
 | **F03: reset of both devices** | **Not answered.** The steps for the HX-210 were sent, but Gemini replied "not found" instead of answering that part. The search did not find the steps for the HX-200 |
 
-**What this shows:** instructions alone do not stop a wrong claim with a valid citation. **What it does not show:** that titles
+**What this shows:** instructions alone do not stop a wrong claim with a valid citation. A [second check](second-check.md) did not find
+this one either. **What it does not show:** that titles
 made Gemini better. It had H04 and H12 right before, and the new questions were not asked without titles. GPT-OSS, which had
 those two wrong, was not asked again. The answers were graded by the same AI assistant, and not blind.
 
-Raw results: [follow-up](titles-follow-up.json).
+Raw results: [follow-up](titles-follow-up.json). H07 and F03 were right [after a change of the passages](passages.md#real-answers).
 
 ## Limits
 

@@ -100,6 +100,22 @@ def test_upload_is_processed_into_chunks_with_pages(tenants, sent, sql) -> None:
     assert version == ingestion.index_version()
 
 
+def test_the_title_is_embedded_but_not_stored(tenants, sent, sql) -> None:
+    seen = []
+
+    class Recording(FakeEmbedder):
+        def embed(self, texts):
+            seen.extend(texts)
+            return super().embed(texts)
+
+    text = "HX-200 - Manual\n\n" + "\n\n".join(f"Part {n}. " + "word " * 140 for n in range(3))
+    _upload(tenants.alice, tenants.org_a, text.encode())
+    _work(sent[0], Recording())
+    stored = [row[0] for row in sql("SELECT content FROM document_chunks ORDER BY chunk_index")]
+    assert len(stored) == 3
+    assert seen == [stored[0], *(f"HX-200 - Manual\n\n{content}" for content in stored[1:])]
+
+
 def test_outdated_document_can_be_processed_again(tenants, sent, sql) -> None:
     url = _upload(tenants.alice, tenants.org_a, b"Some text", "a.txt")
     _work(sent[0])
