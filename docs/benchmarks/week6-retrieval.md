@@ -23,6 +23,9 @@ questions, is in [passage-splitting-v2.json](passage-splitting-v2.json):
 clearly change on these questions. It is not an independent test of version 2. The results file does not name the
 chunker version; it was measured with version 2.
 
+**Since Week 7, version 4 is used.** It cuts at paragraphs and adds titles to the vectors: [its measurements](passages.md).
+Everything below was measured before that.
+
 **Version 3 was not measured separately.** It only changes how underlined titles are split. None of the 14 documents
 here has one: their passages are the same as with version 2, so its results still apply. For the same reason, they
 say nothing about the effect of that change.

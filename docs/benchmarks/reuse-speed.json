@@ -1,0 +1,28 @@
+{
+ "date": "2026-12-21",
+ "rounds": 3,
+ "different_questions": 48,
+ "not_included": "a real model, the network, login",
+ "results": {
+  "exact": {
+   "answers": 141,
+   "median_ms": 23.3,
+   "p95_ms": 25.2
+  },
+  "miss": {
+   "answers": 150,
+   "median_ms": 42.3,
+   "p95_ms": 48.8
+  },
+  "off": {
+   "answers": 144,
+   "median_ms": 36.1,
+   "p95_ms": 40.9
+  },
+  "semantic": {
+   "answers": 141,
+   "median_ms": 32.4,
+   "p95_ms": 38.6
+  }
+ }
+}

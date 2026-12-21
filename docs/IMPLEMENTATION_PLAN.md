@@ -6,7 +6,20 @@
 
 ---
 
-## 1. Where we are today
+## Progress
+
+As of 2026-12-21. Everything not listed is still open, and nothing was cut.
+
+| Milestone | State |
+|---|---|
+| M0-M4 | Done (Weeks 1-5) |
+| M5 Hybrid retrieval, evaluation | Done (Week 6). Vector search stays the default, the reranker was rejected |
+| M5b Gemini | Done. Off by default |
+| M6 Reused answers, second model | Done (Week 7), see the M6 row below |
+
+---
+
+## 1. Where we were at the start
 
 | Item | State |
 |---|---|
@@ -47,7 +60,7 @@ Each has a recommended default. These are the only things that block Week 1–2.
 | # | Decision | Recommended default | Why / alternative |
 |---|---|---|---|
 | D1 | Authentication | **Own JWT auth in FastAPI** (argon2 password hashing, short-lived access token + refresh token in an httpOnly cookie) | Fully explainable in interviews and plugs straight into RLS. Alternative: managed auth (Clerk/Supabase Auth) — faster but less to show and an extra vendor. |
-| D2 | LLM provider | **Changed in Week 5: Google Gemini free tier (`gemini-3.5-flash-lite`) behind an `LLMProvider` interface; one model, no routing yet.** A fake provider is the default and is used in all automated tests. Only documents with explicit consent are sent. See [ADR 0008](decisions/0008-rag-and-llm-provider.md). | Groq, Anthropic or OpenAI can be added as one adapter each. |
+| D2 | LLM provider | **Changed in Week 5: Google Gemini free tier (`gemini-3.5-flash-lite`) behind an `LLMProvider` interface; one model.** Since Week 7, Groq (GPT-OSS 120B) can be added as a backup: [ADR 0011](decisions/0011-two-models.md). A fake provider is the default and is used in all automated tests. Only documents with explicit consent are sent. See [ADR 0008](decisions/0008-rag-and-llm-provider.md). | Anthropic or OpenAI can be added as one adapter each. |
 | D3 | Embedding model | **Local, free embeddings via `fastembed` (`BAAI/bge-small-en-v1.5`, 384-dim, ONNX — no PyTorch)** | Zero API cost, runs in the worker container, same library gives a cross-encoder reranker for M5. Alternative: hosted embeddings (OpenAI / Voyage) — better quality, costs money, needs a key. |
 | D4 | DB access | **SQLAlchemy 2.0 + psycopg 3 + Alembic**; async sessions in the API, sync sessions in the Celery worker (same driver, same models) | Celery tasks are synchronous; one driver for both keeps it simple. |
 | D5 | RLS mechanism | Two Postgres roles: `app_owner` (runs migrations) and `app_user` (API + worker, **no BYPASSRLS**). Each request/job runs inside a transaction that does `SET LOCAL app.current_org_id = …`; RLS policies compare against `current_setting('app.current_org_id')`. | `SET LOCAL` is scoped to the transaction, so it is safe with pooled connections — exactly the booklet's §5.1 concern. |
@@ -79,7 +92,7 @@ Hours are realistic estimates *with Claude assisting*, including the time you ne
 |---|---|---|---|---|
 | **M5** | Hybrid retrieval + evaluation | Postgres full-text search (`tsvector` column; no GIN index, because row-level security prevents its use: [ADR 0009](decisions/0009-hybrid-retrieval.md)), RRF fusion (k tuned), cross-encoder reranking (tried and rejected, see the ADR); versioned eval set (60 labelled questions about 14 made-up documents of a fictional company) in `scripts/eval/`; script outputs Recall@K, Precision@K, MRR, p50/p95 retrieval latency to `docs/benchmarks/` | One command compares vector-only, keyword-only and hybrid on the same dataset | 18 |
 | **M5b** | Real Gemini integration | After M5 is merged, before or alongside M6, planned and approved separately. Activate the existing Gemini adapter (no second integration), as the only hosted provider at first. API key only in the backend environment; the fake provider stays the default for automated tests. Opt-in live check on made-up documents with a fixed number of calls; add a limit for the total time of a model call; record the failure-to-abstain rate on the M5 questions that have no answer | With real calls, recorded: answers, citations, abstention, provider errors, token usage and latency. Automated tests still make no external call. **Needs explicit approval before the first call.** *Done on 2026-12-20 with 45 requests: [results](benchmarks/gemini-first-use.md). Only 7 questions without an answer were asked, too few for a failure-to-abstain rate.* | not estimated |
-| **M6** | Semantic cache + model routing | Redis cache keyed by `org_id` + corpus version + embedding/model/retrieval config version; similarity threshold + TTL; invalidation on doc add/delete/permission change; rule-based router (simple vs complex) with model + reason logged; provider timeout fallback | Tenant A's cached answer is never returned to Tenant B (test); cache-off vs cache-on numbers recorded | 14 |
+| **M6** | Semantic cache + model routing | Redis cache keyed by `org_id` + corpus version + embedding/model/retrieval config version; similarity threshold + TTL; invalidation on doc add/delete/permission change; rule-based router (simple vs complex) with model + reason logged; provider timeout fallback | Tenant A's cached answer is never returned to Tenant B (test); cache-off vs cache-on numbers recorded. *Done on 2026-12-21: [isolation test](../backend/tests/test_answer_cache.py), [numbers](benchmarks/question-matching.md#how-much-time-a-reused-answer-saves). The rule-based router is built but [off, because it did not help](benchmarks/two-models.md); the second model is only the backup. Also added: commands, [passages cut at paragraphs](benchmarks/passages.md), and a [second check](benchmarks/second-check.md), which is off.* | 14 |
 | **M7** | Observability dashboard | Analytics endpoints aggregating real `usage_logs` / `ingestion_jobs`: request count, p50/p95 latency, tokens, estimated cost (clearly labelled), cache hit rate, ingestion failures, error rate; dashboard page with charts | Dashboard reads only real telemetry and only for the caller's org | 12 |
 
 > Note: the booklet orders workflows (week 8) before the dashboard (week 9). I recommend **dashboard before workflows**, because the dashboard is P1 and workflows are P2 — if time runs short, the thing we drop should be the last thing on the list.

@@ -19,6 +19,26 @@ Among the 18,236 older ones, nine did; read one by one, all of them ask the same
 3. That half then helped to improve the rules: causes, and questions that only add a detail ("travel expenses").
 4. 60 new pairs were written before these changes were measured. The frozen rules were run on them once.
 
+## How much time a reused answer saves
+
+Measured on 2026-12-21: the 48 answerable evaluation questions, 3 rounds, test mode. This is the app's own work, without a
+model, the network and the login.
+
+| `ANSWER_CACHE` | Situation | Median | 95% are faster than |
+|---|---|---|---|
+| `off` | every question | 36 ms | 41 ms |
+| `semantic` | new question | 42 ms | 49 ms |
+| `semantic` | same question again | 23 ms | 25 ms |
+| `semantic` | same meaning, other words | 32 ms | 39 ms |
+
+- **What is saved is the model.** Gemini needed a median of 1,594 ms and at most 29,865 ms in our
+  [last 11 requests](passages.md#real-answers). A reused answer does not need it, and does not count for the daily limit.
+- **What it costs:** about 6 ms for each question that is new.
+- Both numbers were measured separately. A whole question with a real model, with and without the cache, was not timed.
+- The rewording was always the same: "Please tell me: " before the question. That tests the speed and not how many
+  rewordings are recognized, which is the table at the top.
+- One question found no answer, so it was never kept: 6 of the 150 new ones are its repeats.
+
 ## Limits
 
 - **Zero wrong matches in 30 does not mean never.** For pairs this tricky, the true rate could still be up to about 10%.
@@ -34,7 +54,8 @@ Among the 18,236 older ones, nine did; read one by one, all of them ask the same
 cd backend
 uv run python -m scripts.eval.match           # the 100 pairs used for choosing
 uv run python -m scripts.eval.match --final   # the 60 others; no longer unseen
+uv run python -m scripts.eval.reuse           # the times; needs PostgreSQL and Redis, sends nothing
 ```
 
 Files: [pairs](../../backend/scripts/eval/question_pairs.jsonl), [older pairs](question-matching-tune.json),
-[unseen pairs](question-matching-final-2.json), [the failed first test](question-matching-final-1-failed.json).
+[unseen pairs](question-matching-final-2.json), [the failed first test](question-matching-final-1-failed.json), [times](reuse-speed.json).

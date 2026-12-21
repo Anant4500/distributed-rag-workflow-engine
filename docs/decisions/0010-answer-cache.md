@@ -6,7 +6,7 @@ Status: implemented. `ANSWER_CACHE` is `semantic` by default, because it made no
 ## Why
 
 The same questions come again and again. Calling the model each time costs seconds and uses up the provider's
-daily limit. So a verified answer is kept for a while and reused inside the same organization.
+daily limit. A reused answer takes [about 23 to 32 ms](../benchmarks/question-matching.md#how-much-time-a-reused-answer-saves). So a verified answer is kept for a while and reused inside the same organization.
 
 ## What happens to a question
 
@@ -34,8 +34,8 @@ or what was asked, but a very quick answer can hint that somebody asked somethin
 
 ## Never an outdated answer
 
-Each entry belongs to a **version**: a hash of the searchable documents, the provider, the model, the instructions and
-the search settings. The documents are read from the database for every question, so no code can forget to announce a
+Each entry belongs to a **version**: a hash of the searchable documents, the provider, the model, the instructions with
+the command, how long the model thinks, whether answers are checked twice, and the search settings. The documents are read from the database for every question, so no code can forget to announce a
 change. After an upload, a deletion, a change of consent or new processing, the version differs and old entries are
 not found. The version is compared again before saving, in case something changed while the model was answering.
 
@@ -47,8 +47,8 @@ The answer, the IDs of its passages, and the question as a hash, a vector, its d
 other words. Not the question itself, but somebody with access to Redis could guess common words. For 24 hours, with at most 200 answers per organization. "Not found" and failed answers are never stored.
 
 `usage_logs.cache_result` tells `exact`, `semantic`, `miss` or `error` (NULL: switched off), and `cache_similarity` how
-close the closest saved question was. `route_reason` and `fallback_from` are for choosing between models, which is not
-built yet.
+close the closest saved question was. `route_reason` and `fallback_from` belong to
+[commands and the backup model](0011-two-models.md).
 
 ## If Redis is down
 

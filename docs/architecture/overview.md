@@ -1,8 +1,9 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M5 — Hybrid retrieval and evaluation**.
-> Questions and answers (M4) are complete. Vector, keyword and hybrid search are built and evaluated; vector is the
-> default. A reranker was evaluated and rejected. Later milestones, including deployment, are still open.
+> Living document. Updated at the end of each milestone. Current state: **M6 — Reused answers and a second model**.
+> Questions with citations (M4), search and its evaluation (M5) and Gemini (M5b) are complete. M6 added reused answers,
+> commands, a backup model and better passages. A reranker, automatic choosing between models and a second check of answers were
+> measured and are not used. The dashboard, workflows, rate limits and deployment are still open.
 
 ## Components
 
@@ -86,7 +87,7 @@ uploaded -> processing -> ready
 ```
 
 The upload request stores the file and a job, then returns. A worker extracts the text, splits it
-into chunks, computes an embedding for each, and saves everything in one transaction. Duplicate
+into chunks of whole paragraphs, computes an embedding for each (from the document's title and the text), and saves everything in one transaction. Duplicate
 messages, crashes and retries: [ADR 0007](../decisions/0007-async-ingestion.md).
 
 ## Answering a question
@@ -106,6 +107,7 @@ Provider choice, consent, search and limits: [ADR 0008](../decisions/0008-rag-an
 Optional keyword search, merged with vector search (`RETRIEVAL_MODE=hybrid`):
 [ADR 0009](../decisions/0009-hybrid-retrieval.md). Reused answers: [ADR 0010](../decisions/0010-answer-cache.md).
 Commands and a second model, which is off by default: [ADR 0011](../decisions/0011-two-models.md).
+The second check, also off by default: [ADR 0012](../decisions/0012-second-check.md).
 
 ## Health vs readiness
 

@@ -212,3 +212,8 @@ met any more. W and M were written after the check was changed, and were not tri
 
 **Limits of this measurement:** W, M and the planted mistakes were written by the author of the check. The laptop mistake was known
 while its instructions were written. 44 answers are few, all about one fictional company and in English.
+
+## Reused answers
+
+`match.py` measures when two questions count as the same, and `reuse.py` how much time a reused answer saves. Neither uses a
+language model: [results and commands](../../../docs/benchmarks/question-matching.md).
