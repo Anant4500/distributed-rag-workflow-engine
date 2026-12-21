@@ -21,6 +21,7 @@ from app.core.request_context import get_correlation_id
 from app.llm import LLMError, LLMProvider, LLMRequest, LLMResponse
 from app.models import (
     CacheResult,
+    CheckResult,
     Conversation,
     Document,
     DocumentChunk,
@@ -31,6 +32,12 @@ from app.models import (
 )
 from app.security.dependencies import OrgContext
 from app.services.answer_cache import AnswerCache, Lookup, SavedAnswer, answer_version
+from app.services.claim_check import (
+    UnreadableVerdictError,
+    build_check,
+    read_verdicts,
+    remove_statements,
+)
 from app.services.embeddings import Embedder
 from app.services.grounding import CitationError, build_request, check_answer
 from app.services.retrieval import (
@@ -69,6 +76,7 @@ ERROR_MESSAGES = {
 # so that a wrong key or an answer that failed the check is noticed and not hidden.
 BACKUP_HELPS = {"model_quota_exceeded", "model_timeout", "model_unavailable"}
 FIRST_TRY_SHARE = 2 / 3  # of LLM_TIMEOUT_SECONDS, if there is a backup
+CHECK_SECONDS = 20  # at most for the second check, within what is left of LLM_TIMEOUT_SECONDS
 
 
 @dataclass(frozen=True)
@@ -88,6 +96,7 @@ class Author:
     model: str
     reused: bool  # an earlier answer, so no model was called this time
     fallback_from: str | None  # the model that was asked first, but was not available
+    check_failed: bool  # the second check was on, but there was no verdict
 
 
 @dataclass(frozen=True)
@@ -209,6 +218,7 @@ def _views(db: Session, context: OrgContext, messages: list[Message]) -> list[Me
             model=usage.model,
             reused=usage.cache_result in (CacheResult.EXACT, CacheResult.SEMANTIC),
             fallback_from=usage.fallback_from,
+            check_failed=usage.check_result == CheckResult.FAILED,
         )
         for usage in db.scalars(
             select(UsageLog).where(
@@ -349,6 +359,12 @@ def ask(
             if cache and current_documents() != documents:
                 cache = None  # the passages found above no longer belong to one version
             continue
+        # The test mode only quotes, so there is nothing to check.
+        if checked and settings.answer_check == "on" and model.is_external:
+            seconds = min(deadline - time.perf_counter(), CHECK_SECONDS)
+            checked = _double_check(
+                db, context, model, request, checked, usage, settings, chunks, seconds
+            )
         usage.outcome = UsageOutcome.ANSWERED if checked else UsageOutcome.UNSUPPORTED
         answer, cited = checked or (no_answer, [])
         citations = [_reference(number, chunks[number - 1]) for number in cited]
@@ -361,8 +377,13 @@ def ask(
     messages[1].id = usage.id  # so that the chat can show which model wrote this answer
     messages[1].citations = citations
     _store(db, context, conversation_id, usage, messages)
-    # Kept only if no document or consent has changed since the search.
-    is_new = usage.outcome == UsageOutcome.ANSWERED and not found.answer
+    # Kept only if no document or consent has changed since the search. An answer without a verdict
+    # is not kept: the next person who asks may get a checked one.
+    is_new = (
+        usage.outcome == UsageOutcome.ANSWERED
+        and not found.answer
+        and usage.check_result != CheckResult.FAILED
+    )
     if cache and is_new and found.result != CacheResult.ERROR and current_documents() == documents:
         saved = SavedAnswer(answer, citations)
         cache.save(context.organization_id, version, question, embed(), saved)
@@ -386,6 +407,55 @@ def _generate(
     usage.completion_tokens = response.output_tokens
     usage.estimated_cost_usd = estimate_cost(response, settings, model.name)
     return check_answer(response.text, len(chunks))
+
+
+def _double_check(
+    db: Session,
+    context: OrgContext,
+    model: LLMProvider,
+    request: LLMRequest,
+    checked: tuple[str, list[int]],
+    usage: UsageLog,
+    settings: Settings,
+    chunks: list[RetrievedChunk],
+    seconds: float,
+) -> tuple[str, list[int]] | None:
+    """Let the model judge its own answer, and leave out what has no support in the sources.
+
+    Without a verdict the answer stays as it is, and the chat says that it was not double-checked.
+    Returns None if nothing useful is left.
+    """
+    answer, _ = checked
+    usage.check_result = CheckResult.FAILED  # until there is a verdict
+    # The same passages are sent again. Consent may have been withdrawn while the model answered.
+    db.commit()
+    all_allowed = len(drop_revoked(db, context, chunks)) == len(chunks)
+    db.commit()  # no database connection is kept busy during the call
+    if not all_allowed or seconds < 1:
+        logger.warning("answer not double-checked", extra={"provider": model.name})
+        return checked
+    started = time.perf_counter()
+    try:
+        check = replace(build_check(request, answer), timeout_seconds=seconds)
+        response = model.generate(check)
+        usage.check_prompt_tokens = response.input_tokens
+        usage.check_completion_tokens = response.output_tokens
+        cost = estimate_cost(response, settings, model.name)
+        if cost is None or usage.estimated_cost_usd is None:
+            usage.estimated_cost_usd = None
+        else:
+            usage.estimated_cost_usd += cost
+        unsupported = read_verdicts(response.text, check)
+    except (LLMError, UnreadableVerdictError) as exc:
+        code = exc.code if isinstance(exc, LLMError) else "unreadable_verdict"
+        logger.warning(
+            "answer not double-checked", extra={"provider": model.name, "error_code": code}
+        )
+        return checked
+    finally:
+        usage.check_ms = _milliseconds_since(started)
+    usage.check_result = CheckResult.REMOVED if unsupported else CheckResult.PASSED
+    return remove_statements(answer, unsupported, len(chunks))
 
 
 def _store(
@@ -413,6 +483,8 @@ def _store(
             "fallback_from": usage.fallback_from,
             "retrieval_ms": usage.retrieval_ms,
             "model_ms": usage.model_ms,
+            "check": usage.check_result,
+            "check_ms": usage.check_ms,
         },
     )
 

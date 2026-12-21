@@ -4,7 +4,7 @@ from urllib.parse import quote
 
 import httpx
 
-from app.llm.base import LLMError, LLMRequest, LLMResponse
+from app.llm.base import ONE_LEVEL_MORE, LLMError, LLMRequest, LLMResponse
 from app.llm.http import (
     UNEXPECTED,
     HttpProvider,
@@ -40,12 +40,15 @@ class GeminiProvider(HttpProvider):
         self._thinking_level = thinking_level
 
     def generate(self, request: LLMRequest) -> LLMResponse:
+        level = self._thinking_level
+        if request.think_longer:
+            level = ONE_LEVEL_MORE[level]
         body = {
             "systemInstruction": {"parts": [{"text": request.system}]},
             "contents": [{"role": "user", "parts": [{"text": request.user}]}],
             "generationConfig": {
                 "maxOutputTokens": request.max_output_tokens,
-                "thinkingConfig": {"thinkingLevel": self._thinking_level.upper()},
+                "thinkingConfig": {"thinkingLevel": level.upper()},
             },
         }
         return self._parse(self._send(body, request.timeout_seconds))

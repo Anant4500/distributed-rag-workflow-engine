@@ -448,6 +448,8 @@ export interface components {
         };
         /** AuthorResponse */
         AuthorResponse: {
+            /** Check Failed */
+            check_failed: boolean;
             /** Fallback From */
             fallback_from: string | null;
             /** Model */

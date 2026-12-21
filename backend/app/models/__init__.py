@@ -3,6 +3,7 @@
 from app.models.base import Base
 from app.models.chat import (
     CacheResult,
+    CheckResult,
     Conversation,
     Message,
     MessageRole,
@@ -18,6 +19,7 @@ __all__ = [
     "AuditLog",
     "Base",
     "CacheResult",
+    "CheckResult",
     "Conversation",
     "Document",
     "DocumentChunk",

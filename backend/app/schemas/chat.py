@@ -43,6 +43,7 @@ class AuthorResponse(BaseModel):
     model: str
     reused: bool
     fallback_from: str | None
+    check_failed: bool
 
 
 class MessageResponse(BaseModel):

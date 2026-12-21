@@ -34,6 +34,7 @@ from redis.retry import Retry
 
 from app.core.config import Settings, get_settings
 from app.models import CacheResult
+from app.services.claim_check import CHECK_PROMPT
 from app.services.grounding import system_prompt
 from app.services.routing import Command
 
@@ -175,6 +176,7 @@ def answer_version(
         settings.llm_thinking_level,
         settings.groq_reasoning_effort,
         system_prompt(command),  # so an answer to /summarize is reused only for /summarize
+        CHECK_PROMPT if settings.answer_check == "on" else None,
         settings.embedding_model,
         settings.retrieval_mode,
         settings.retrieval_top_k,

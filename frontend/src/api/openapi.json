@@ -74,6 +74,10 @@
       },
       "AuthorResponse": {
         "properties": {
+          "check_failed": {
+            "title": "Check Failed",
+            "type": "boolean"
+          },
           "fallback_from": {
             "anyOf": [
               {
@@ -102,7 +106,8 @@
           "provider",
           "model",
           "reused",
-          "fallback_from"
+          "fallback_from",
+          "check_failed"
         ],
         "title": "AuthorResponse",
         "type": "object"

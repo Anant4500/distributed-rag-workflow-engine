@@ -88,6 +88,10 @@ class Settings(BaseSettings):
     # "off": the main provider answers everything. "rules": the second one gets commands such as
     # /compare and harder questions. That did not help in our test: docs/benchmarks/two-models.md.
     llm_routing: Literal["off", "rules"] = "off"
+    # "on": the model that answered reads its answer again, and statements without support in the
+    # sources are left out. One more request per new answer. Not in test mode.
+    # It missed real mistakes in our tests: docs/benchmarks/second-check.md.
+    answer_check: Literal["off", "on"] = "off"
     # Only controls the warning shown to users. Consent is needed for paid providers as well.
     llm_free_tier: bool = True
     # US dollars per million tokens, for cost ESTIMATES. Leave empty if unknown.

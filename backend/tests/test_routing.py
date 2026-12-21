@@ -211,6 +211,28 @@ def test_each_provider_has_its_own_prices() -> None:
     assert estimate_cost(million, unknown, "groq") is None
 
 
+@pytest.mark.parametrize(
+    ("own", "longer"), [("low", "medium"), ("medium", "high"), ("high", "high")]
+)
+def test_thinking_longer_is_one_level_more(own, longer) -> None:
+    sent = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request.content.decode().lower())
+        return httpx.Response(503)
+
+    options = {"model": "m", "api_key": "k", "timeout_seconds": 5}
+    options["transport"] = httpx.MockTransport(handler)
+    for provider in (
+        GeminiProvider(**options, thinking_level=own),
+        GroqProvider(**options, reasoning_effort=own),
+    ):
+        for think_longer, expected in ((False, own), (True, longer)):
+            with pytest.raises(LLMError):
+                provider.generate(LLMRequest("rules", "question", think_longer=think_longer))
+            assert f'"{expected}"' in sent.pop()
+
+
 @pytest.mark.parametrize("provider_class", [GeminiProvider, GroqProvider])
 @pytest.mark.parametrize(("own", "requested"), [(5, 0.2), (0.2, 5), (0.2, None)])
 def test_the_shorter_time_limit_counts(provider_class, own, requested) -> None:
@@ -332,8 +354,9 @@ def chat(tenants, large, monkeypatch) -> Chat:
     return Chat(tenants, monkeypatch)
 
 
-SMALL = {"provider": "small-ai", "model": "small-1", "reused": False, "fallback_from": None}
-LARGE = {"provider": "large-ai", "model": "large-1", "reused": False, "fallback_from": None}
+NORMAL = {"reused": False, "fallback_from": None, "check_failed": False}
+SMALL = {"provider": "small-ai", "model": "small-1"} | NORMAL
+LARGE = {"provider": "large-ai", "model": "large-1"} | NORMAL
 
 
 @pytest.mark.integration

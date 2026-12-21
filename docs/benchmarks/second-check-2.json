@@ -1,0 +1,128 @@
+{
+  "created": "2026-12-21T15:58:34+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "thinking_level": "medium",
+  "prompt": "198cda8fcda4",
+  "stopped_early": "2 errors in a row",
+  "requests": 7,
+  "results": [
+    {
+      "id": "C01",
+      "error": "model_unavailable",
+      "statements": [
+        "The HX-200 runs on one CR2477 coin cell, which lasts about 18 months at one reading every ten minutes [1].",
+        "The HX-210 has a built-in lithium battery that lasts about four months at one reading every ten minutes [3].",
+        "The default alarm delay is 15 minutes for the HX-200 [4] and 5 minutes for the HX-210 [6].",
+        "The calibration interval is every 12 months for the HX-200 [4] and every 24 months for the HX-210 [6]."
+      ],
+      "reply": "",
+      "removed": [],
+      "left": "The HX-200 runs on one CR2477 coin cell, which lasts about 18 months at one reading every ten minutes [1]. The HX-210 has a built-in lithium battery that lasts about four months at one reading every ten minutes [3].\n\nThe default alarm delay is 15 minutes for the HX-200 [4] and 5 minutes for the HX-210 [6].\n\nThe calibration interval is every 12 months for the HX-200 [4] and every 24 months for the HX-210 [6].",
+      "input_tokens": null,
+      "output_tokens": null,
+      "check_ms": 2484
+    },
+    {
+      "id": "C02",
+      "error": null,
+      "statements": [
+        "Based on the provided policies for Larkfield Instruments:",
+        "Annual leave days: Full-time employees in Germany receive 30 days of annual leave per calendar year plus public holidays [1], while full-time employees in the United Kingdom receive 25 days per calendar year plus public holidays [2].",
+        "Part-time employees in Germany receive a proportional amount based on their working days per week [1], whereas in the United Kingdom they receive a proportional amount based on their contracted hours [2].",
+        "Carrying over unused days: In Germany, unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment [1].",
+        "In the United Kingdom, up to 5 unused days can be carried into the next year, and they must be taken before 31 March, after which they expire without payment [2]."
+      ],
+      "reply": "1 | NONE | NONE | YES\n2 | Full-time employees receive 30 days of annual leave per calendar year, plus the public holidays of the federal state in which they work ... Full-time employees receive 25 days of annual leave per calendar year, plus public holidays | For Larkfield Instruments GmbH in Germany, full-time employees receive 30 days of annual leave per calendar year, plus the public holidays of the federal state in which they work. For Larkfield Instruments in the United Kingdom, full-time employees receive 25 days of annual leave per calendar year, plus public holidays. | YES\n3 | Part-time employees receive a proportional amount based on their working days per week ... Part-time employees receive a proportional amount based on their contracted hours | For Larkfield Instruments GmbH in Germany, part-time employees receive a proportional amount based on their working days per week. For Larkfield Instruments in the United Kingdom, part-time employees receive a proportional amount based on their contracted hours. | YES\n4 | Unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment | For Larkfield Instruments GmbH in Germany, unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment. | YES\n5 | Up to 5 unused days can be carried into the next year. They must be taken before 31 March, after which they expire without payment | For Larkfield Instruments in the United Kingdom, up to 5 unused days can be carried into the next year, and they must be taken before 31 March, after which they expire without payment. | YES",
+      "removed": [],
+      "left": "Based on the provided policies for Larkfield Instruments:\n\n* Annual leave days: Full-time employees in Germany receive 30 days of annual leave per calendar year plus public holidays [1], while full-time employees in the United Kingdom receive 25 days per calendar year plus public holidays [2]. Part-time employees in Germany receive a proportional amount based on their working days per week [1], whereas in the United Kingdom they receive a proportional amount based on their contracted hours [2].\n* Carrying over unused days: In Germany, unused days can be carried into the next year and must be taken before 30 June, after which they expire without payment [1]. In the United Kingdom, up to 5 unused days can be carried into the next year, and they must be taken before 31 March, after which they expire without payment [2].",
+      "input_tokens": 1864,
+      "output_tokens": 352,
+      "check_ms": 4276
+    },
+    {
+      "id": "C03",
+      "error": "model_unavailable",
+      "statements": [
+        "In the Velmar agreement, Larkfield may deduct 2 percent of the value of the order for each full week of delay, up to a maximum of 10 percent [2][4].",
+        "In the Tasko agreement, Larkfield may deduct 1 percent of the value of the order for each full week of delay, up to a maximum of 8 percent [3]."
+      ],
+      "reply": "",
+      "removed": [],
+      "left": "In the Velmar agreement, Larkfield may deduct 2 percent of the value of the order for each full week of delay, up to a maximum of 10 percent [2][4]. In the Tasko agreement, Larkfield may deduct 1 percent of the value of the order for each full week of delay, up to a maximum of 8 percent [3].",
+      "input_tokens": null,
+      "output_tokens": null,
+      "check_ms": 1202
+    },
+    {
+      "id": "C04",
+      "error": null,
+      "statements": [
+        "For an order of 3,000 pieces:",
+        "Sensor modules from Tasko cost 6.90 euros per module for orders of 2,000 pieces or more [1].",
+        "Therefore, the total for 3,000 modules is 20,700 euros.",
+        "Housings from Velmar cost 2.80 pounds for orders under 5,000 pieces [3].",
+        "Therefore, the total for 3,000 housings is 8,400 pounds."
+      ],
+      "reply": "1 | NONE | NONE | YES\n2 | The price is 6.90 euros per module for orders of 2,000 pieces or more | Tasko Electronics supplies humidity sensor modules for 6.90 euros per module for orders of 2,000 pieces or more | YES\n3 | MISSING | MISSING | YES\n4 | The price is ... 2.80 pounds for smaller orders | Velmar Plastics supplies injection-moulded housings for 2.80 pounds per housing for orders under 5,000 pieces | YES\n5 | MISSING | MISSING | YES",
+      "removed": [],
+      "left": "For an order of 3,000 pieces:\n\n- Sensor modules from Tasko cost 6.90 euros per module for orders of 2,000 pieces or more [1]. Therefore, the total for 3,000 modules is 20,700 euros.\n- Housings from Velmar cost 2.80 pounds for orders under 5,000 pieces [3]. Therefore, the total for 3,000 housings is 8,400 pounds.",
+      "input_tokens": 2201,
+      "output_tokens": 132,
+      "check_ms": 1816
+    },
+    {
+      "id": "C05",
+      "error": null,
+      "statements": [
+        "The main points of the travel rules are:",
+        "Trains and flights: Book standard class for trains and economy class for flights [1].",
+        "Premium economy is permitted for single flights longer than seven hours, while first and business class require written approval from the finance director [1].",
+        "All bookings must go through the travel desk to use negotiated fares [1].",
+        "Hotels: The nightly limit is 140 pounds, or 190 pounds in London, Munich, and Zurich [1].",
+        "Breakfast can be added if not already included in the rate [1].",
+        "Meals: The daily allowance is 35 pounds in the UK and 45 euros in the rest of Europe, which is halved on the first and last days of the trip [1].",
+        "Alcohol is not reimbursed unless it is at a pre-approved customer dinner [1]."
+      ],
+      "reply": "1 | NONE | introduction | YES\n2 | Book standard class for trains and economy class for flights | Book standard class for Larkfield Instruments trains and economy class for Larkfield Instruments flights | YES\n3 | Premium economy is allowed when a single flight is longer than seven hours ... First class and business class always need written approval from the finance director | Premium economy is allowed when a single flight for Larkfield Instruments is longer than seven hours, and first class and business class always need written approval from the Larkfield Instruments finance director | YES\n4 | Book through the travel desk, which holds the negotiated fares | Book through the Larkfield Instruments travel desk, which holds the negotiated fares | NO\n5 | The limit is 140 pounds per night, or 190 pounds in London, Munich and Zurich | The Larkfield Instruments hotel limit is 140 pounds per night, or 190 pounds in London, Munich and Zurich | YES\n6 | Breakfast may be added if it is not included in the rate | Breakfast may be added to the Larkfield Instruments hotel rate if it is not included in the rate | YES\n7 | The daily allowance is 35 pounds in the United Kingdom and 45 euros in the rest of Europe. ... The allowance is halved on the first and last day of a trip. | The daily allowance for Larkfield Instruments meals is 35 pounds in the United Kingdom and 45 euros in the rest of Europe, and the allowance is halved on the first and last day of a trip | YES\n8 | Alcohol is not reimbursed, except at customer dinners approved beforehand | Alcohol is not reimbursed for Larkfield Instruments travel expenses, except at customer dinners approved beforehand | YES",
+      "removed": [
+        4
+      ],
+      "left": "The main points of the travel rules are:\n\n- Trains and flights: Book standard class for trains and economy class for flights [1]. Premium economy is permitted for single flights longer than seven hours, while first and business class require written approval from the finance director [1].\n- Hotels: The nightly limit is 140 pounds, or 190 pounds in London, Munich, and Zurich [1]. Breakfast can be added if not already included in the rate [1].\n- Meals: The daily allowance is 35 pounds in the UK and 45 euros in the rest of Europe, which is halved on the first and last days of the trip [1]. Alcohol is not reimbursed unless it is at a pre-approved customer dinner [1].\n\n1 statement was left out, because a second check found no support in the documents.",
+      "input_tokens": 1803,
+      "output_tokens": 1472,
+      "check_ms": 3775
+    },
+    {
+      "id": "C06",
+      "error": "model_unavailable",
+      "statements": [
+        "Larkfield noticed the outage late because monitoring only checked whether the message broker was running, not how many devices were connected, and the broker was running the entire time [2].",
+        "To ensure outages are noticed sooner, the following changes were made:",
+        "An alert now fires if the number of connected devices drops by more than 10 percent in five minutes [2].",
+        "Limit changes are now automatically checked against previous values [2].",
+        "Broker changes are first rolled out to 2 percent of devices [2].",
+        "The mobile app now displays a warning if a logger has not reported for 60 minutes [2]."
+      ],
+      "reply": "",
+      "removed": [],
+      "left": "Larkfield noticed the outage late because monitoring only checked whether the message broker was running, not how many devices were connected, and the broker was running the entire time [2]. \n\nTo ensure outages are noticed sooner, the following changes were made:\n- An alert now fires if the number of connected devices drops by more than 10 percent in five minutes [2].\n- Limit changes are now automatically checked against previous values [2].\n- Broker changes are first rolled out to 2 percent of devices [2].\n- The mobile app now displays a warning if a logger has not reported for 60 minutes [2].",
+      "input_tokens": null,
+      "output_tokens": null,
+      "check_ms": 1721
+    },
+    {
+      "id": "C07",
+      "error": "model_timeout",
+      "statements": [
+        "The warranty does not cover the repair because opening the housing ends the warranty [1][4].",
+        "Since it is outside the warranty, a diagnosis costs 60 pounds, which is deducted from the bill if you proceed with the repair [2]."
+      ],
+      "reply": "",
+      "removed": [],
+      "left": "The warranty does not cover the repair because opening the housing ends the warranty [1][4]. Since it is outside the warranty, a diagnosis costs 60 pounds, which is deducted from the bill if you proceed with the repair [2].",
+      "input_tokens": null,
+      "output_tokens": null,
+      "check_ms": 20016
+    }
+  ]
+}

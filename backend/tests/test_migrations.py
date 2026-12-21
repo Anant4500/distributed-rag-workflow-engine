@@ -67,6 +67,6 @@ def test_existing_usage_rows_survive_the_cache_columns(clean_db, owner_engine) -
     finally:
         command.upgrade(alembic_config(), "head")
     with owner_engine.connect() as conn:
-        columns = "outcome, cache_result, cache_similarity, route_reason, fallback_from"
+        columns = "outcome, cache_result, route_reason, fallback_from, check_result, check_ms"
         rows = conn.execute(text(f"SELECT {columns} FROM usage_logs")).all()
-    assert rows == [("answered", None, None, None, None)]
+    assert rows == [("answered", None, None, None, None, None)]

@@ -83,6 +83,14 @@ class CacheResult(enum.StrEnum):
     ERROR = "error"  # Redis did not answer, so the question was answered as usual
 
 
+class CheckResult(enum.StrEnum):
+    """The second check: does a source say what the answer says?"""
+
+    PASSED = "passed"
+    REMOVED = "removed"  # at least one statement had no support and was left out
+    FAILED = "failed"  # there was no verdict, so the answer is shown with a warning
+
+
 class UsageLog(Base):
     """One question: which model, how many tokens, how long. Never the question or answer.
 
@@ -110,7 +118,7 @@ class UsageLog(Base):
     # NULL means "not reported by the provider", which is different from zero.
     prompt_tokens: Mapped[int | None] = mapped_column(Integer)
     completion_tokens: Mapped[int | None] = mapped_column(Integer)
-    # What the call would cost at the configured prices. On a free tier nothing is charged.
+    # What the calls would cost at the configured prices. On a free tier nothing is charged.
     estimated_cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 8))
     retrieval_ms: Mapped[int] = mapped_column(Integer)
     model_ms: Mapped[int | None] = mapped_column(Integer)
@@ -125,4 +133,9 @@ class UsageLog(Base):
     route_reason: Mapped[str | None] = mapped_column(String(30))
     # Set on the row of the backup: the model that was asked first, but was not available.
     fallback_from: Mapped[str | None] = mapped_column(String(100))
+    # The second check. NULL if there was none: switched off, no new answer, or test mode.
+    check_result: Mapped[CheckResult | None] = mapped_column(text_enum(CheckResult))
+    check_ms: Mapped[int | None] = mapped_column(Integer)
+    check_prompt_tokens: Mapped[int | None] = mapped_column(Integer)
+    check_completion_tokens: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

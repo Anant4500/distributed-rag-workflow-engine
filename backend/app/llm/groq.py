@@ -5,7 +5,7 @@ Checked against https://console.groq.com/docs/api-reference on 2026-12-21.
 
 import httpx
 
-from app.llm.base import LLMError, LLMRequest, LLMResponse
+from app.llm.base import ONE_LEVEL_MORE, LLMError, LLMRequest, LLMResponse
 from app.llm.http import (
     UNEXPECTED,
     HttpProvider,
@@ -40,6 +40,9 @@ class GroqProvider(HttpProvider):
         self._reasoning_effort = reasoning_effort
 
     def generate(self, request: LLMRequest) -> LLMResponse:
+        effort = self._reasoning_effort
+        if request.think_longer:
+            effort = ONE_LEVEL_MORE[effort]
         body = {
             "model": self.model,
             # Our rules stay apart from the documents, which are untrusted.
@@ -48,7 +51,7 @@ class GroqProvider(HttpProvider):
                 {"role": "user", "content": request.user},
             ],
             "max_completion_tokens": request.max_output_tokens,  # its reasoning counts too
-            "reasoning_effort": self._reasoning_effort,
+            "reasoning_effort": effort,
             "include_reasoning": False,
         }
         return self._parse(self._send(body, request.timeout_seconds))

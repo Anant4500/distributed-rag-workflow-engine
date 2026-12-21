@@ -253,6 +253,12 @@ function AuthorLine({ author }: { author: NonNullable<ChatMessage['author']> }) 
       {author.reused ? 'Reused answer from' : isTest ? 'Answered in' : 'Answered by'}{' '}
       {isTest ? 'test mode' : modelName(author.model)}
       {author.fallback_from && `, because ${modelName(author.fallback_from)} was not available`}
+      {author.check_failed && (
+        <span className="text-amber-700">
+          {' '}
+          · Not double-checked. Please compare it with the sources.
+        </span>
+      )}
     </p>
   )
 }

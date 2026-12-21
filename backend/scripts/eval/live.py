@@ -212,7 +212,8 @@ def ask(db: Session, context: OrgContext, case: Case, *, embedder: Embedder, llm
             case.question,
             embedder=embedder,
             llm=llm,
-            settings=get_settings(),
+            # One request per question, whatever .env says. check_answers.py measures the check.
+            settings=get_settings().model_copy(update={"answer_check": "off"}),
         )
         answer = reply.message.content
         cited = [(c.number, c.filename or "", c.snippet or "") for c in reply.citations]

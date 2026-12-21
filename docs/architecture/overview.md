@@ -98,6 +98,7 @@ question -> take off a command such as /compare
          -> external provider? only documents with "Allow external AI"
          -> nothing relevant, or no document allowed: the user reads which (nothing is sent)
          -> prompt (sources as JSON) -> model -> check citations -> store answer + usage
+            ANSWER_CHECK=on? the same model judges each statement; those without support are left out
             model busy, too slow or down? read consent again, then ask the other model once
 ```
 
@@ -137,3 +138,4 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0009 — Keyword and hybrid search](../decisions/0009-hybrid-retrieval.md)
 - [ADR 0010 — Reusing answers](../decisions/0010-answer-cache.md)
 - [ADR 0011 — Two models](../decisions/0011-two-models.md)
+- [ADR 0012 — A second check of each answer](../decisions/0012-second-check.md)
