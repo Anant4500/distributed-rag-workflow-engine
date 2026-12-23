@@ -147,6 +147,19 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15
     refresh_token_days: int = 14
 
+    # --- Request limits (ADR 0015) --------------------------------------------
+    # Small on purpose: this is a portfolio project on free plans. "off" is for automated tests.
+    rate_limits: Literal["on", "off"] = "on"
+    limit_failed_sign_ins: int = Field(default=5, ge=1)  # per account and address, 15 minutes
+    limit_failed_sign_ins_per_address: int = Field(default=30, ge=1)  # 15 minutes
+    limit_new_accounts_per_hour: int = Field(default=5, ge=1)  # per address
+    # All others are per person.
+    limit_new_organizations_per_day: int = Field(default=5, ge=1)
+    limit_questions_per_minute: int = Field(default=10, ge=1)
+    limit_questions_per_day: int = Field(default=100, ge=1)
+    limit_uploads_per_hour: int = Field(default=30, ge=1)
+    limit_workflows_per_hour: int = Field(default=10, ge=1)
+
     # --- HTTP -----------------------------------------------------------------
     # Browser origins allowed to call the API (the Vite dev server by default).
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]

@@ -34,6 +34,8 @@ os.environ["EMBEDDING_MODEL"] = "BAAI/bge-small-en-v1.5"
 os.environ["RETRIEVAL_MODE"] = "vector"
 # Most tests expect the model to be called each time. Those of the cache switch it on.
 os.environ["ANSWER_CACHE"] = "off"
+# Tests ask, upload and register far more often than any person. Those of the limits switch them on.
+os.environ["RATE_LIMITS"] = "off"
 # Never the development cache, which is in database 0.
 os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")[:-1] + "3"
 os.environ["MAX_CHUNKS_PER_DOCUMENT"] = "20"

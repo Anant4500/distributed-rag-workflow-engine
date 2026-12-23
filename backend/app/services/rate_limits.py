@@ -1,0 +1,186 @@
+"""How often one person, or one internet address, may do something. See ADR 0015.
+
+A limit such as "10 questions per minute" is a sliding window: Redis keeps the time of each counted
+request, and forgets it after a minute. So at any moment, the last 60 seconds contain at most 10.
+(Counting per calendar minute would be simpler, but allows 10 at 11:59:59 and 10 more at 12:00:00.)
+
+If Redis is down, nothing is limited, and the log says so. The other choice would be that nobody
+can sign in.
+"""
+
+import hashlib
+import logging
+import math
+import uuid
+from dataclasses import dataclass
+from functools import lru_cache
+
+import redis
+
+from app.core.config import get_settings
+from app.core.errors import TooManyRequestsError
+from app.core.redis_client import create_redis_client
+
+logger = logging.getLogger(__name__)
+
+MINUTE = 60
+QUARTER = 15 * MINUTE
+HOUR = 60 * MINUTE
+DAY = 24 * HOUR
+
+# Redis runs a script without anything in between. So two requests at the same moment cannot both
+# get the last free place. A refused request is not counted, whichever limit refused it.
+#   KEYS: one sorted set per limit, with the time of each request in milliseconds
+#   ARGV: an ID for this request, then the count and the seconds of each limit
+# Returns the milliseconds to wait, or 0 if the request may go on.
+_SCRIPT = """
+local clock = redis.call('TIME')
+local now = clock[1] * 1000 + math.floor(clock[2] / 1000)
+local wait = 0
+for i, key in ipairs(KEYS) do
+  local count, window = tonumber(ARGV[2 * i]), ARGV[2 * i + 1] * 1000
+  redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window)
+  local used = redis.call('ZCARD', key)
+  if used >= count then
+    -- There is a free place again when this one is forgotten.
+    local next_free = redis.call('ZRANGE', key, used - count, used - count, 'WITHSCORES')
+    wait = math.max(wait, next_free[2] + window - now)
+  end
+end
+if wait > 0 then
+  return wait
+end
+for i, key in ipairs(KEYS) do
+  redis.call('ZADD', key, now, ARGV[1])
+  redis.call('PEXPIRE', key, ARGV[2 * i + 1] * 1000)
+end
+return 0
+"""
+
+
+@dataclass(frozen=True)
+class Limit:
+    name: str
+    who: str
+    count: int
+    seconds: int
+
+    @property
+    def key(self) -> str:
+        # Hashed, so that nobody can read emails and internet addresses in Redis.
+        who = hashlib.sha256(self.who.encode()).hexdigest()[:32]
+        return f"limits:{self.name}:{self.seconds}:{who}"
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """A counted request. `RateLimiter.forget` takes it back."""
+
+    id: str
+    keys: tuple[str, ...]
+
+
+class RateLimiter:
+    def __init__(self, client: redis.Redis) -> None:
+        self._redis = client
+        self._script = client.register_script(_SCRIPT)
+
+    # --- What is limited --------------------------------------------------------------------------
+
+    def sign_in(self, email: str, address: str) -> Attempt:
+        """Call before the password is checked, and `forget` the attempt if it was right.
+
+        Counting first is what stops many guesses at the same moment. The limit is for an account
+        AND an address together: with one for the account alone, anybody could lock out its owner.
+        """
+        settings = get_settings()
+        account = f"{email.lower()} {address}"
+        return self.count(
+            "Too many wrong sign-in attempts.",
+            Limit("sign-in-account", account, settings.limit_failed_sign_ins, QUARTER),
+            Limit("sign-in-address", address, settings.limit_failed_sign_ins_per_address, QUARTER),
+        )
+
+    def new_account(self, address: str) -> None:
+        # Also counts attempts with a known email, because they tell whether it has an account.
+        count = get_settings().limit_new_accounts_per_hour
+        self.count("Too many new accounts.", Limit("new-account", address, count, HOUR))
+
+    def new_organization(self, user_id: uuid.UUID) -> None:
+        # Each organization has its own budgets, so nobody may simply make more of them.
+        count = get_settings().limit_new_organizations_per_day
+        self.count(
+            "Too many new organizations.", Limit("new-organization", str(user_id), count, DAY)
+        )
+
+    def question(self, user_id: uuid.UUID) -> None:
+        settings, who = get_settings(), str(user_id)
+        self.count(
+            "Too many questions.",
+            Limit("question", who, settings.limit_questions_per_minute, MINUTE),
+            Limit("question", who, settings.limit_questions_per_day, DAY),
+        )
+
+    def processing(self, user_id: uuid.UUID) -> None:
+        """Uploading a document, or processing one again: a worker has the same work with both."""
+        count = get_settings().limit_uploads_per_hour
+        self.count("Too many uploads.", Limit("upload", str(user_id), count, HOUR))
+
+    def workflow(self, user_id: uuid.UUID) -> None:
+        count = get_settings().limit_workflows_per_hour
+        self.count("Too many workflows.", Limit("workflow", str(user_id), count, HOUR))
+
+    # --- How --------------------------------------------------------------------------------------
+
+    def count(self, refusal: str, *limits: Limit) -> Attempt:
+        """Count one request, or raise `TooManyRequestsError` if any of the limits is reached."""
+        attempt = Attempt(uuid.uuid4().hex, tuple(limit.key for limit in limits))
+        if get_settings().rate_limits == "off":
+            return attempt
+        numbers = [number for limit in limits for number in (limit.count, limit.seconds)]
+        try:
+            wait = self._script(keys=attempt.keys, args=[attempt.id, *numbers])
+        except redis.RedisError as exc:
+            _log_failure("count", exc)
+            return attempt
+        if wait:
+            seconds = math.ceil(wait / 1000)
+            logger.warning(
+                "request limit reached", extra={"limit": limits[0].name, "retry_after": seconds}
+            )
+            raise TooManyRequestsError(
+                "too_many_requests", f"{refusal} Please try again in {_words(seconds)}.", seconds
+            )
+        return attempt
+
+    def forget(self, attempt: Attempt) -> None:
+        if get_settings().rate_limits == "off":
+            return
+        try:
+            with self._redis.pipeline(transaction=True) as pipe:
+                for key in attempt.keys:
+                    pipe.zrem(key, attempt.id)
+                pipe.execute()
+        except redis.RedisError as exc:
+            _log_failure("forget", exc)
+
+
+def _words(seconds: int) -> str:
+    """Rounded up, so that nobody comes back too early."""
+    if seconds <= MINUTE:
+        return "1 second" if seconds == 1 else f"{seconds} seconds"
+    if seconds <= HOUR:
+        return f"{math.ceil(seconds / MINUTE)} minutes"
+    return f"{math.ceil(seconds / HOUR)} hours"
+
+
+def _log_failure(action: str, exc: redis.RedisError) -> None:
+    logger.warning(
+        "request limits not available", extra={"action": action, "error": type(exc).__name__}
+    )
+
+
+@lru_cache
+def get_rate_limiter() -> RateLimiter:
+    """FastAPI dependency."""
+    return RateLimiter(create_redis_client(get_settings()))

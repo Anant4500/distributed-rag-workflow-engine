@@ -18,6 +18,7 @@ from app.security.dependencies import (
     DbSession,
     MemberContext,
     OrgContext,
+    RequestLimits,
 )
 from app.services import documents as service
 from app.services.ingestion import ERROR_MESSAGES
@@ -55,8 +56,10 @@ def upload_document(
     db: DbSession,
     storage: Storage,
     settings: AppSettings,
+    limits: RequestLimits,
 ) -> DocumentResponse:
     """Upload one PDF or TXT file. It is processed in the background; see its `status`."""
+    limits.processing(context.user_id)
     row = service.upload_document(
         db,
         storage,
@@ -101,8 +104,11 @@ def read_status(document_id: UUID, context: MemberContext, db: DbSession) -> Doc
 
 
 @router.post("/{document_id}/retry", status_code=status.HTTP_202_ACCEPTED)
-def retry_document(document_id: UUID, context: MemberContext, db: DbSession) -> DocumentResponse:
+def retry_document(
+    document_id: UUID, context: MemberContext, db: DbSession, limits: RequestLimits
+) -> DocumentResponse:
     """Process a failed or outdated document again: admins, owners, or the uploading member."""
+    limits.processing(context.user_id)
     return _document(context, service.retry_document(db, context, document_id))
 
 

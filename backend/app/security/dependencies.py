@@ -8,10 +8,11 @@ context after their membership has been found in the database, never before.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from ipaddress import IPv6Address, ip_address
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,11 +22,35 @@ from app.core.errors import ForbiddenError, NotFoundError, UnauthorizedError
 from app.db.session import get_db, set_tenant_context
 from app.models import Membership, MembershipStatus, Role, User
 from app.security.tokens import read_access_token
+from app.services.rate_limits import RateLimiter, get_rate_limiter
 
 DbSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
+RequestLimits = Annotated[RateLimiter, Depends(get_rate_limiter)]
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from /auth/login")
+
+
+def get_client_address(request: Request) -> str:
+    """Where a request comes from, to limit those who are not signed in.
+
+    Behind a proxy, this is the visitor only if uvicorn trusts the proxy: FORWARDED_ALLOW_IPS. Our
+    code does not read X-Forwarded-For, because anybody can write anything into it.
+    """
+    host = request.client.host if request.client else "unknown"
+    try:
+        address = ip_address(host)
+    except ValueError:
+        return host
+    if isinstance(address, IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    if isinstance(address, IPv6Address):
+        # Every home gets at least 2^64 of these, which all begin with the same 64 bits.
+        return f"{int(address) >> 64:x}/64"
+    return str(address)
+
+
+ClientAddress = Annotated[str, Depends(get_client_address)]
 
 
 @dataclass(frozen=True)
