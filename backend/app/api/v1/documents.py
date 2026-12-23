@@ -40,6 +40,7 @@ def _document(context: OrgContext, row: service.DocumentRow) -> DocumentResponse
         size_bytes=document.size_bytes,
         status=document.status,
         error=_error(document.error_code),
+        is_outdated=service.is_outdated(document),
         uploaded_by_email=uploader_email,
         external_ai_allowed=document.external_ai_allowed,
         can_manage=service.can_manage(context, document),

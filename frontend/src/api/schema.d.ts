@@ -730,6 +730,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Is Outdated */
+            is_outdated: boolean;
             /** Mime Type */
             mime_type: string;
             /** Size Bytes */

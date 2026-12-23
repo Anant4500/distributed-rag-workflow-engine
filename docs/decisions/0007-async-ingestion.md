@@ -55,9 +55,11 @@ sweep (every 30 s): resend unfinished jobs whose due_at has passed
 - Embeddings: `BAAI/bge-small-en-v1.5` (384 dimensions, MIT license) through `fastembed`, on the
   CPU. No cost, and documents never leave our servers. The model is part of the Docker image.
 - `documents.index_version` records the model and chunker, to find outdated documents after a change.
-  They stay searchable, and `POST /documents/{id}/retry` processes them again. Meanwhile, the document cannot be
-  searched, usually for a few seconds. Its chunks get new IDs, so sources in older conversations then show "no
-  longer available".
+  They stay searchable. The API marks them with `is_outdated`, and the Documents page shows "Process again"
+  (`POST /documents/{id}/retry`) to those who may manage the document. Meanwhile, the document cannot be
+  searched, usually for a few seconds. Its chunks get new IDs, so sources in older conversations and workflow
+  results then show "no longer available". The page asks first, because this cannot be undone. That is also why
+  outdated documents are not processed again automatically.
 
 ## Tenant isolation in the worker
 

@@ -121,10 +121,15 @@ def test_outdated_document_can_be_processed_again(tenants, sent, sql) -> None:
     _work(sent[0])
     current = tenants.alice.http.post(f"{url}/retry")  # nothing to improve
     assert (current.status_code, current.json()["code"]) == (409, "not_failed")
+    assert tenants.alice.http.get(url).json()["is_outdated"] is False
 
     sql("UPDATE documents SET index_version = 'some-model|v0'")
-    assert tenants.alice.http.post(f"{url}/retry").status_code == 202
+    (listed,) = tenants.alice.http.get(url.rsplit("/", 1)[0]).json()["items"]
+    assert (listed["status"], listed["is_outdated"]) == ("ready", True)
+    queued = tenants.alice.http.post(f"{url}/retry")
+    assert (queued.status_code, queued.json()["is_outdated"]) == (202, False)  # already waiting
     _work(sent[1])
+    assert tenants.alice.http.get(url).json()["is_outdated"] is False
     status = _status(tenants.alice, url)
     assert (status["status"], status["chunk_count"]) == ("ready", 1)
     assert sql("SELECT index_version FROM documents")[0][0] == ingestion.index_version()

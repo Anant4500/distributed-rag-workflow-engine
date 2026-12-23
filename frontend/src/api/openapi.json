@@ -477,6 +477,10 @@
             "title": "Id",
             "type": "string"
           },
+          "is_outdated": {
+            "title": "Is Outdated",
+            "type": "boolean"
+          },
           "mime_type": {
             "title": "Mime Type",
             "type": "string"
@@ -507,6 +511,7 @@
           "size_bytes",
           "status",
           "error",
+          "is_outdated",
           "uploaded_by_email",
           "external_ai_allowed",
           "can_manage",

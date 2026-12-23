@@ -19,6 +19,13 @@ Passages from it may be sent to Google (Gemini) or Groq with any member's questi
 
 Only continue if the document contains nothing confidential or personal.`
 
+const PROCESS_AGAIN_QUESTION = `Process "{name}" again?
+
+The app divides its text into passages in a better way now. This can improve new answers.
+
+- Until it is ready, it cannot be searched. This usually takes a few seconds.
+- Older chats and workflow results stay, but they can no longer show the passages that they cite from this document. This cannot be undone.`
+
 /** Same limit as MAX_UPLOAD_BYTES on the server, which has the final say. */
 const MAX_MEGABYTES = 20
 
@@ -28,6 +35,10 @@ const STATUS: Record<Document['status'], { label: string; style: string }> = {
   ready: { label: 'Ready', style: 'bg-green-100 text-green-800' },
   failed: { label: 'Failed', style: 'bg-red-100 text-red-800' },
 }
+
+/** After an error, there is "Retry" instead, which does the same. */
+const canProcessAgain = (document: Document) =>
+  document.can_manage && document.is_outdated && !document.error
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -100,6 +111,13 @@ function Documents({ organizationId }: { organizationId: string }) {
     setExternalAI.mutate({ documentId: document.id, allowed })
   }
 
+  function processAgain(document: Document) {
+    const question = PROCESS_AGAIN_QUESTION.replace('{name}', () => document.filename)
+    if (!window.confirm(question)) return
+    resetMessages()
+    retry.mutate(document.id)
+  }
+
   const hasMore = (page + 1) * PAGE_SIZE < data.total
 
   return (
@@ -161,6 +179,11 @@ function Documents({ organizationId }: { organizationId: string }) {
                   </p>
                 )}
                 {document.error && <p className="text-red-700">{document.error}</p>}
+                {canProcessAgain(document) && (
+                  <p className="text-slate-600">
+                    Processed by an older version of the app. Processing it again can improve answers.
+                  </p>
+                )}
               </div>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs ${STATUS[document.status].style}`}
@@ -179,6 +202,17 @@ function Documents({ organizationId }: { organizationId: string }) {
                   }}
                 >
                   Retry
+                </button>
+              )}
+              {canProcessAgain(document) && (
+                <button
+                  type="button"
+                  aria-label={`Process ${document.filename} again`}
+                  className="text-blue-700 hover:underline disabled:opacity-50"
+                  disabled={retry.isPending}
+                  onClick={() => processAgain(document)}
+                >
+                  Process again
                 </button>
               )}
               <button
