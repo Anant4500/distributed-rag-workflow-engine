@@ -4,7 +4,6 @@ import { api, type Schema, unwrap } from '../../api/client'
 
 export type Conversation = Schema<'ConversationResponse'>
 export type ChatMessage = Schema<'MessageResponse'>
-export type Citation = Schema<'CitationResponse'>
 export type AIInfo = Schema<'AIInfoResponse'>
 
 const CONVERSATIONS_PATH = '/api/v1/organizations/{organization_id}/conversations'

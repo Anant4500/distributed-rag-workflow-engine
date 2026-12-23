@@ -10,7 +10,6 @@ import time
 import uuid
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,13 +17,11 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.errors import NotFoundError, ServiceUnavailableError
 from app.core.request_context import get_correlation_id
-from app.llm import LLMError, LLMProvider, LLMRequest, LLMResponse
+from app.llm import LLMError, LLMProvider, LLMRequest, estimate_cost
 from app.models import (
     CacheResult,
     CheckResult,
     Conversation,
-    Document,
-    DocumentChunk,
     Message,
     MessageRole,
     UsageLog,
@@ -32,6 +29,7 @@ from app.models import (
 )
 from app.security.dependencies import OrgContext
 from app.services.answer_cache import AnswerCache, Lookup, SavedAnswer, answer_version
+from app.services.citations import Citation, citation_reader, make_reference
 from app.services.claim_check import (
     UnreadableVerdictError,
     build_check,
@@ -77,15 +75,6 @@ ERROR_MESSAGES = {
 BACKUP_HELPS = {"model_quota_exceeded", "model_timeout", "model_unavailable"}
 FIRST_TRY_SHARE = 2 / 3  # of LLM_TIMEOUT_SECONDS, if there is a backup
 CHECK_SECONDS = 20  # at most for the second check, within what is left of LLM_TIMEOUT_SECONDS
-
-
-@dataclass(frozen=True)
-class Citation:
-    number: int
-    document_id: uuid.UUID
-    filename: str | None  # None once the document is deleted
-    page_number: int | None
-    snippet: str | None  # the whole passage; None once the document is deleted or processed again
 
 
 @dataclass(frozen=True)
@@ -183,33 +172,7 @@ def list_messages(
 
 def _views(db: Session, context: OrgContext, messages: list[Message]) -> list[MessageView]:
     """Look up what each citation points to now, and which model wrote each answer."""
-    references = [reference for message in messages for reference in message.citations]
-    filenames = dict(
-        db.execute(
-            select(Document.id, Document.filename).where(
-                Document.organization_id == context.organization_id,
-                Document.id.in_({uuid.UUID(r["document_id"]) for r in references}),
-            )
-        ).all()
-    )
-    contents = dict(
-        db.execute(
-            select(DocumentChunk.id, DocumentChunk.content).where(
-                DocumentChunk.organization_id == context.organization_id,
-                DocumentChunk.id.in_({uuid.UUID(r["chunk_id"]) for r in references}),
-            )
-        ).all()
-    )
-
-    def resolve(reference: dict) -> Citation:
-        document_id = uuid.UUID(reference["document_id"])
-        return Citation(
-            number=reference["number"],
-            document_id=document_id,
-            filename=filenames.get(document_id),
-            page_number=reference["page_number"],
-            snippet=contents.get(uuid.UUID(reference["chunk_id"])),
-        )
+    read = citation_reader(db, context, [r for message in messages for r in message.citations])
 
     # An answer and its row in the usage log have the same ID.
     authors = {
@@ -228,7 +191,7 @@ def _views(db: Session, context: OrgContext, messages: list[Message]) -> list[Me
             )
         )
     }
-    return [MessageView(m, [resolve(r) for r in m.citations], authors.get(m.id)) for m in messages]
+    return [MessageView(m, [read(r) for r in m.citations], authors.get(m.id)) for m in messages]
 
 
 # --- Answering ------------------------------------------------------------------------------------
@@ -367,7 +330,7 @@ def ask(
             )
         usage.outcome = UsageOutcome.ANSWERED if checked else UsageOutcome.UNSUPPORTED
         answer, cited = checked or (no_answer, [])
-        citations = [_reference(number, chunks[number - 1]) for number in cited]
+        citations = [make_reference(number, chunks[number - 1]) for number in cited]
         break
 
     messages = [
@@ -546,30 +509,3 @@ def _retrieved(chunk: RetrievedChunk) -> dict:
         "vector_rank": chunk.vector_rank,
         "keyword_rank": chunk.keyword_rank,
     }
-
-
-def _reference(number: int, chunk: RetrievedChunk) -> dict:
-    return {
-        "number": number,
-        "chunk_id": str(chunk.chunk_id),
-        "document_id": str(chunk.document_id),
-        "page_number": chunk.page_number,
-    }
-
-
-def estimate_cost(response: LLMResponse, settings: Settings, provider: str) -> Decimal | None:
-    """Cost at the configured prices, or None if a price or a token count is unknown."""
-    input_price = settings.llm_input_price_per_million
-    output_price = settings.llm_output_price_per_million
-    if provider == "groq":
-        input_price = settings.groq_input_price_per_million
-        output_price = settings.groq_output_price_per_million
-    if (
-        input_price is None
-        or output_price is None
-        or response.input_tokens is None
-        or response.output_tokens is None
-    ):
-        return None
-    total = response.input_tokens * input_price + response.output_tokens * output_price
-    return total / 1_000_000

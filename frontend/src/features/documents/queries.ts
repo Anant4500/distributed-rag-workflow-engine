@@ -39,6 +39,21 @@ export function useDocuments(organizationId: string, page: number) {
   })
 }
 
+/** The newest 100 documents in one list, to choose from. */
+export function useAllDocuments(organizationId: string) {
+  return useQuery({
+    queryKey: [...documentsKey(organizationId), 'all'],
+    queryFn: async () =>
+      unwrap(
+        await api.GET(DOCUMENTS_PATH, {
+          params: { path: { organization_id: organizationId }, query: { limit: 100, offset: 0 } },
+        }),
+      ),
+    retry: false,
+    refetchInterval: (query) => (query.state.data?.items.some(isBusy) ? 2000 : false),
+  })
+}
+
 export function useDocumentActions(organizationId: string) {
   const queryClient = useQueryClient()
   // Also after a failure: someone else may have changed the list in the meantime.

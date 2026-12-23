@@ -177,6 +177,27 @@ def merge_rankings(
     return sorted(merged.values(), key=lambda c: (score(c), c.similarity), reverse=True)
 
 
+def read_document(db: Session, context: OrgContext, document_id: UUID) -> list[RetrievedChunk]:
+    """All chunks of one document in their order. Nothing is compared, so `similarity` is just 1."""
+    rows = db.execute(
+        select(
+            DocumentChunk.id,
+            DocumentChunk.document_id,
+            DocumentChunk.page_number,
+            DocumentChunk.content,
+            Document.external_ai_allowed,
+        )
+        .join(Document, Document.id == DocumentChunk.document_id)
+        .where(
+            DocumentChunk.organization_id == context.organization_id,
+            Document.organization_id == context.organization_id,
+            Document.id == document_id,
+        )
+        .order_by(DocumentChunk.chunk_index)
+    )
+    return [RetrievedChunk(*row, similarity=1.0) for row in rows]
+
+
 def drop_revoked(
     db: Session, context: OrgContext, chunks: list[RetrievedChunk]
 ) -> list[RetrievedChunk]:

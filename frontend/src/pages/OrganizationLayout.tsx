@@ -18,12 +18,15 @@ export function OrganizationLayout() {
         <div>
           <h1 className="text-2xl font-semibold">{organization.name}</h1>
           <p className="mt-1 text-sm text-slate-600">Your role: {organization.my_role}</p>
-          <nav aria-label="Organization" className="mt-4 flex gap-6 border-b border-slate-200 text-sm">
+          <nav aria-label="Organization" className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-b border-slate-200 text-sm">
             <NavLink to="documents" className={tab}>
               Documents
             </NavLink>
             <NavLink to="chat" className={tab}>
               Chat
+            </NavLink>
+            <NavLink to="workflows" className={tab}>
+              Workflows
             </NavLink>
             <NavLink to="members" className={tab}>
               Members

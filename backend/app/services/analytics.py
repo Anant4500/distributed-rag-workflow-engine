@@ -1,16 +1,37 @@
 """The numbers of the dashboard, calculated from what the app logs anyway.
 
-Nothing here reads a question, an answer or a name: `usage_logs` contains none. Each query names the
-organization, and row-level security limits it again.
+Nothing here reads a question, an answer or a name: `usage_logs` and `workflow_steps` contain none.
+Each query names the organization, and row-level security limits it again.
 """
 
 from datetime import UTC, date, datetime, time, timedelta, timezone
 
-from sqlalchemy import CTE, ColumnElement, Date, and_, case, cast, func, not_, select, true
+from sqlalchemy import (
+    CTE,
+    ColumnElement,
+    Date,
+    and_,
+    case,
+    cast,
+    func,
+    literal,
+    not_,
+    null,
+    select,
+    true,
+    union_all,
+)
 from sqlalchemy.orm import Session
 
 from app.llm.fake import FakeProvider
-from app.models import CacheResult, IngestionJob, JobStatus, UsageLog, UsageOutcome
+from app.models import (
+    CacheResult,
+    IngestionJob,
+    JobStatus,
+    UsageLog,
+    UsageOutcome,
+    WorkflowStep,
+)
 from app.schemas.analytics import (
     AnalyticsResponse,
     Backup,
@@ -208,45 +229,69 @@ def _question_stats(db: Session, questions: CTE, *, is_test: bool) -> QuestionSt
 
 def _model_stats(db: Session, context: OrgContext, since: datetime) -> list[ModelStats]:
     """Every request that really went to a provider, so first tries that failed count here."""
-    log = UsageLog
-    asked, checked = log.model_ms.is_not(None), log.check_ms.is_not(None)
-    no_tokens = log.prompt_tokens.is_(None) | log.completion_tokens.is_(None)
-    no_check_tokens = log.check_prompt_tokens.is_(None) | log.check_completion_tokens.is_(None)
-    rows = db.execute(
+    log, step = UsageLog, WorkflowStep
+    from_chat = and_(
+        log.organization_id == context.organization_id,
+        log.created_at >= since,
+        log.provider != FakeProvider.name,
+        log.model_ms.is_not(None),
+    )
+    # One row per request. A second check is one as well; its cost is part of the answer's.
+    requests = union_all(
         select(
             log.provider,
             log.model,
-            (func.count() + func.count().filter(checked)).label("requests"),
-            func.count().filter(log.outcome == UsageOutcome.ERROR).label("failed"),
-            _sum_of_both(log.prompt_tokens, log.check_prompt_tokens).label("prompt_tokens"),
-            _sum_of_both(log.completion_tokens, log.check_completion_tokens).label(
-                "completion_tokens"
-            ),
-            (func.count().filter(no_tokens) + func.count().filter(checked, no_check_tokens)).label(
-                "requests_without_tokens"
-            ),
-            func.sum(log.estimated_cost_usd).label("estimated_cost_usd"),
-            func.count().filter(log.estimated_cost_usd.is_(None)).label("answers_without_cost"),
+            (log.outcome == UsageOutcome.ERROR).label("failed"),
+            log.prompt_tokens,
+            log.completion_tokens,
+            log.estimated_cost_usd,
+            true().label("has_cost"),
+        ).where(from_chat),
+        select(
+            log.provider,
+            log.model,
+            literal(False),
+            log.check_prompt_tokens,
+            log.check_completion_tokens,
+            null(),
+            literal(False),
+        ).where(from_chat, log.check_ms.is_not(None)),
+        select(
+            step.provider,
+            step.model,
+            step.status == JobStatus.FAILED,
+            step.prompt_tokens,
+            step.completion_tokens,
+            step.estimated_cost_usd,
+            true(),
+        ).where(
+            step.organization_id == context.organization_id,
+            step.created_at >= since,
+            step.provider != FakeProvider.name,  # nor NULL: steps that asked no model
+        ),
+    ).subquery()
+    r = requests.c
+    rows = db.execute(
+        select(
+            r.provider,
+            r.model,
+            func.count().label("requests"),
+            func.count().filter(r.failed).label("failed"),
+            # NULL if no request reported a number: a sum of nothing must not look like zero.
+            func.sum(r.prompt_tokens).label("prompt_tokens"),
+            func.sum(r.completion_tokens).label("completion_tokens"),
+            func.count()
+            .filter(r.prompt_tokens.is_(None) | r.completion_tokens.is_(None))
+            .label("requests_without_tokens"),
+            func.sum(r.estimated_cost_usd).label("estimated_cost_usd"),
+            func.count()
+            .filter(r.has_cost, r.estimated_cost_usd.is_(None))
+            .label("answers_without_cost"),
         )
-        .where(
-            log.organization_id == context.organization_id,
-            log.created_at >= since,
-            log.provider != FakeProvider.name,
-            asked,
-        )
-        .group_by(log.provider, log.model)
-        .order_by(func.count().desc(), log.provider, log.model)
+        .group_by(r.provider, r.model)
+        .order_by(func.count().desc(), r.provider, r.model)
     )
     return [ModelStats.model_validate(dict(row)) for row in rows.mappings()]
-
-
-def _sum_of_both(answers, checks) -> ColumnElement[int | None]:
-    """NULL only if no request reported a number: a sum of nothing must not look like zero."""
-    known = func.count(answers) + func.count(checks) > 0
-    return case(
-        (known, func.coalesce(func.sum(answers), 0) + func.coalesce(func.sum(checks), 0)),
-        else_=None,
-    )
 
 
 # --- Documents ------------------------------------------------------------------------------------

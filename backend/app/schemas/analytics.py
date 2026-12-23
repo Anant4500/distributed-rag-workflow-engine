@@ -59,7 +59,10 @@ class Day(BaseModel):
 
 
 class ModelStats(BaseModel):
-    """Requests to one model. One question can need several: a first try, the backup, a check."""
+    """Requests to one model, from questions and workflows.
+
+    One question can need several: a first try, the backup, a check. So can one workflow.
+    """
 
     provider: str
     model: str

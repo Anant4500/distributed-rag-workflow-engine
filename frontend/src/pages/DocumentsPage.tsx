@@ -12,7 +12,7 @@ import { useOrganizations } from '../features/organizations/queries'
 
 const CONSENT_QUESTION = `Allow "{name}" to be sent to external AI providers?
 
-Passages from it may be sent to Google (Gemini) or Groq with any member's question.
+Passages from it may be sent to Google (Gemini) or Groq with any member's question. If a member starts a workflow, such as a summary, all of its text may be sent.
 
 - Google: on the free tier, it may use them to improve its products, and people may review them.
 - Groq: it says that it normally does not keep them, but may store them for up to 30 days to investigate errors or misuse.

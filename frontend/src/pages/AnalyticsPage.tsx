@@ -194,7 +194,10 @@ function Models({ data }: { data: Analytics }) {
   const withoutTokens = models.reduce((sum, model) => sum + model.requests_without_tokens, 0)
   return (
     <Card>
-      <h2 className="mb-4 text-lg font-semibold">AI models</h2>
+      <h2 className="text-lg font-semibold">AI models</h2>
+      <p className="mt-1 mb-4 text-sm text-slate-500">
+        All requests from the chat and the workflows. One question or workflow can need several.
+      </p>
       {models.length === 0 ? (
         <Empty>No AI model was asked in this period.</Empty>
       ) : (

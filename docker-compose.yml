@@ -1,6 +1,6 @@
 # Local development stack.  Usage:
 #   cp .env.example .env        # then edit the change-me values
-#   docker compose up --build   # postgres, redis, minio, migrate, api, worker
+#   docker compose up --build   # postgres, redis, minio, migrate, api, both workers, frontend
 #   docker compose run --rm tests
 #
 # All ports are bound to 127.0.0.1 so they are not reachable from other machines on your network.
@@ -25,6 +25,28 @@ x-backend-env: &backend-env
   S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
   S3_BUCKET: ${S3_BUCKET:-documents}
   S3_REGION: ${S3_REGION:-us-east-1}
+
+# Only for the two containers that talk to a language model: the API (chat) and the workflow worker.
+# The worker that opens uploaded files must not have these keys. "fake" contacts nobody.
+x-ai-env: &ai-env
+  LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+  LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
+  LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL:-low}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+  GROQ_REASONING_EFFORT: ${GROQ_REASONING_EFFORT:-medium}
+  LLM_SECOND_PROVIDER: ${LLM_SECOND_PROVIDER:-none}
+  LLM_ROUTING: ${LLM_ROUTING:-off}
+  ANSWER_CHECK: ${ANSWER_CHECK:-off}
+  LLM_FREE_TIER: ${LLM_FREE_TIER:-true}
+  LLM_INPUT_PRICE_PER_MILLION: ${LLM_INPUT_PRICE_PER_MILLION:-}
+  LLM_OUTPUT_PRICE_PER_MILLION: ${LLM_OUTPUT_PRICE_PER_MILLION:-}
+  GROQ_INPUT_PRICE_PER_MILLION: ${GROQ_INPUT_PRICE_PER_MILLION:-}
+  GROQ_OUTPUT_PRICE_PER_MILLION: ${GROQ_OUTPUT_PRICE_PER_MILLION:-}
+  RETRIEVAL_MODE: ${RETRIEVAL_MODE:-vector}
+  ANSWER_CACHE: ${ANSWER_CACHE:-semantic}
 
 x-backend-image: &backend-image
   build:
@@ -100,29 +122,10 @@ services:
     <<: *backend-image
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--no-access-log"]
     environment:
-      <<: *backend-env
-      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env} # API only; the worker never needs it
+      <<: [*backend-env, *ai-env]
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env} # API only; the workers never need it
       # Signed download links are opened by the browser, which cannot resolve "minio".
       S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:9000
-      # Only the API talks to a language model. "fake" contacts nobody.
-      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
-      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
-      LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL:-low}
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
-      GROQ_REASONING_EFFORT: ${GROQ_REASONING_EFFORT:-medium}
-      LLM_SECOND_PROVIDER: ${LLM_SECOND_PROVIDER:-none}
-      LLM_ROUTING: ${LLM_ROUTING:-off}
-      ANSWER_CHECK: ${ANSWER_CHECK:-off}
-      LLM_FREE_TIER: ${LLM_FREE_TIER:-true}
-      LLM_INPUT_PRICE_PER_MILLION: ${LLM_INPUT_PRICE_PER_MILLION:-}
-      LLM_OUTPUT_PRICE_PER_MILLION: ${LLM_OUTPUT_PRICE_PER_MILLION:-}
-      GROQ_INPUT_PRICE_PER_MILLION: ${GROQ_INPUT_PRICE_PER_MILLION:-}
-      GROQ_OUTPUT_PRICE_PER_MILLION: ${GROQ_OUTPUT_PRICE_PER_MILLION:-}
-      RETRIEVAL_MODE: ${RETRIEVAL_MODE:-vector}
-      ANSWER_CACHE: ${ANSWER_CACHE:-semantic}
     volumes:
       - ./backend:/app # live code reload in development
     ports:
@@ -142,6 +145,21 @@ services:
     restart: on-failure
     mem_limit: 2g # a malicious PDF may exhaust the worker's memory, but not the computer's
     environment: *backend-env
+    volumes:
+      - ./backend:/app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  # Runs the workflows (summarize, compare, report). Separate from the worker above, so that the code
+  # that opens uploaded files never has an AI key, and so that neither has to wait for the other.
+  workflow-worker:
+    <<: *backend-image
+    command: ["celery", "-A", "worker.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "--queues=workflows"]
+    restart: on-failure
+    mem_limit: 2g
+    environment:
+      <<: [*backend-env, *ai-env]
     volumes:
       - ./backend:/app
     depends_on:

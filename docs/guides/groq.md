@@ -44,7 +44,7 @@ LLM_FREE_TIER=true
 
 For cost estimates, use `GROQ_INPUT_PRICE_PER_MILLION` and `GROQ_OUTPUT_PRICE_PER_MILLION`.
 
-Apply it with `docker compose up -d --no-deps api`. **From now on, questions really go to Groq.** A key alone sends
+Apply it with `docker compose up -d --no-deps api workflow-worker`. **From now on, questions really go to Groq.** A key alone sends
 nothing. Documents still need "Allow external AI".
 
 The messages in the chat are the same as [for Gemini](gemini.md#4-try-it). One more: "too long for the AI model" means

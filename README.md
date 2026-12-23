@@ -3,11 +3,12 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **in development, Week 8 of 12.** Questions and answers with citations work (Week 5) and
+> Status: **in development, Week 9 of 12.** Questions and answers with citations work (Week 5) and
 > were [tried with a real model](docs/benchmarks/gemini-first-use.md). Vector, keyword and hybrid search are
 > built and [compared](docs/benchmarks/week6-retrieval.md) (Week 6); vector search is the default. A reranker was tried and rejected. Verified answers are
 > [reused](docs/decisions/0010-answer-cache.md) within one organization, and there are commands such as `/compare` (Week 7). Owners and admins see
-> [how the app is used](docs/decisions/0013-dashboard-numbers.md) on a dashboard (Week 8). Next: controlled workflows, rate limits. Not deployed yet. See
+> [how the app is used](docs/decisions/0013-dashboard-numbers.md) on a dashboard (Week 8). [Workflows](docs/decisions/0014-controlled-workflows.md) summarize or compare whole documents and write reports with sources (Week 9);
+they were [tried with Gemini](docs/benchmarks/workflows.md). Next: rate limits and security tests. Not deployed yet. See
 > [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
@@ -24,7 +25,7 @@ Prerequisites: Docker Desktop, and (optional, for running tests outside Docker) 
 # 1. Configure: copy the template, then replace every change-me value
 Copy-Item .env.example .env
 
-# 2. Start everything: postgres, redis, minio, migrate (one-shot), api, worker, frontend
+# 2. Start everything: postgres, redis, minio, migrate (one-shot), api, both workers, frontend
 docker compose up --build -d
 
 # 3. Check it
@@ -32,7 +33,7 @@ curl http://127.0.0.1:8000/health     # {"status":"ok"}         - process is ali
 curl http://127.0.0.1:8000/ready      # {"status":"ready",...}  - Postgres, Redis, storage reachable
 ```
 
-- Web app: <http://127.0.0.1:5173> (sign in, documents, chat, members, analytics, system status)
+- Web app: <http://127.0.0.1:5173> (sign in, documents, chat, workflows, members, analytics, system status)
 - API docs (Swagger UI): <http://127.0.0.1:8000/docs>
 - MinIO console: <http://127.0.0.1:9001> (log in with `S3_ACCESS_KEY` / `S3_SECRET_KEY` from `.env`)
 
@@ -69,7 +70,7 @@ uv run pytest -m "not integration" # only tests that need no services
 uv run ruff check . ; uv run ruff format --check .
 ```
 
-After changing worker code, restart it: `docker compose restart worker` (only the API reloads itself). After pulling a new
+After changing worker code, restart both workers: `docker compose restart worker workflow-worker` (only the API reloads itself). After pulling a new
 migration, run `docker compose up --build -d`, because migrations run from the image. After a change of how
 documents are cut, existing ones keep their old passages until they are processed again (`POST .../documents/{id}/retry`; the web
 app has no button for this yet).
@@ -95,7 +96,7 @@ uv run python -c "from worker.tasks.system import ping; print(ping.delay().get(t
 ```
 backend/
   app/            FastAPI app: api/, llm/ (language model providers), core/ (config, logging, errors), db/ (sessions, tenant
-                  context), models/, schemas/, security/ (passwords, tokens, access rules), services/
+                  context), models/, schemas/, security/ (passwords, tokens, access rules), services/, workflows/
   worker/         Celery app and tasks (shares code with app/, see ADR 0001)
   migrations/     Alembic migrations (run as the owner role)
   tests/
@@ -117,6 +118,8 @@ docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation 
 - Reused answers are kept apart per organization, and their passages are looked up again under row-level security
   ([ADR 0010](docs/decisions/0010-answer-cache.md)).
 - The dashboard is only for owners and admins, and shows no question, answer or name ([ADR 0013](docs/decisions/0013-dashboard-numbers.md)).
+- Workflows follow fixed steps. The model cannot run code, query the database or choose a tool, and each step checks permission, consent and
+  limits again ([ADR 0014](docs/decisions/0014-controlled-workflows.md)). Results are private to the person who started them.
 - Citations show which passage an answer points to. They do **not** prove that the passage supports the
   answer: open the source to check.
 - **Not ready for public use yet:** login has no rate limiting, and there is no email verification

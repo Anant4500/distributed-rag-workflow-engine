@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.db.session import tenant_session
-from app.models import Document, IngestionJob, JobStatus, Role, UsageLog
+from app.models import Document, IngestionJob, JobStatus, Role, UsageLog, WorkflowStep
 from app.security.dependencies import OrgContext
 from app.services.analytics import read_analytics
 
@@ -282,6 +282,65 @@ def test_tokens_and_cost(tenants, add) -> None:
             "estimated_cost_usd": 0.0035,
             "answers_without_cost": 2,
         }
+    ]
+
+
+def _step(org: str, position: int, **changes) -> WorkflowStep:
+    """One request of a workflow."""
+    row = {
+        "organization_id": UUID(org),
+        "position": position,
+        "tool": "summarize_document",
+        "action": "write",
+        "status": "succeeded",
+        "details": {},
+        "provider": "gemini",
+        "model": "flash",
+        "prompt_tokens": 9000,
+        "completion_tokens": 700,
+        "created_at": NOW,
+    }
+    return WorkflowStep(**row | changes)
+
+
+def test_requests_of_workflows_are_added(tenants, add) -> None:
+    org = tenants.org_a
+    unknown = {"prompt_tokens": None, "completion_tokens": None}
+    add(
+        _asked(org, estimated_cost_usd=Decimal("0.001")),
+        _step(org, 1, action="read", provider=None, model=None, **unknown),  # asked nobody
+        _step(org, 2, estimated_cost_usd=Decimal("0.002")),
+        _step(org, 3, status="failed", **unknown),
+        _step(org, 4, model="pro"),
+        _step(org, 5, provider="fake", model="fake", **unknown),
+        _step(org, 6, created_at=NOW - timedelta(days=7)),  # before the period
+        _step(tenants.org_b, 7),
+    )
+    stats = _read(org)
+    assert stats["real_ai"]["questions"] == 1
+    assert stats["models"] == [
+        {
+            "provider": "gemini",
+            "model": "flash",
+            "requests": 3,
+            "failed": 1,
+            "prompt_tokens": 10_000,
+            "completion_tokens": 800,
+            "requests_without_tokens": 1,
+            "estimated_cost_usd": 0.003,
+            "answers_without_cost": 1,
+        },
+        {
+            "provider": "gemini",
+            "model": "pro",
+            "requests": 1,
+            "failed": 0,
+            "prompt_tokens": 9000,
+            "completion_tokens": 700,
+            "requests_without_tokens": 0,
+            "estimated_cost_usd": None,
+            "answers_without_cost": 1,
+        },
     ]
 
 
