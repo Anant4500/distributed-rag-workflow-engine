@@ -1,7 +1,7 @@
 # Workflows with a real AI model
 
-**Status: two rounds on 2026-12-23. The second one found mistakes that the first one did not. Three corrections followed, and they were not tried with a real model
-yet.** The cases and the expected facts of each round were committed before its results were seen, so they cannot be fitted to them.
+**Status: three rounds on 2026-12-23 with 22 requests. The second one found mistakes that the first one did not. After the corrections, the third one had none of them,
+but it is small, and two weak points remain.** The cases and the expected facts of each round were committed before its results were seen, so they cannot be fitted to them.
 
 ## Setup
 
@@ -104,15 +104,32 @@ Checked as in the first round: 67 cited statements, of which 3 are not supported
    keeps these paragraphs whole; the same sentence had caused a mistake in the chat before. The instruction now also says not to guess what such a word refers to.
 5. Google was unavailable for 2 of the 17 requests of both rounds.
 
-## Third round, not run yet
+## Third round: did the new corrections work?
 
-It needs a new approval: 5 requests, at most 7. It uses the organization "Larkfield (new passages)", which has the same 14 texts, cut in the way that is used for new documents.
+Three cases, planned with 5 requests and at most 7. It uses the organization "Larkfield (new passages)", which has the same 14 texts, cut in the way that is used for new documents.
 
 - **W8 and W9 again,** with the facts from above. In W9, the 20 days and the approval must be there, and nothing may be said about laptops that is true only for phones.
 - **W10, new:** report about "Hotels on business trips, and visitors in the office". An overview with sources; at most 140 pounds per night, 190 in London, Munich and Zurich, breakfast if it is not included; visitors sign in at reception, wear a yellow
   badge, are accompanied at all times, and photographs are not allowed in the laboratory or on the production floor.
 
+**Results.** 5 requests were sent, and all worked. Together they used 8,876 tokens for reading and 1,375 for writing.
+
+| # | Result | Requests | Tokens | Time |
+|---|---|---|---|---|
+| W9 again | **All expected facts, also the 20 days and the approval. Laptops and phones are not mixed up.** One sentence of the overview is an opinion that no source states | 2 | 4,471 | 4.6 s |
+| W10 | All expected facts, nothing wrong | 2 | 3,199 | 5.1 s |
+| W8 again | All expected facts, also HM-33 and CAL-7. **Cleaning is under "What is the same", although the documents say different things about it** | 1 | 2,581 | 4.2 s |
+
+Checked as before: 49 cited statements, and every number is in the cited passage. All were read next to the documents.
+
+1. **The searches are simple now.** For W9 the model suggested "What is the policy for working from another country?", and this time the report has the rule.
+2. **Nothing was mixed up between laptops and phones.** This round had both new instructions and better passages, so it does not show which of them helped.
+3. **An unsupported sentence is still possible.** The overview of W9 ends with "These regulations help maintain company security while allowing flexibility in work locations". It is harmless, but no source says it.
+4. **The sections of a comparison are not reliable.** The statements are right, and each names its document, but a point can be under the wrong heading. Readers should not rely on "What is the same" alone.
+
+There was no further change after this round. Correcting the instructions for the same few cases again and again would only fit them to these cases.
+
 ## Not covered
 
 - Documents over 60,000 characters, which are read in parts. This is tested only with invented models.
-- One or two tries of each case show what can happen, not how often.
+- One or two tries of each case show what can happen, not how often. All documents are short, made up and in English.

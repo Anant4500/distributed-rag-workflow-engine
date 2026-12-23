@@ -1,6 +1,6 @@
 # ADR 0014 — Controlled workflows
 
-- Status: implemented. Tested with invented models, in test mode and in [two rounds with Gemini](../benchmarks/workflows.md)
+- Status: implemented. Tested with invented models, in test mode and in [three small rounds with Gemini](../benchmarks/workflows.md)
 - Date: 2026-12-23
 
 ## Problem
@@ -82,7 +82,8 @@ document is too large for its free tier. A sweep every 30 seconds sends lost mes
 - One workflow can use several requests of the daily limit: one for a summary, two for a report, up to 8 for long documents.
 - **A valid source does not prove that the model understood it.** That is as true here as in the chat, and a summary can also leave out something important.
 - A report is written from at most 20 passages and says so. Something that it calls missing can still be in the documents. This happened in the test with
-  Gemini: the suggested searches did not find a rule that a simpler question finds.
+  Gemini: the suggested searches did not find a rule that a simpler question finds. The instruction was corrected, but no search finds everything.
+- A comparison can put a right statement under the wrong heading, such as "What is the same". The app cannot check that.
 - A comparison asks for a source from each document, but only the instructions say that. The app checks that the sources exist, not that they come from both.
 - In test mode, the workflows only quote passages.
 - `workflow_steps` shows owners and admins (through the database, not in the app) who started what kind of workflow and when, but not about what.
