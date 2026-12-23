@@ -8,6 +8,8 @@ any result was seen, so they cannot be fitted to it.
 - Model: `gemini-3.5-flash-lite` on the free tier, the same as in the chat.
 - Documents: only made-up ones, the 14 texts of the fictional company Larkfield ([source](../../backend/scripts/eval/documents)) and the fictional
   Acme dossier.
+- "Allow external AI" is off for all of these 15 documents today. An owner or admin has to allow it before the test, and it is turned off again
+  afterwards.
 - At most 12 requests. The seven cases need 9. The other 3 are for tries that fail for a technical reason; nothing is repeated because the
   text was bad.
 - Started by hand on the page, one after the other. The number of requests is read from `workflow_steps`.
