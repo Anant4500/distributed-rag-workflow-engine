@@ -133,6 +133,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Analytics
+         * @description Questions, speed, reused answers, models and processed documents of the last days.
+         */
+        get: operations["read_analytics_api_v1_organizations__organization_id__analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/conversations": {
         parameters: {
             query?: never;
@@ -446,6 +466,26 @@ export interface components {
             /** Second Provider */
             second_provider: string | null;
         };
+        /** AnalyticsResponse */
+        AnalyticsResponse: {
+            /** Days */
+            days: components["schemas"]["Day"][];
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Models */
+            models: components["schemas"]["ModelStats"][];
+            processing: components["schemas"]["ProcessingStats"];
+            real_ai: components["schemas"]["QuestionStats"];
+            test_mode: components["schemas"]["QuestionStats"];
+        };
         /** AuthorResponse */
         AuthorResponse: {
             /** Check Failed */
@@ -458,6 +498,16 @@ export interface components {
             provider: string;
             /** Reused */
             reused: boolean;
+        };
+        /**
+         * Backup
+         * @description The first model was not available, so the second one took over.
+         */
+        Backup: {
+            /** Answered */
+            answered: number;
+            /** Questions */
+            questions: number;
         };
         /** Body_upload_document_api_v1_organizations__organization_id__documents_post */
         Body_upload_document_api_v1_organizations__organization_id__documents_post: {
@@ -512,6 +562,16 @@ export interface components {
         ConversationUpdate: {
             /** Title */
             title: string;
+        };
+        /** Day */
+        Day: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            real_ai: components["schemas"]["Outcomes"];
+            test_mode: components["schemas"]["Outcomes"];
         };
         /** DependencyStatus */
         DependencyStatus: {
@@ -687,6 +747,30 @@ export interface components {
          * @enum {string}
          */
         MessageRole: "user" | "assistant";
+        /**
+         * ModelStats
+         * @description Requests to one model. One question can need several: a first try, the backup, a check.
+         */
+        ModelStats: {
+            /** Answers Without Cost */
+            answers_without_cost: number;
+            /** Completion Tokens */
+            completion_tokens: number | null;
+            /** Estimated Cost Usd */
+            estimated_cost_usd: number | null;
+            /** Failed */
+            failed: number;
+            /** Model */
+            model: string;
+            /** Prompt Tokens */
+            prompt_tokens: number | null;
+            /** Provider */
+            provider: string;
+            /** Requests */
+            requests: number;
+            /** Requests Without Tokens */
+            requests_without_tokens: number;
+        };
         /** OrganizationCreate */
         OrganizationCreate: {
             /** Name */
@@ -710,10 +794,61 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /**
+         * Outcomes
+         * @description What came out of the questions. Each question counts once, whatever happened to it.
+         */
+        Outcomes: {
+            /**
+             * Answered
+             * @default 0
+             */
+            answered: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Not Found
+             * @default 0
+             */
+            not_found: number;
+        };
+        /**
+         * ProcessingStats
+         * @description Jobs that made documents searchable. A retry is a new job.
+         */
+        ProcessingStats: {
+            /** Failed */
+            failed: number;
+            /** Failures */
+            failures: components["schemas"]["Reason"][];
+            /** Median Seconds */
+            median_seconds: number | null;
+            /** P95 Seconds */
+            p95_seconds: number | null;
+            /** Succeeded */
+            succeeded: number;
+            /** Unfinished */
+            unfinished: number;
+        };
         /** QuestionCreate */
         QuestionCreate: {
             /** Question */
             question: string;
+        };
+        /** QuestionStats */
+        QuestionStats: {
+            backup: components["schemas"]["Backup"];
+            /** Failures */
+            failures: components["schemas"]["Reason"][];
+            new_answers: components["schemas"]["Times"];
+            outcomes: components["schemas"]["Outcomes"];
+            /** Questions */
+            questions: number;
+            reuse: components["schemas"]["Reuse"];
+            reused_answers: components["schemas"]["Times"];
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -725,6 +860,13 @@ export interface components {
              */
             status: "ready" | "not_ready";
         };
+        /** Reason */
+        Reason: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /**
@@ -734,6 +876,20 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * Reuse
+         * @description How often an earlier answer was used again. Questions with the cache off do not count.
+         */
+        Reuse: {
+            /** Exact */
+            exact: number;
+            /** Looked Up */
+            looked_up: number;
+            /** Semantic */
+            semantic: number;
+            /** Unavailable */
+            unavailable: number;
         };
         /**
          * Role
@@ -756,6 +912,18 @@ export interface components {
              */
             token_type: "bearer";
             user: components["schemas"]["UserResponse"];
+        };
+        /**
+         * Times
+         * @description From the question to the answer, inside the app: without the network and the login.
+         */
+        Times: {
+            /** Count */
+            count: number;
+            /** Median Ms */
+            median_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
         };
         /** UserResponse */
         UserResponse: {
@@ -1014,6 +1182,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AIInfoResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_analytics_api_v1_organizations__organization_id__analytics_get: {
+        parameters: {
+            query?: {
+                days?: "7" | "30" | "90";
+                /** @description The reader's clock minus UTC, such as 330 for India. Decides where a day begins. One value is used for the whole period, so days before a change to or from summer time are one hour off. */
+                utc_offset_minutes?: number;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsResponse"];
                 };
             };
             /** @description Error with a stable `code` */

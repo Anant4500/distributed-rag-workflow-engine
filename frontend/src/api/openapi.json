@@ -72,6 +72,54 @@
         "title": "AIInfoResponse",
         "type": "object"
       },
+      "AnalyticsResponse": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "first_day": {
+            "format": "date",
+            "title": "First Day",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelStats"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "processing": {
+            "$ref": "#/components/schemas/ProcessingStats"
+          },
+          "real_ai": {
+            "$ref": "#/components/schemas/QuestionStats"
+          },
+          "test_mode": {
+            "$ref": "#/components/schemas/QuestionStats"
+          }
+        },
+        "required": [
+          "first_day",
+          "last_day",
+          "real_ai",
+          "test_mode",
+          "days",
+          "models",
+          "processing"
+        ],
+        "title": "AnalyticsResponse",
+        "type": "object"
+      },
       "AuthorResponse": {
         "properties": {
           "check_failed": {
@@ -110,6 +158,25 @@
           "check_failed"
         ],
         "title": "AuthorResponse",
+        "type": "object"
+      },
+      "Backup": {
+        "description": "The first model was not available, so the second one took over.",
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "questions",
+          "answered"
+        ],
+        "title": "Backup",
         "type": "object"
       },
       "Body_upload_document_api_v1_organizations__organization_id__documents_post": {
@@ -244,6 +311,28 @@
           "title"
         ],
         "title": "ConversationUpdate",
+        "type": "object"
+      },
+      "Day": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "real_ai": {
+            "$ref": "#/components/schemas/Outcomes"
+          },
+          "test_mode": {
+            "$ref": "#/components/schemas/Outcomes"
+          }
+        },
+        "required": [
+          "day",
+          "real_ai",
+          "test_mode"
+        ],
+        "title": "Day",
         "type": "object"
       },
       "DependencyStatus": {
@@ -678,6 +767,81 @@
         "title": "MessageRole",
         "type": "string"
       },
+      "ModelStats": {
+        "description": "Requests to one model. One question can need several: a first try, the backup, a check.",
+        "properties": {
+          "answers_without_cost": {
+            "title": "Answers Without Cost",
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Tokens"
+          },
+          "estimated_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Cost Usd"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Tokens"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "requests_without_tokens": {
+            "title": "Requests Without Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "requests",
+          "failed",
+          "prompt_tokens",
+          "completion_tokens",
+          "requests_without_tokens",
+          "estimated_cost_usd",
+          "answers_without_cost"
+        ],
+        "title": "ModelStats",
+        "type": "object"
+      },
       "OrganizationCreate": {
         "properties": {
           "name": {
@@ -727,6 +891,84 @@
         "title": "OrganizationResponse",
         "type": "object"
       },
+      "Outcomes": {
+        "description": "What came out of the questions. Each question counts once, whatever happened to it.",
+        "properties": {
+          "answered": {
+            "default": 0,
+            "title": "Answered",
+            "type": "integer"
+          },
+          "failed": {
+            "default": 0,
+            "title": "Failed",
+            "type": "integer"
+          },
+          "not_found": {
+            "default": 0,
+            "title": "Not Found",
+            "type": "integer"
+          }
+        },
+        "title": "Outcomes",
+        "type": "object"
+      },
+      "ProcessingStats": {
+        "description": "Jobs that made documents searchable. A retry is a new job.",
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "median_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Seconds"
+          },
+          "p95_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Seconds"
+          },
+          "succeeded": {
+            "title": "Succeeded",
+            "type": "integer"
+          },
+          "unfinished": {
+            "title": "Unfinished",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "succeeded",
+          "failed",
+          "unfinished",
+          "failures",
+          "median_seconds",
+          "p95_seconds"
+        ],
+        "title": "ProcessingStats",
+        "type": "object"
+      },
       "QuestionCreate": {
         "properties": {
           "question": {
@@ -740,6 +982,47 @@
           "question"
         ],
         "title": "QuestionCreate",
+        "type": "object"
+      },
+      "QuestionStats": {
+        "properties": {
+          "backup": {
+            "$ref": "#/components/schemas/Backup"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "new_answers": {
+            "$ref": "#/components/schemas/Times"
+          },
+          "outcomes": {
+            "$ref": "#/components/schemas/Outcomes"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "reuse": {
+            "$ref": "#/components/schemas/Reuse"
+          },
+          "reused_answers": {
+            "$ref": "#/components/schemas/Times"
+          }
+        },
+        "required": [
+          "questions",
+          "outcomes",
+          "failures",
+          "new_answers",
+          "reused_answers",
+          "reuse",
+          "backup"
+        ],
+        "title": "QuestionStats",
         "type": "object"
       },
       "ReadinessResponse": {
@@ -767,6 +1050,24 @@
         "title": "ReadinessResponse",
         "type": "object"
       },
+      "Reason": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "count"
+        ],
+        "title": "Reason",
+        "type": "object"
+      },
       "RegisterRequest": {
         "properties": {
           "email": {
@@ -786,6 +1087,35 @@
           "password"
         ],
         "title": "RegisterRequest",
+        "type": "object"
+      },
+      "Reuse": {
+        "description": "How often an earlier answer was used again. Questions with the cache off do not count.",
+        "properties": {
+          "exact": {
+            "title": "Exact",
+            "type": "integer"
+          },
+          "looked_up": {
+            "title": "Looked Up",
+            "type": "integer"
+          },
+          "semantic": {
+            "title": "Semantic",
+            "type": "integer"
+          },
+          "unavailable": {
+            "title": "Unavailable",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "looked_up",
+          "exact",
+          "semantic",
+          "unavailable"
+        ],
+        "title": "Reuse",
         "type": "object"
       },
       "Role": {
@@ -824,6 +1154,44 @@
           "user"
         ],
         "title": "SessionResponse",
+        "type": "object"
+      },
+      "Times": {
+        "description": "From the question to the answer, inside the app: without the network and the login.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "median_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          }
+        },
+        "required": [
+          "count",
+          "median_ms",
+          "p95_ms"
+        ],
+        "title": "Times",
         "type": "object"
       },
       "UserResponse": {
@@ -1183,6 +1551,84 @@
         "summary": "Read Ai Info",
         "tags": [
           "chat"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/analytics": {
+      "get": {
+        "description": "Questions, speed, reused answers, models and processed documents of the last days.",
+        "operationId": "read_analytics_api_v1_organizations__organization_id__analytics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": "30",
+              "enum": [
+                "7",
+                "30",
+                "90"
+              ],
+              "title": "Days",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The reader's clock minus UTC, such as 330 for India. Decides where a day begins. One value is used for the whole period, so days before a change to or from summer time are one hour off.",
+            "in": "query",
+            "name": "utc_offset_minutes",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "The reader's clock minus UTC, such as 330 for India. Decides where a day begins. One value is used for the whole period, so days before a change to or from summer time are one hour off.",
+              "maximum": 840,
+              "minimum": -840,
+              "title": "Utc Offset Minutes",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Analytics",
+        "tags": [
+          "analytics"
         ]
       }
     },

@@ -478,6 +478,22 @@ def test_the_other_model_gets_one_try(chat, small, large, logs, code) -> None:
 
 
 @pytest.mark.integration
+def test_the_dashboard_counts_a_question_with_two_tries_once(chat, small) -> None:
+    """With rows that the app wrote itself, so that both sides agree on how they belong together."""
+    chat.add()
+    chat.ask(QUESTION)
+    small.error = "model_timeout"
+    chat.ask(QUESTION)
+    stats = chat.http.get(f"{chat.base}/analytics").json()
+    assert stats["real_ai"]["outcomes"] == {"answered": 2, "not_found": 0, "failed": 0}
+    assert stats["real_ai"]["backup"] == {"questions": 1, "answered": 1}
+    assert {m["model"]: (m["requests"], m["failed"]) for m in stats["models"]} == {
+        "small-1": (2, 1),
+        "large-1": (1, 0),
+    }
+
+
+@pytest.mark.integration
 def test_the_backup_of_a_command_keeps_the_task(chat, small, large, logs) -> None:
     chat.add()
     small.error = "model_quota_exceeded"
