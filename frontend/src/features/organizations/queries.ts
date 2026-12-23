@@ -9,10 +9,12 @@ const ORGANIZATIONS = ['organizations']
 const MEMBERS_PATH = '/api/v1/organizations/{organization_id}/members'
 const MEMBER_PATH = '/api/v1/organizations/{organization_id}/members/{user_id}'
 
-export function useOrganizations() {
+/** `refetchInterval` in milliseconds, for a page where a new one can appear at any moment. */
+export function useOrganizations(refetchInterval: number | false = false) {
   return useQuery({
     queryKey: ORGANIZATIONS,
     queryFn: async () => unwrap(await api.GET('/api/v1/organizations')),
+    refetchInterval,
   })
 }
 
@@ -36,17 +38,12 @@ export function useMembers(organizationId: string) {
   })
 }
 
-/** Add, change or remove a member. Refetches everything, as your own role may have changed. */
+/** Change or remove a member. Refetches everything, as your own role may have changed. */
 export function useMemberActions(organizationId: string) {
   const queryClient = useQueryClient()
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: ORGANIZATIONS })
   const path = { organization_id: organizationId }
 
-  const add = useMutation({
-    mutationFn: async (body: Schema<'MemberAdd'>) =>
-      unwrap(await api.POST(MEMBERS_PATH, { params: { path }, body })),
-    onSuccess,
-  })
   const changeRole = useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: Role }) =>
       unwrap(
@@ -62,5 +59,5 @@ export function useMemberActions(organizationId: string) {
       unwrap(await api.DELETE(MEMBER_PATH, { params: { path: { ...path, user_id: userId } } })),
     onSuccess,
   })
-  return { add, changeRole, remove }
+  return { changeRole, remove }
 }

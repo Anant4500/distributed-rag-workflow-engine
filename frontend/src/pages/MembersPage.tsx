@@ -1,7 +1,9 @@
 import { useNavigate, useParams } from 'react-router'
 
-import { Button, Card, ErrorNote, Select, TextField } from '../components/ui'
+import { Card, ErrorNote, Select } from '../components/ui'
 import { useAuth } from '../features/auth/AuthContext'
+import { InvitationsCard } from '../features/organizations/InvitationsCard'
+import { OrganizationIdCard } from '../features/organizations/OrganizationIdCard'
 import {
   type Member,
   type Role,
@@ -9,6 +11,7 @@ import {
   useMembers,
   useOrganizations,
 } from '../features/organizations/queries'
+import { WaitingList } from '../features/organizations/WaitingList'
 
 const ROLES: Role[] = ['member', 'admin', 'owner']
 
@@ -29,25 +32,28 @@ function Members({ organizationId }: { organizationId: string }) {
   const navigate = useNavigate()
   const { data: organizations } = useOrganizations()
   const { data: members, error, isPending } = useMembers(organizationId)
-  const { add, changeRole, remove } = useMemberActions(organizationId)
+  const { changeRole, remove } = useMemberActions(organizationId)
 
   const organization = organizations?.find((item) => item.id === organizationId)
   const roles = manageableRoles(organization?.my_role)
-  const actionError = add.error ?? changeRole.error ?? remove.error
+  const mayInvite = roles.length > 0
+  const isOwner = organization?.my_role === 'owner'
+  const actionError = changeRole.error ?? remove.error
 
   if (isPending) return <p className="text-sm text-slate-500">Loading…</p>
   if (error) return <ErrorNote>{error.message}</ErrorNote>
 
   // Clear the previous action's error, so an old message never sits next to a new success.
   function resetErrors() {
-    add.reset()
     changeRole.reset()
     remove.reset()
   }
 
   function removeMember(member: Member) {
     const isMe = member.user_id === user?.id
-    const question = isMe ? 'Leave this organization?' : `Remove ${member.email}?`
+    const question = isMe
+      ? 'Leave this organization?'
+      : `Remove ${member.name ?? member.email}? Invitations that they made are canceled.`
     if (!window.confirm(question)) return
     resetErrors()
     if (isMe) {
@@ -64,16 +70,20 @@ function Members({ organizationId }: { organizationId: string }) {
   return (
     <div className="space-y-6">
       {actionError && <ErrorNote>{actionError.message}</ErrorNote>}
+      {/* Hidden from members, who are refused by the server as well. */}
+      {mayInvite && <WaitingList organizationId={organizationId} />}
       <Card>
-        <h2 className="mb-2 text-lg font-semibold">Members</h2>
+        <h2 className="mb-2 text-lg font-semibold">Members ({members.length})</h2>
         <ul className="divide-y divide-slate-100">
           {members.map((member) => {
             const isMe = member.user_id === user?.id
             const canManage = roles.includes(member.role)
             return (
               <li key={member.user_id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-                <span className="grow">
-                  {member.email} {isMe && <span className="text-slate-500">(you)</span>}
+                <span className="min-w-0 grow break-words">
+                  {member.name && <span className="font-medium">{member.name} </span>}
+                  <span className={member.name ? 'text-slate-500' : ''}>{member.email}</span>
+                  {isMe && <span className="text-slate-500"> (you)</span>}
                 </span>
                 {canManage && roles.length > 1 ? (
                   <Select
@@ -109,34 +119,11 @@ function Members({ organizationId }: { organizationId: string }) {
           })}
         </ul>
       </Card>
-      {roles.length > 0 && (
-        <Card>
-          <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
-              event.preventDefault()
-              resetErrors()
-              const form = event.currentTarget
-              const data = new FormData(form)
-              add.mutate(
-                { email: String(data.get('email')), role: data.get('role') as Role },
-                { onSuccess: () => form.reset() },
-              )
-            }}
-          >
-            <div className="min-w-56 grow">
-              <TextField label="Add a registered user" name="email" type="email" required />
-            </div>
-            <Select name="role" aria-label="Role">
-              {roles.map((role) => (
-                <option key={role}>{role}</option>
-              ))}
-            </Select>
-            <Button type="submit" disabled={add.isPending}>
-              Add
-            </Button>
-          </form>
-        </Card>
+      {mayInvite && (
+        <>
+          <InvitationsCard organizationId={organizationId} isOwner={isOwner} />
+          <OrganizationIdCard organizationId={organizationId} isOwner={isOwner} />
+        </>
       )}
     </div>
   )
