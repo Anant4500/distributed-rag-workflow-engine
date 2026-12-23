@@ -8,7 +8,12 @@ from app.llm import LLMError, LLMRequest, LLMResponse
 
 
 class WordEmbedder:
-    """Texts that share words get similar vectors. Instant, and good enough to test search."""
+    """Texts that share words get similar vectors. Instant, and good enough to test search.
+
+    The similarity is: shared words / sqrt(words of one text * words of the other). Choose texts
+    that are not at exactly 0.5, which is RETRIEVAL_MIN_SIMILARITY: there, the last digit decides,
+    and it depends on the processor. Such a test can pass on one computer and fail on another.
+    """
 
     max_tokens = 512
 

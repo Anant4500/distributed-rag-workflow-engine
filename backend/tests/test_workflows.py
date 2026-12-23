@@ -495,12 +495,12 @@ def test_report_from_several_searches(tenants, use_llm, work, add_document, sql)
             "# What was not found\nNothing about pensions.",
         )
     )
-    url = _url(org, _report(alice, org, "paid leave for employees"))
+    url = _url(org, _report(alice, org, "paid leave every year"))
     work()
 
     done = _read(alice, url)
     assert (done["type"], done["status"]) == ("report", "succeeded")
-    assert (done["topic"], done["documents"]) == ("paid leave for employees", [])
+    assert (done["topic"], done["documents"]) == ("paid leave every year", [])
     assert [s["heading"] for s in done["sections"]] == [
         "Overview",
         "Sick notes",
@@ -516,14 +516,14 @@ def test_report_from_several_searches(tenants, use_llm, work, add_document, sql)
     ]
     assert [(s["tool"], s["action"], s["search"]) for s in done["steps"]] == [
         ("create_report", "plan", None),
-        ("search_documents", "search", "paid leave for employees"),
+        ("search_documents", "search", "paid leave every year"),
         ("search_documents", "search", "Sick employees and their manager"),
         ("create_report", "write", None),
     ]
 
     # The searches were chosen before the model saw any document.
     plan, write = model.requests
-    assert json.loads(plan.user) == {"topic": "paid leave for employees"}
+    assert json.loads(plan.user) == {"topic": "paid leave every year"}
     assert [s["text"] for s in json.loads(write.user)["sources"]] == [LEAVE, SICK]
     assert ".txt" not in model.everything_sent
     # The log, which is not private, has no words of the topic or the searches.
@@ -674,12 +674,12 @@ def test_report_in_test_mode(tenants, work, add_document) -> None:
     alice, org = tenants.alice, tenants.org_a
     add_document(alice, org, SICK, allow=False)
     add_document(alice, org, TRAINS, allow=False)
-    url = _url(org, _report(alice, org, "sick employees manager and book trains hotels"))
+    url = _url(org, _report(alice, org, "sick employees manager day and book trains hotels"))
     work()
     done = _read(alice, url)
     assert [s["search"] for s in done["steps"] if s["search"]] == [
-        "sick employees manager and book trains hotels",
-        "sick employees manager",
+        "sick employees manager day and book trains hotels",
+        "sick employees manager day",
         "book trains hotels",
     ]
     (section,) = done["sections"]
