@@ -258,6 +258,40 @@
         "title": "Command",
         "type": "string"
       },
+      "CompareDocuments": {
+        "additionalProperties": false,
+        "properties": {
+          "document_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 2,
+            "title": "Document Ids",
+            "type": "array"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 3,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "required": [
+          "document_ids"
+        ],
+        "title": "CompareDocuments",
+        "type": "object"
+      },
       "ConversationCreate": {
         "properties": {
           "title": {
@@ -3322,6 +3356,65 @@
           }
         ],
         "summary": "Read Workflow Run",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/workflows/compare/runs": {
+      "post": {
+        "description": "Compare two or three documents: everything in them, or only what they say about a topic.",
+        "operationId": "start_compare_api_v1_organizations__organization_id__workflows_compare_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareDocuments"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Compare",
         "tags": [
           "workflows"
         ]

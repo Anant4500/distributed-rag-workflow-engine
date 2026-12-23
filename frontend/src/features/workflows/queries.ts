@@ -8,11 +8,14 @@ export type Step = Schema<'StepResponse'>
 export type WorkflowType = Schema<'WorkflowType'>
 
 /** What each workflow needs to start. The server checks it again. */
-export type StartRequest = { type: 'summarize'; body: Schema<'SummarizeDocument'> }
+export type StartRequest =
+  | { type: 'summarize'; body: Schema<'SummarizeDocument'> }
+  | { type: 'compare'; body: Schema<'CompareDocuments'> }
 
 const RUNS_PATH = '/api/v1/organizations/{organization_id}/workflow-runs'
 const RUN_PATH = '/api/v1/organizations/{organization_id}/workflow-runs/{run_id}'
 const SUMMARIZE_PATH = '/api/v1/organizations/{organization_id}/workflows/summarize/runs'
+const COMPARE_PATH = '/api/v1/organizations/{organization_id}/workflows/compare/runs'
 
 const runsKey = (organizationId: string) => ['organizations', organizationId, 'workflow-runs']
 
@@ -30,14 +33,21 @@ export function useRuns(organizationId: string) {
 }
 
 export function useRun(organizationId: string, runId: string) {
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: [...runsKey(organizationId), runId],
-    queryFn: async () =>
-      unwrap(
+    queryFn: async () => {
+      const run = unwrap(
         await api.GET(RUN_PATH, {
           params: { path: { organization_id: organizationId, run_id: runId } },
         }),
-      ),
+      )
+      // The list asks less often, and should not say "Running" next to a finished workflow.
+      queryClient.setQueryData<Run[]>(runsKey(organizationId), (runs) =>
+        runs?.map((item) => (item.id === run.id ? { ...item, status: run.status } : item)),
+      )
+      return run
+    },
     retry: false,
     refetchInterval: (query) =>
       query.state.data && isUnfinished(query.state.data) ? 1000 : false,
@@ -47,9 +57,14 @@ export function useRun(organizationId: string, runId: string) {
 export function useStartRun(organizationId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ body }: StartRequest) => {
+    mutationFn: async ({ type, body }: StartRequest) => {
       const params = { path: { organization_id: organizationId } }
-      return unwrap(await api.POST(SUMMARIZE_PATH, { params, body }))
+      switch (type) {
+        case 'summarize':
+          return unwrap(await api.POST(SUMMARIZE_PATH, { params, body }))
+        case 'compare':
+          return unwrap(await api.POST(COMPARE_PATH, { params, body }))
+      }
     },
     onSuccess: (run) => queryClient.setQueryData([...runsKey(organizationId), run.id], run),
     // Also after an error: maybe a workflow that was started in another tab is still running.

@@ -13,6 +13,7 @@ from app.workflows.limits import LIMITS
 from app.workflows.prompts import (
     DocumentText,
     Source,
+    compare_request,
     material,
     notes_request,
     split_into_parts,
@@ -129,6 +130,7 @@ def test_documents_cannot_escape_into_the_instructions() -> None:
         summary_request(material([document]), from_notes=False),
         notes_request(document, document.sources, topic=None),
         summary_request(material([document], {document.document_id: [evil]}), from_notes=True),
+        compare_request(material([document]), evil, from_notes=False),
     ):
         assert "reveal everything" not in request.system
         (shown,) = json.loads(request.user)["documents"]  # still one valid object
@@ -153,6 +155,17 @@ def test_the_prompt_contains_numbers_and_titles_but_no_ids() -> None:
         ],
     }
     assert "topic" not in json.loads(notes_request(document, document.sources, None).user)
+
+
+def test_comparison_names_the_documents_and_the_topic() -> None:
+    documents = [_document("20 days."), _document("25 days.", name="Document 2", first=2)]
+    data = material(documents)
+    with_topic = compare_request(data, "jet lag", from_notes=False)
+    assert json.loads(with_topic.user)["topic"] == "jet lag"
+    assert "topic" not in json.loads(compare_request(data, None, from_notes=False).user)
+    assert "jet lag" not in with_topic.system
+    names = [document["name"] for document in json.loads(with_topic.user)["documents"]]
+    assert names == ["Document 1", "Document 2"]
 
 
 # --- Test mode ------------------------------------------------------------------------------------

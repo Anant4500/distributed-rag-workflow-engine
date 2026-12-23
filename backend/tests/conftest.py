@@ -11,6 +11,10 @@ os.environ["ENVIRONMENT"] = "test"
 _db = os.environ.get("POSTGRES_DB", "ragengine")
 if not _db.endswith("_test"):
     os.environ["POSTGRES_DB"] = f"{_db}_test"
+# PostgreSQL normally waits for the disk after each change, in case the computer loses power. Test
+# data does not need that, and the tests get faster (370 instead of 470 seconds when measured).
+# Nothing else changes: not what is visible to whom, and not what is locked.
+os.environ["PGOPTIONS"] = "-c synchronous_commit=off"
 os.environ["S3_BUCKET"] = "documents-test"
 os.environ["S3_PUBLIC_ENDPOINT_URL"] = ""  # tests open signed links from where the API runs
 os.environ["MAX_UPLOAD_BYTES"] = "200000"  # small, so limits can be tested quickly

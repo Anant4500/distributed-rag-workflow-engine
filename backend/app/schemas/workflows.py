@@ -53,6 +53,15 @@ class SummarizeDocument(Arguments):
         return [self.document_id]
 
 
+class CompareDocuments(Arguments):
+    document_ids: DocumentIds
+    topic: Topic | None = None  # without one, everything is compared
+
+    @property
+    def documents(self) -> list[uuid.UUID]:
+        return self.document_ids
+
+
 class RunDocument(BaseModel):
     id: uuid.UUID
     filename: str | None  # null once the document is deleted

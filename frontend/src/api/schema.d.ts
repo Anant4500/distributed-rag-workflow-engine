@@ -425,6 +425,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/workflows/compare/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Compare
+         * @description Compare two or three documents: everything in them, or only what they say about a topic.
+         */
+        post: operations["start_compare_api_v1_organizations__organization_id__workflows_compare_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/workflows/summarize/runs": {
         parameters: {
             query?: never;
@@ -602,6 +622,13 @@ export interface components {
          * @enum {string}
          */
         Command: "compare" | "summarize" | "reason";
+        /** CompareDocuments */
+        CompareDocuments: {
+            /** Document Ids */
+            document_ids: string[];
+            /** Topic */
+            topic?: string | null;
+        };
         /** ConversationCreate */
         ConversationCreate: {
             /** Title */
@@ -2103,6 +2130,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_compare_api_v1_organizations__organization_id__workflows_compare_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareDocuments"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetailResponse"];
+                };
             };
             /** @description Error with a stable `code` */
             "4XX": {

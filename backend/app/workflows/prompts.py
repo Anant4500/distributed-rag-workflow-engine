@@ -57,6 +57,29 @@ Task: write down what matters in this part. Somebody else will only see your not
 """
 
 
+_COMPARE = f"""\
+- What one document says is not a fact about another one. Name the document in every statement, by
+  its "name", such as Document 1.
+- If there is a "topic" and no document says anything about it, reply with exactly {NOT_FOUND} and
+  nothing else.
+{CONFLICT_RULES}{UNTRUSTED_RULES}\
+- Write in the language of the topic or, without one, of the documents, {_PLAIN}
+
+Task: compare the documents for somebody who has not read them. If there is a "topic", compare only
+what they say about it.
+- Write the sections below. Each heading stands on its own line, exactly as here. Write nothing
+  before the first heading, and leave out a section that would be empty.
+- Below the headings, write each point on its own line that starts with "- ". Put the most important
+  one first, and write at most 8 points in a section.
+# What is different
+What each document states about the same thing, each statement with its own citation.
+# What is the same
+What several documents state. Cite a source from each of them.
+# Only in one document
+Important things that the other documents do not mention at all.
+"""
+
+
 @dataclass(frozen=True)
 class Source:
     number: int  # as the model and the reader see it; counted over all documents of the run
@@ -122,3 +145,13 @@ def summary_request(data: dict, *, from_notes: bool) -> LLMRequest:
         f"{_NOTES if from_notes else _SOURCES}\nRules:\n{FACT_RULES}{_SUMMARIZE}"
     )
     return LLMRequest(system=system, user=_json(data), task="summarize")
+
+
+def compare_request(data: dict, topic: str | None, *, from_notes: bool) -> LLMRequest:
+    system = (
+        "You compare documents, using only the sources you are given.\n\n"
+        f"{_NOTES if from_notes else _SOURCES}\nRules:\n{FACT_RULES}{_COMPARE}"
+    )
+    if topic:
+        data = {"topic": topic, **data}
+    return LLMRequest(system=system, user=_json(data), max_output_tokens=8192, task="compare")

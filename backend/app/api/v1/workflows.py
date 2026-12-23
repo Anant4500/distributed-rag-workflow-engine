@@ -8,6 +8,7 @@ from app.api.v1.chat import Model
 from app.models import WorkflowStep, WorkflowType
 from app.schemas.chat import CitationResponse
 from app.schemas.workflows import (
+    CompareDocuments,
     RunDetailResponse,
     RunDocument,
     RunResponse,
@@ -83,6 +84,14 @@ def start_summarize(
 ) -> RunDetailResponse:
     """Summarize a whole document. A worker does it; read the run again to see how far it is."""
     return _details(service.start_run(db, context, WorkflowType.SUMMARIZE, body, llm))
+
+
+@router.post("/workflows/compare/runs", status_code=status.HTTP_201_CREATED)
+def start_compare(
+    body: CompareDocuments, context: MemberContext, db: DbSession, llm: Model
+) -> RunDetailResponse:
+    """Compare two or three documents: everything in them, or only what they say about a topic."""
+    return _details(service.start_run(db, context, WorkflowType.COMPARE, body, llm))
 
 
 @router.get("/workflow-runs")

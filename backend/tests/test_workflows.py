@@ -140,10 +140,19 @@ def _summarize(user, org: str, document_id: str):
     )
 
 
-def _started(user, org: str, document_id: str) -> str:
-    response = _summarize(user, org, document_id)
+def _compare(user, org: str, *document_ids: str, **more):
+    body = {"document_ids": list(document_ids), **more}
+    return user.http.post(f"{_org(org)}/workflows/compare/runs", json=body)
+
+
+def _url(org: str, response) -> str:
+    """Where to read the run that was just started."""
     assert response.status_code == 201, response.text
     return f"{_org(org)}/workflow-runs/{response.json()['id']}"
+
+
+def _started(user, org: str, document_id: str) -> str:
+    return _url(org, _summarize(user, org, document_id))
 
 
 def _read(user, url: str) -> dict:
@@ -152,9 +161,9 @@ def _read(user, url: str) -> dict:
     return response.json()
 
 
-def _paragraphs(count: int) -> str:
+def _paragraphs(count: int, rule: str = "Rule") -> str:
     """A document with exactly this many passages."""
-    return "\n\n".join(f"Rule {n}: " + f"word{n} " * 110 for n in range(1, count + 1))
+    return "\n\n".join(f"{rule} {n}: " + f"word{n} " * 110 for n in range(1, count + 1))
 
 
 # --- Summarize ------------------------------------------------------------------------------------
@@ -267,7 +276,7 @@ def test_nothing_to_summarize(tenants, use_llm, work, add_document) -> None:
         work(limits=limits)
         done = _read(alice, url)
         assert (done["status"], done["sections"]) == ("succeeded", [])
-        assert done["notes"] == ["There was nothing to summarize."]
+        assert done["notes"] == ["The AI model found nothing to summarize."]
         assert len(model.requests) == requests
 
 
@@ -285,6 +294,184 @@ def test_test_mode_only_quotes(tenants, work, add_document) -> None:
         assert "Rule 1: word1" in section["text"]
         assert done["steps"][-1]["provider"] == "fake"
         assert done["steps"][-1]["prompt_tokens"] is None
+
+
+# --- Compare --------------------------------------------------------------------------------------
+
+DIFFERENCES = (
+    "# What is different\n- Document 1 gives 20 days [1], but Document 2 gives 25 days [3].\n"
+    "# What is the same\n- Both ask for a form [2][4]."
+)
+
+
+def test_comparison_of_two_documents(tenants, use_llm, work, add_document, sql) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    old = add_document(alice, org, _paragraphs(2), name="old.txt")
+    new = add_document(alice, org, _paragraphs(2, "New rule"), name="new.txt")
+    model = use_llm(ScriptedLLM(DIFFERENCES))
+    url = _url(org, _compare(alice, org, new, old, topic="  days of leave "))
+    work()
+
+    done = _read(alice, url)
+    assert (done["type"], done["status"], done["topic"]) == (
+        "compare",
+        "succeeded",
+        "days of leave",
+    )
+    # In the order of the person's choice, because the result says "Document 1".
+    assert [d["filename"] for d in done["documents"]] == ["new.txt", "old.txt"]
+    assert [s["heading"] for s in done["sections"]] == ["What is different", "What is the same"]
+    assert [(c["number"], c["filename"]) for c in done["citations"]] == [
+        (1, "new.txt"),
+        (2, "new.txt"),
+        (3, "old.txt"),
+        (4, "old.txt"),
+    ]
+    assert [(s["tool"], s["action"]) for s in done["steps"]] == [
+        ("compare_documents", "read"),
+        ("compare_documents", "read"),
+        ("compare_documents", "write"),
+    ]
+    assert [s["document"]["filename"] for s in done["steps"][:2]] == ["new.txt", "old.txt"]
+
+    (request,) = model.requests
+    sent = json.loads(request.user)
+    assert sent["topic"] == "days of leave"
+    assert [(d["name"], [s["number"] for s in d["sources"]]) for d in sent["documents"]] == [
+        ("Document 1", [1, 2]),
+        ("Document 2", [3, 4]),
+    ]
+    assert ".txt" not in model.everything_sent
+    assert "days of leave" not in str(sql("SELECT * FROM workflow_steps"))
+
+
+def test_long_documents_are_compared_with_notes(tenants, use_llm, work, add_document) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    documents = [add_document(alice, org, _paragraphs(n)) for n in (3, 1, 2)]
+    model = use_llm(
+        ScriptedLLM(
+            "- One [1].",
+            "NOT_FOUND",
+            "- Two [4].",
+            "- Three [5][6].",
+            "# What is different\nOne [1], two [4] and three [6].",
+        )
+    )
+    url = _url(org, _compare(alice, org, *documents, topic="rules"))
+    work(limits=replace(LIMITS, part_characters=2000))
+    done = _read(alice, url)
+    assert done["status"] == "succeeded"
+    assert done["notes"] == [
+        "The AI model found nothing important about the topic in passages 3 to 3 of Document 1, "
+        "so they are not covered."
+    ]
+    # A part never mixes two documents, and every request for notes names the topic.
+    parts = [json.loads(request.user) for request in model.requests[:4]]
+    assert [
+        (part["documents"][0]["name"], [s["number"] for s in part["documents"][0]["sources"]])
+        for part in parts
+    ] == [("Document 1", [1, 2]), ("Document 1", [3]), ("Document 2", [4]), ("Document 3", [5, 6])]
+    assert {part["topic"] for part in parts} == {"rules"}
+    last = json.loads(model.requests[4].user)
+    assert [d["notes"] for d in last["documents"]] == [
+        ["- One [1]."],
+        ["- Two [4]."],
+        ["- Three [5][6]."],
+    ]
+
+
+def test_nothing_about_the_topic(tenants, use_llm, work, add_document) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    documents = [add_document(alice, org, _paragraphs(n)) for n in (1, 2)]
+    use_llm(ScriptedLLM("NOT_FOUND"))
+    url = _url(org, _compare(alice, org, *documents, topic="moon travel"))
+    work()
+    done = _read(alice, url)
+    assert (done["status"], done["sections"]) == ("succeeded", [])
+    assert done["notes"] == ["The AI model found nothing about this topic."]
+
+
+def test_comparison_in_test_mode_quotes_each_document(tenants, work, add_document) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    documents = [add_document(alice, org, _paragraphs(n), allow=False) for n in (3, 4)]
+    for limits in (LIMITS, replace(LIMITS, part_characters=2000)):
+        url = _url(org, _compare(alice, org, *documents))
+        work(limits=limits)
+        done = _read(alice, url)
+        assert [s["heading"] for s in done["sections"]] == ["Document 1", "Document 2"]
+        assert all(s["text"].startswith(TEST_MODE_WORKFLOW) for s in done["sections"])
+        assert done["notes"] == []
+
+
+def test_comparison_needs_access_to_every_document(
+    tenants, sent, use_llm, work, add_document, sql
+) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    model = use_llm(ScriptedLLM(DIFFERENCES))
+    mine = add_document(alice, org)
+    foreign = add_document(tenants.bob, tenants.org_b, "Bob's secret plan")
+    forbidden = add_document(alice, org, _paragraphs(2), allow=False)
+    for documents, status, code in (
+        ([mine, foreign], 404, "document_not_found"),
+        ([foreign, mine], 404, "document_not_found"),
+        ([mine, forbidden], 409, "external_ai_not_allowed"),
+    ):
+        response = _compare(alice, org, *documents)
+        assert (response.status_code, response.json()["code"]) == (status, code)
+    assert sent == []
+
+    # The same if a wrong ID got into the database: refused before the first document is read.
+    url = _url(org, _compare(alice, org, mine, add_document(alice, org, _paragraphs(1))))
+    changed = json.dumps({"document_ids": [mine, foreign]})
+    sql("UPDATE workflow_runs SET input = CAST(:input AS jsonb)", input=changed)
+    work()
+    done = _read(alice, url)
+    assert (done["error"], done["steps"]) == (MESSAGES["document_not_found"], [])
+    assert model.requests == []
+
+
+def test_consent_for_one_of_the_documents_is_withdrawn(
+    tenants, use_llm, work, add_document
+) -> None:
+    """The first document may be read, but nothing may be sent once the second one is forbidden."""
+    alice, org = tenants.alice, tenants.org_a
+    first, second = (add_document(alice, org, _paragraphs(n)) for n in (2, 3))
+    model = use_llm(
+        ScriptedLLM("- One [1].", on_request=lambda n: _consent(alice, org, second, False))
+    )
+    url = _url(org, _compare(alice, org, first, second))
+    work(limits=replace(LIMITS, part_characters=2000))
+    assert _read(alice, url)["error"] == MESSAGES["external_ai_not_allowed"]
+    assert "Document 2" not in model.requests[0].user
+    assert len(model.requests) == 1
+
+
+def test_documents_are_too_long_together(tenants, sent, add_document, sql) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    documents = [add_document(alice, org, text) for text in (LEAVE, "Another text")]
+    sql("UPDATE document_chunks SET content = repeat('x', 150001)")
+    assert _summarize(alice, org, documents[0]).status_code == 201
+    sql("DELETE FROM workflow_runs")
+    assert _compare(alice, org, *documents).json()["code"] == "documents_too_long"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"document_ids": [str(UUID(int=1))]},
+        {"document_ids": [str(UUID(int=1))] * 2},
+        {"document_ids": [str(UUID(int=n)) for n in range(4)]},
+        {"document_ids": [str(UUID(int=n)) for n in range(2)], "topic": "x"},
+        {"document_ids": [str(UUID(int=n)) for n in range(2)], "topic": "x" * 301},
+        {"document_ids": [str(UUID(int=n)) for n in range(2)], "topic": "two\nlines"},
+        {"document_ids": [str(UUID(int=n)) for n in range(2)], "topic": "nul \x00"},
+        {"document_ids": [str(UUID(int=n)) for n in range(2)], "model": "another"},
+    ],
+)
+def test_arguments_of_a_comparison_are_checked_strictly(tenants, sent, body) -> None:
+    url = f"{_org(tenants.org_a)}/workflows/compare/runs"
+    assert tenants.alice.http.post(url, json=body).status_code == 422
+    assert sent == []
 
 
 # --- What is refused at the start -----------------------------------------------------------------

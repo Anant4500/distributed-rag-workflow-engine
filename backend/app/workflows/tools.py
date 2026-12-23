@@ -11,8 +11,9 @@ from uuid import UUID
 
 from pydantic import ValidationError
 
+from app.llm import LLMRequest
 from app.models import StepAction, ToolName
-from app.schemas.workflows import Arguments, SummarizeDocument
+from app.schemas.workflows import Arguments, CompareDocuments, SummarizeDocument
 from app.services.citations import make_reference
 from app.services.retrieval import document_titles, read_document
 from app.workflows.errors import WorkflowError
@@ -20,6 +21,7 @@ from app.workflows.execution import Execution
 from app.workflows.prompts import (
     DocumentText,
     Source,
+    compare_request,
     material,
     notes_request,
     split_into_parts,
@@ -55,14 +57,21 @@ def _summarize_document(run: Execution, arguments: SummarizeDocument) -> Output:
     tool = ToolName.SUMMARIZE_DOCUMENT
     documents = _read(run, tool, arguments.documents)
     given = _prepare(run, tool, documents, topic=None)
-    if not given.sources:
-        return Output(sections=[], citations=[], notes=["There was nothing to summarize."])
-    with run.step(tool, StepAction.WRITE, passages=len(given.sources)) as log:
-        request = summary_request(given.data, from_notes=given.from_notes)
-        result = read_result(run.ask(log, request, given.chunks), given.numbers)
-    if result is None:
-        return Output(sections=[], citations=[], notes=["There was nothing to summarize."])
-    return _output(result, given.sources, given.gaps)
+    request = summary_request(given.data, from_notes=given.from_notes)
+    return _write(run, tool, request, given, "The AI model found nothing to summarize.")
+
+
+# --- compare_documents ----------------------------------------------------------------------------
+
+
+def _compare_documents(run: Execution, arguments: CompareDocuments) -> Output:
+    """Access to all documents was checked before this starts, and is checked again at each step."""
+    tool, topic = ToolName.COMPARE_DOCUMENTS, arguments.topic
+    documents = _read(run, tool, arguments.documents)
+    given = _prepare(run, tool, documents, topic)
+    request = compare_request(given.data, topic, from_notes=given.from_notes)
+    about = " about this topic" if topic else " to compare"
+    return _write(run, tool, request, given, f"The AI model found nothing{about}.")
 
 
 # --- What the tools share -------------------------------------------------------------------------
@@ -155,6 +164,19 @@ def _gap(document: DocumentText, part: list[Source], topic: str | None, *, sever
     )
 
 
+def _write(
+    run: Execution, tool: ToolName, request: LLMRequest, given: Given, if_nothing: str
+) -> Output:
+    """Let the model write the result, and check it."""
+    if not given.sources:  # there are only parts of which nothing was noted
+        return Output(sections=[], citations=[], notes=[if_nothing])
+    with run.step(tool, StepAction.WRITE, passages=len(given.sources)) as log:
+        result = read_result(run.ask(log, request, given.chunks), given.numbers)
+    if result is None:
+        return Output(sections=[], citations=[], notes=[if_nothing])
+    return _output(result, given.sources, given.gaps)
+
+
 def _output(result: Checked, sources: list[Source], notes: list[str]) -> Output:
     if result.left_out:
         what = "1 section" if result.left_out == 1 else f"{result.left_out} sections"
@@ -172,4 +194,5 @@ def _output(result: Checked, sources: list[Source], notes: list[str]) -> Output:
 
 TOOLS: dict[str, Tool] = {
     ToolName.SUMMARIZE_DOCUMENT: Tool(SummarizeDocument, _summarize_document),
+    ToolName.COMPARE_DOCUMENTS: Tool(CompareDocuments, _compare_documents),
 }

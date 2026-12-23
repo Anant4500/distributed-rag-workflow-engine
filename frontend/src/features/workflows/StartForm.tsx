@@ -1,9 +1,27 @@
 import { useState } from 'react'
 
-import { Button, Card, ErrorNote } from '../../components/ui'
+import { Button, Card, ErrorNote, TextField } from '../../components/ui'
 import type { AIInfo } from '../chat/queries'
 import { DocumentPicker } from './DocumentPicker'
-import { useStartRun } from './queries'
+import { WORKFLOWS } from './labels'
+import { type StartRequest, useStartRun } from './queries'
+
+type Type = StartRequest['type']
+
+const TYPES: Record<Type, { title: string; explanation: string; documents: [number, number] }> = {
+  summarize: {
+    title: 'Summarize a document',
+    explanation:
+      'Reads the whole document, unlike the chat, which sees only the passages that fit a question.',
+    documents: [1, 1],
+  },
+  compare: {
+    title: 'Compare documents',
+    explanation:
+      'Reads two or three whole documents and says what is different and what is the same.',
+    documents: [2, 3],
+  },
+}
 
 export function StartForm({
   organizationId,
@@ -15,8 +33,27 @@ export function StartForm({
   onStarted: (runId: string) => void
 }) {
   const start = useStartRun(organizationId)
+  const [type, setType] = useState<Type>('summarize')
   const [documentIds, setDocumentIds] = useState<string[]>([])
-  const [documentId] = documentIds
+  const [topic, setTopic] = useState('')
+  const { title, explanation, documents } = TYPES[type]
+  const [least, most] = documents
+  const isReady = documentIds.length >= least && documentIds.length <= most
+
+  function choose(next: Type) {
+    start.reset()
+    setType(next)
+    setDocumentIds(documentIds.slice(0, TYPES[next].documents[1]))
+  }
+
+  function request(): StartRequest {
+    switch (type) {
+      case 'summarize':
+        return { type, body: { document_id: documentIds[0]! } }
+      case 'compare':
+        return { type, body: { document_ids: documentIds, topic: topic.trim() || null } }
+    }
+  }
 
   return (
     <Card>
@@ -24,28 +61,49 @@ export function StartForm({
         className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault()
-          if (!documentId) return
-          start.mutate(
-            { type: 'summarize', body: { document_id: documentId } },
-            { onSuccess: (run) => onStarted(run.id) },
-          )
+          if (isReady) start.mutate(request(), { onSuccess: (run) => onStarted(run.id) })
         }}
       >
+        <div role="group" aria-label="Kind of workflow" className="flex flex-wrap gap-2">
+          {(Object.keys(TYPES) as Type[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={key === type}
+              onClick={() => choose(key)}
+              className={`rounded-full border px-4 py-1.5 text-sm font-medium ${
+                key === type
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {WORKFLOWS[key].label}
+            </button>
+          ))}
+        </div>
         <div>
-          <h2 className="text-lg font-semibold">Summarize a document</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Reads the whole document, unlike the chat, which sees only the passages that fit a
-            question.
-          </p>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <p className="mt-1 text-sm text-slate-600">{explanation}</p>
         </div>
         <DocumentPicker
           organizationId={organizationId}
           isExternal={info.is_external}
+          max={most}
           chosen={documentIds}
           onChange={setDocumentIds}
         />
+        {type === 'compare' && (
+          <TextField
+            label="Topic (optional)"
+            hint="For example “paid leave”. Without a topic, everything is compared."
+            minLength={3}
+            maxLength={300}
+            value={topic}
+            onChange={(event) => setTopic(event.target.value)}
+          />
+        )}
         {start.error && <ErrorNote>{start.error.message}</ErrorNote>}
-        <Button type="submit" disabled={!documentId || start.isPending}>
+        <Button type="submit" disabled={!isReady || start.isPending}>
           {start.isPending ? 'Starting…' : 'Start'}
         </Button>
       </form>

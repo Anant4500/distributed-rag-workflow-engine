@@ -54,6 +54,22 @@ export function RunDetails({
           />
         </div>
         {remove.error && <ErrorNote>{remove.error.message}</ErrorNote>}
+        {run.type === 'compare' && (
+          // The result names the documents like this, because filenames are never sent to a model.
+          <ul className="mt-4 space-y-1 text-sm">
+            {run.documents.map((document, index) => (
+              <li key={document.id} className="break-words">
+                <span className="font-medium">Document {index + 1}:</span>{' '}
+                {document.filename ?? 'deleted'}
+              </li>
+            ))}
+            {run.topic && (
+              <li className="break-words">
+                <span className="font-medium">Topic:</span> {run.topic}
+              </li>
+            )}
+          </ul>
+        )}
         <h3 className="mt-5 mb-2 text-sm font-medium text-slate-700">Steps</h3>
         {run.steps.length === 0 && (
           <p className="text-sm text-slate-500">

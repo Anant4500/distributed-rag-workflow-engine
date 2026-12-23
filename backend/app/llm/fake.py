@@ -53,7 +53,8 @@ class FakeProvider:
         """Quote the best parts of the sources instead of reasoning about them."""
         data = json.loads(request.user)
         if request.task != "answer":
-            return LLMResponse(_quote_documents(data["documents"]))
+            with_headings = request.task == "compare"
+            return LLMResponse(_quote_documents(data["documents"], with_headings))
         asked = _words(data["question"])
         fits, quotes = _best_quotes(set(asked), data["sources"])
         intro = (
@@ -71,15 +72,18 @@ class FakeProvider:
         return LLMResponse("\n\n".join([f"{TEST_MODE} {intro}", *parts]))
 
 
-def _quote_documents(documents: list[dict]) -> str:
+def _quote_documents(documents: list[dict], with_headings: bool) -> str:
     """For workflows: a few quotes from each document. From notes, the quotes are repeated."""
-    quotes = []
+    parts = []
     for document in documents:
+        if with_headings:
+            parts.append(f"# {document['name']}")
+        parts.append(TEST_MODE_WORKFLOW)
         if "notes" in document:
-            quotes += [quote for note in document["notes"] for quote in _quotes_in(note)[:1]]
+            parts += [quote for note in document["notes"] for quote in _quotes_in(note)[:1]]
         else:
-            quotes += [_beginning(source) for source in _spread(document["sources"], MAX_QUOTES)]
-    return "\n\n".join([TEST_MODE_WORKFLOW, *quotes])
+            parts += [_beginning(source) for source in _spread(document["sources"], MAX_QUOTES)]
+    return "\n\n".join(parts)
 
 
 def _spread(items: list, count: int) -> list:

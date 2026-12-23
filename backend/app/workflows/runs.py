@@ -42,7 +42,10 @@ QUEUE = "workflows"
 MESSAGE_GRACE = timedelta(minutes=1)  # how long to wait before assuming a message was lost
 
 # Each workflow is one tool, which does its steps in a fixed order.
-WORKFLOWS: dict[WorkflowType, ToolName] = {WorkflowType.SUMMARIZE: ToolName.SUMMARIZE_DOCUMENT}
+WORKFLOWS: dict[WorkflowType, ToolName] = {
+    WorkflowType.SUMMARIZE: ToolName.SUMMARIZE_DOCUMENT,
+    WorkflowType.COMPARE: ToolName.COMPARE_DOCUMENTS,
+}
 
 
 def _now() -> datetime:
