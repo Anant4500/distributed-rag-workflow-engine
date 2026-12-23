@@ -17,3 +17,14 @@ def test_worker_uses_safe_serialisation_and_late_acks() -> None:
     assert conf.accept_content == ["json"]
     assert conf.task_acks_late is True
     assert conf.worker_prefetch_multiplier == 1
+
+
+def test_scheduled_tasks_exist_and_need_no_key() -> None:
+    """The sweeps start in the worker that has no AI key, so they must stay in its queue."""
+    schedule = celery_app.conf.beat_schedule.values()
+    assert {entry["task"] for entry in schedule} == {"ingestion.sweep", "workflows.sweep"}
+    celery_app.loader.import_default_modules()
+    for entry in schedule:
+        assert entry["task"] in celery_app.tasks
+        assert "queue" not in entry["options"]
+    assert "workflows.run" in celery_app.tasks

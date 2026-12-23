@@ -6,6 +6,8 @@ It only quotes. Every source with most of the question's words is quoted, so if 
 disagree, both are shown. From each, it takes the part with the most of these words, and always
 completely: a whole paragraph, or everything below a title. It cannot tell whether a quote answers
 the question, so it names the words that are missing.
+
+The workflows get quotes as well: the beginning of some passages, spread over the document.
 """
 
 import json
@@ -15,7 +17,11 @@ from app.llm.base import LLMRequest, LLMResponse
 
 MAX_QUOTES = 4
 MAX_TITLE = 100
+MAX_QUOTE = 400  # characters, only for workflows
 TEST_MODE = "(Test mode: no AI model is connected, so this is a quote and not an answer.)"
+TEST_MODE_WORKFLOW = (
+    "(Test mode: no AI model is connected, so these are only quotes from the text.)"
+)
 MIN_REPEATED = 20
 # Words that say nothing about the topic. A "policy" is a kind of text: the topic is "leave".
 IGNORED = frozenset(
@@ -46,6 +52,8 @@ class FakeProvider:
     def generate(self, request: LLMRequest) -> LLMResponse:
         """Quote the best parts of the sources instead of reasoning about them."""
         data = json.loads(request.user)
+        if request.task != "answer":
+            return LLMResponse(_quote_documents(data["documents"]))
         asked = _words(data["question"])
         fits, quotes = _best_quotes(set(asked), data["sources"])
         intro = (
@@ -61,6 +69,39 @@ class FakeProvider:
                 f"Words of the question that are not in the quoted text: {', '.join(missing)}."
             )
         return LLMResponse("\n\n".join([f"{TEST_MODE} {intro}", *parts]))
+
+
+def _quote_documents(documents: list[dict]) -> str:
+    """For workflows: a few quotes from each document. From notes, the quotes are repeated."""
+    quotes = []
+    for document in documents:
+        if "notes" in document:
+            quotes += [quote for note in document["notes"] for quote in _quotes_in(note)[:1]]
+        else:
+            quotes += [_beginning(source) for source in _spread(document["sources"], MAX_QUOTES)]
+    return "\n\n".join([TEST_MODE_WORKFLOW, *quotes])
+
+
+def _spread(items: list, count: int) -> list:
+    """The first, the last, and others with equal distances between them."""
+    if len(items) <= count:
+        return items
+    return [items[round(i * (len(items) - 1) / (count - 1))] for i in range(count)]
+
+
+def _beginning(source: dict) -> str:
+    paragraphs = [p.strip("\n") for p in re.split(r"\n{2,}", source["text"]) if p.strip()]
+    quote = _without_citations(_quote(paragraphs, 0))
+    if len(quote) > MAX_QUOTE:
+        quote = quote[:MAX_QUOTE].rsplit(maxsplit=1)[0] + " ..."
+    # A line that starts with "#", as in program code, would look like a heading of the result.
+    quote = re.sub(r"^#", " #", quote, flags=re.MULTILINE)
+    return f"{quote}\n\n[{source['number']}]"
+
+
+def _quotes_in(note: str) -> list[str]:
+    text = note.removeprefix(TEST_MODE_WORKFLOW).strip()
+    return [quote.strip() for quote in re.findall(r".+?\n\n\[\d+\]", text, re.DOTALL)]
 
 
 def _best_quotes(wanted: set[str], sources: list[dict]) -> tuple[bool, list[tuple[int, str]]]:

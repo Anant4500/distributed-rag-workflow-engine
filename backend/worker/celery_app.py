@@ -3,6 +3,9 @@
 Start it with:  celery -A worker.celery_app:celery_app worker --loglevel=INFO
 (On a Windows host add `--pool=solo`; inside Docker the default pool is fine.)
 
+That worker processes documents and starts the sweeps. Workflows have their own queue: a second
+worker with `--queues=workflows` runs them, and only that one is given the AI provider's key.
+
 The worker imports the same `app.core.config` settings and, the same models and
 services as the API (see ADR 0001).
 """
@@ -23,7 +26,7 @@ celery_app = Celery(
     "rag_engine",
     broker=settings.celery_broker_url,
     backend=settings.celery_result_backend,
-    include=["worker.tasks.system", "worker.tasks.ingestion"],
+    include=["worker.tasks.system", "worker.tasks.ingestion", "worker.tasks.workflows"],
 )
 
 celery_app.conf.update(
@@ -53,7 +56,12 @@ celery_app.conf.update(
             "task": "ingestion.sweep",
             "schedule": 30.0,
             "options": {"expires": 25},  # don't pile up while no worker is running
-        }
+        },
+        "sweep-workflow-runs": {
+            "task": "workflows.sweep",
+            "schedule": 30.0,
+            "options": {"expires": 25},
+        },
     },
 )
 

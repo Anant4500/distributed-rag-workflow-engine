@@ -8,6 +8,7 @@ from functools import lru_cache
 
 from app.core.config import Settings, get_settings
 from app.llm.base import LLMError, LLMProvider, LLMRequest, LLMResponse
+from app.llm.cost import estimate_cost
 from app.llm.fake import FakeProvider
 from app.llm.gemini import GeminiProvider
 from app.llm.groq import GroqProvider
@@ -19,6 +20,7 @@ __all__ = [
     "LLMResponse",
     "create_provider",
     "create_second_provider",
+    "estimate_cost",
     "get_llm",
     "get_second_llm",
 ]

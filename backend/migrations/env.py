@@ -12,7 +12,9 @@ from app.models.base import Base
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Without the second argument, this would switch off all loggers that exist already. The tests
+    # run migrations in their own process, and would then check logs that are always empty.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

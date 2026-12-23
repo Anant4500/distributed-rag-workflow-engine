@@ -381,6 +381,70 @@ export interface paths {
         patch: operations["change_member_role_api_v1_organizations__organization_id__members__user_id__patch"];
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/workflow-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Workflow Runs
+         * @description Your 50 newest workflows in this organization.
+         */
+        get: operations["list_workflow_runs_api_v1_organizations__organization_id__workflow_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/workflow-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Workflow Run
+         * @description One of your workflows with its steps and, when it has finished, its result.
+         */
+        get: operations["read_workflow_run_api_v1_organizations__organization_id__workflow_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Workflow Run
+         * @description Delete your workflow and its result permanently. If it is running, this also stops it.
+         */
+        delete: operations["delete_workflow_run_api_v1_organizations__organization_id__workflow_runs__run_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/workflows/summarize/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Summarize
+         * @description Summarize a whole document. A worker does it; read the run again to see how far it is.
+         */
+        post: operations["start_summarize_api_v1_organizations__organization_id__workflows_summarize_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me": {
         parameters: {
             query?: never;
@@ -896,6 +960,81 @@ export interface components {
          * @enum {string}
          */
         Role: "owner" | "admin" | "member";
+        /** RunDetailResponse */
+        RunDetailResponse: {
+            /** Citations */
+            citations: components["schemas"]["CitationResponse"][];
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Documents */
+            documents: components["schemas"]["RunDocument"][];
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notes */
+            notes: string[];
+            /** Sections */
+            sections: components["schemas"]["SectionResponse"][];
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["JobStatus"];
+            /** Steps */
+            steps: components["schemas"]["StepResponse"][];
+            /** Topic */
+            topic: string | null;
+            type: components["schemas"]["WorkflowType"];
+        };
+        /** RunDocument */
+        RunDocument: {
+            /** Filename */
+            filename: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** RunResponse */
+        RunResponse: {
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Documents */
+            documents: components["schemas"]["RunDocument"][];
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["JobStatus"];
+            /** Topic */
+            topic: string | null;
+            type: components["schemas"]["WorkflowType"];
+        };
+        /** SectionResponse */
+        SectionResponse: {
+            /** Heading */
+            heading: string | null;
+            /** Text */
+            text: string;
+        };
         /**
          * SessionResponse
          * @description The refresh token is not here: it is only ever sent as an httpOnly cookie.
@@ -914,6 +1053,53 @@ export interface components {
             user: components["schemas"]["UserResponse"];
         };
         /**
+         * StepAction
+         * @enum {string}
+         */
+        StepAction: "read" | "plan" | "search" | "take_notes" | "write";
+        /** StepResponse */
+        StepResponse: {
+            action: components["schemas"]["StepAction"];
+            /** Completion Tokens */
+            completion_tokens: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            document: components["schemas"]["RunDocument"] | null;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Error */
+            error: string | null;
+            /** Model */
+            model: string | null;
+            /** Part */
+            part: number | null;
+            /** Parts */
+            parts: number | null;
+            /** Passages */
+            passages: number | null;
+            /** Position */
+            position: number;
+            /** Prompt Tokens */
+            prompt_tokens: number | null;
+            /** Provider */
+            provider: string | null;
+            /** Search */
+            search: string | null;
+            status: components["schemas"]["JobStatus"];
+            tool: components["schemas"]["ToolName"];
+        };
+        /** SummarizeDocument */
+        SummarizeDocument: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+        };
+        /**
          * Times
          * @description From the question to the answer, inside the app: without the network and the login.
          */
@@ -925,6 +1111,12 @@ export interface components {
             /** P95 Ms */
             p95_ms: number | null;
         };
+        /**
+         * ToolName
+         * @description Everything a workflow can do. There is no tool for code, SQL, files or the internet.
+         * @enum {string}
+         */
+        ToolName: "search_documents" | "summarize_document" | "compare_documents" | "create_report";
         /** UserResponse */
         UserResponse: {
             /**
@@ -940,6 +1132,11 @@ export interface components {
              */
             id: string;
         };
+        /**
+         * WorkflowType
+         * @enum {string}
+         */
+        WorkflowType: "summarize" | "compare" | "report";
     };
     responses: never;
     parameters: never;
@@ -1812,6 +2009,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_workflow_runs_api_v1_organizations__organization_id__workflow_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunResponse"][];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_workflow_run_api_v1_organizations__organization_id__workflow_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetailResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_workflow_run_api_v1_organizations__organization_id__workflow_runs__run_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_summarize_api_v1_organizations__organization_id__workflows_summarize_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummarizeDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetailResponse"];
                 };
             };
             /** @description Error with a stable `code` */
