@@ -74,6 +74,7 @@ def start_run(
         organization_id=context.organization_id,
         initiated_by=context.user_id,
         workflow_type=workflow_type,
+        provider=llm.name,
         input=arguments.model_dump(mode="json", exclude_none=True),
         due_at=_now() + MESSAGE_GRACE,
     )
@@ -148,6 +149,9 @@ def execute_run(
             context = read_context(db, organization_id, user_id)
             if context is None:
                 raise WorkflowError("not_a_member")
+            if llm.name != run.provider:
+                # The page may have said that nothing leaves the server.
+                raise WorkflowError("provider_changed")
             execution = Execution(db, run_id, context, llm, settings, load_embedder, limits)
             output = call_tool(execution, WORKFLOWS[run.workflow_type], run.input)
             _finish(db, execution, output)

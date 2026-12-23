@@ -76,6 +76,9 @@ class WorkflowRun(Base):
     status: Mapped[JobStatus] = mapped_column(
         text_enum(JobStatus), default=JobStatus.QUEUED, server_default="queued"
     )
+    # Who gets the texts, as the person was told when they started it. A worker that is set up for
+    # another provider refuses the run.
+    provider: Mapped[str] = mapped_column(String(50))
     # The checked arguments of the workflow: IDs of documents, and the topic if there is one.
     input: Mapped[dict[str, Any]] = mapped_column(JSONB)
     # Only for reports: what was searched for. Here and not in the steps, because it is private.

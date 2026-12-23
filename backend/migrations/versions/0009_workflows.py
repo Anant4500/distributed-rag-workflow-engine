@@ -50,6 +50,7 @@ def upgrade() -> None:
         ),
         sa.Column("workflow_type", sa.String(20), nullable=False),
         sa.Column("status", sa.String(20), server_default="queued", nullable=False),
+        sa.Column("provider", sa.String(50), nullable=False),
         sa.Column("input", JSONB(), nullable=False),
         sa.Column("searches", JSONB()),
         sa.Column("output", JSONB()),

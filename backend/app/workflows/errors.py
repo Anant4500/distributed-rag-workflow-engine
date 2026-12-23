@@ -20,6 +20,10 @@ MESSAGES = {
         "One of your workflows is not finished yet. Wait for it, or delete it to stop it."
     ),
     # While it is running
+    "provider_changed": (
+        "The AI settings were changed after this workflow was started, so nothing was sent. Please "
+        "start it again. If that does not help, contact an administrator."
+    ),
     "not_a_member": "The person who started this workflow is no longer a member.",
     "step_limit": "The workflow needed too many steps, so it was stopped.",
     "request_limit": "The workflow needed too many AI requests, so it was stopped.",

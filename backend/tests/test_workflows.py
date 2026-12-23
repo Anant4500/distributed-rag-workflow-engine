@@ -848,12 +848,29 @@ def test_one_broken_check_of_consent_is_not_enough(
     assert len(model.requests) == 1
 
 
+@pytest.mark.parametrize("told", ["fake", "scripted"])
+def test_worker_with_another_provider_refuses(tenants, use_llm, work, add_document, told) -> None:
+    """If only one container was restarted after a change, the page and the worker disagree."""
+    alice, org = tenants.alice, tenants.org_a
+    document = add_document(alice, org)  # with consent, so only this check is left
+    external = ScriptedLLM()
+    models = {"fake": FakeProvider(), "scripted": external}
+    use_llm(models.pop(told))
+    url = _started(alice, org, document)
+    use_llm(*models.values())
+    work()
+    done = _read(alice, url)
+    assert (done["error"], done["steps"]) == (MESSAGES["provider_changed"], [])
+    assert external.requests == []
+
+
 def test_passages_without_consent_are_never_sent(tenants, use_llm, work, add_document, sql) -> None:
     """The last protection, if every check of the database were broken: the passage itself knows."""
     alice, org = tenants.alice, tenants.org_a
     document = add_document(alice, org, allow=False)
     url = _started(alice, org, document)  # still in test mode, where consent is not needed
     model = use_llm(ScriptedLLM())
+    sql("UPDATE workflow_runs SET provider = 'scripted'")
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr("app.workflows.execution.check_documents", lambda *a, **k: None)
         patch.setattr("app.workflows.execution.drop_revoked", lambda db, context, c: c)
@@ -976,7 +993,12 @@ def test_database_isolates_runs_and_steps(tenants, carol, work, add_document) ->
             db.add(row)
             db.commit()
 
-    for_carol = {"workflow_type": "summarize", "input": {}, "due_at": "2030-01-01"}
+    for_carol = {
+        "workflow_type": "summarize",
+        "provider": "fake",
+        "input": {},
+        "due_at": "2030-01-01",
+    }
     with pytest.raises(DBAPIError, match="row-level security"):  # in somebody else's name
         insert(org, alice.id, WorkflowRun(organization_id=org, initiated_by=carol.id, **for_carol))
 
