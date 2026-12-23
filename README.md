@@ -72,8 +72,7 @@ uv run ruff check . ; uv run ruff format --check .
 
 After changing worker code, restart both workers: `docker compose restart worker workflow-worker` (only the API reloads itself). After pulling a new
 migration, run `docker compose up --build -d`, because migrations run from the image. After a change of how
-documents are cut, existing ones keep their old passages until they are processed again (`POST .../documents/{id}/retry`; the web
-app has no button for this yet).
+documents are cut, existing ones keep their old passages until somebody chooses "Process again" on the Documents page.
 
 Check the worker end to end (host → Redis → worker container → result):
 

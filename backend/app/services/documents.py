@@ -143,6 +143,14 @@ def can_manage(context: OrgContext, document: Document) -> bool:
     return context.role.rank >= Role.ADMIN.rank or document.uploaded_by == context.user_id
 
 
+def is_outdated(document: Document) -> bool:
+    """Whether its passages come from an older chunker or from another embedding model."""
+    return (
+        document.status == DocumentStatus.READY
+        and document.index_version != ingestion.index_version()
+    )
+
+
 def _lock_managed_document(db: Session, context: OrgContext, document_id: uuid.UUID) -> Document:
     document = db.scalar(
         select(Document)
@@ -168,15 +176,11 @@ def get_status(
 def retry_document(db: Session, context: OrgContext, document_id: uuid.UUID) -> DocumentRow:
     """Process a document again, with a new job and fresh attempts.
 
-    Possible if it failed, or if its chunks were made by an older version of the chunker or by
-    another embedding model.
+    Possible if it failed or is outdated. Its passages are replaced, so older answers that cite
+    them can no longer show them.
     """
     document = _lock_managed_document(db, context, document_id)
-    outdated = (
-        document.status == DocumentStatus.READY
-        and document.index_version != ingestion.index_version()
-    )
-    if document.status != DocumentStatus.FAILED and not outdated:
+    if document.status != DocumentStatus.FAILED and not is_outdated(document):
         raise ConflictError("not_failed", "Only failed or outdated documents can be retried.")
     document.status = DocumentStatus.UPLOADED
     document.error_code = None
