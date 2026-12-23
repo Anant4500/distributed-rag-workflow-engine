@@ -130,6 +130,21 @@ class RateLimiter:
         count = get_settings().limit_workflows_per_hour
         self.count("Too many workflows.", Limit("workflow", str(user_id), count, HOUR))
 
+    def ai_request(self, provider: str) -> bool:
+        """Whether the whole app may send one more request to this provider. If so, count it."""
+        settings = get_settings()
+        count = {
+            "gemini": settings.llm_requests_per_day,
+            "groq": settings.groq_requests_per_day,
+        }.get(provider)
+        if count is None:
+            return True
+        try:
+            self.count("Too many AI requests.", Limit("ai-request", provider, count, DAY))
+        except TooManyRequestsError:
+            return False
+        return True
+
     # --- How --------------------------------------------------------------------------------------
 
     def count(self, refusal: str, *limits: Limit) -> Attempt:

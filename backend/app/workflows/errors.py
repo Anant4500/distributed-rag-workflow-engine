@@ -1,3 +1,4 @@
+from app.services.budgets import AI_BUDGET_MESSAGE, AI_BUDGET_REACHED
 from app.workflows.limits import LIMITS
 
 _ALLOW = 'An owner or admin can turn on "Allow external AI" on the Documents page.'
@@ -16,6 +17,7 @@ MESSAGES = {
         f"This is too long. A workflow can read at most {LIMITS.characters:,} characters, which is "
         "about 100 pages."
     ),
+    AI_BUDGET_REACHED: AI_BUDGET_MESSAGE,
     "workflow_running": (
         "One of your workflows is not finished yet. Wait for it, or delete it to stop it."
     ),

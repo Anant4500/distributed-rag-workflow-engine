@@ -160,6 +160,16 @@ class Settings(BaseSettings):
     limit_uploads_per_hour: int = Field(default=30, ge=1)
     limit_workflows_per_hour: int = Field(default=10, ge=1)
 
+    # --- Budgets (ADR 0015) ---------------------------------------------------
+    # Requests to real AI models per organization, from midnight to midnight UTC.
+    ai_requests_per_day: int = Field(default=300, ge=0)
+    # The same for the whole app, in any 24 hours, because all organizations share one key. Choose a
+    # little less than the provider allows. LLM_... is for Gemini.
+    llm_requests_per_day: int = Field(default=400, ge=1)
+    groq_requests_per_day: int = Field(default=90, ge=1)  # Groq's free plan has 100
+    max_documents_per_organization: int = Field(default=500, ge=1)
+    max_storage_mb_per_organization: int = Field(default=1024, ge=1)
+
     # --- HTTP -----------------------------------------------------------------
     # Browser origins allowed to call the API (the Vite dev server by default).
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]

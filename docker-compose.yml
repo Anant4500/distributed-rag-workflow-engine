@@ -47,6 +47,10 @@ x-ai-env: &ai-env
   GROQ_OUTPUT_PRICE_PER_MILLION: ${GROQ_OUTPUT_PRICE_PER_MILLION:-}
   RETRIEVAL_MODE: ${RETRIEVAL_MODE:-vector}
   ANSWER_CACHE: ${ANSWER_CACHE:-semantic}
+  # Only what is set in .env, as below.
+  AI_REQUESTS_PER_DAY:
+  LLM_REQUESTS_PER_DAY:
+  GROQ_REQUESTS_PER_DAY:
 
 # How often somebody may do something. Without a value here, only what is set in .env is passed on;
 # the defaults are in backend/app/core/config.py.
@@ -59,6 +63,8 @@ x-limits-env: &limits-env
   LIMIT_QUESTIONS_PER_DAY:
   LIMIT_UPLOADS_PER_HOUR:
   LIMIT_WORKFLOWS_PER_HOUR:
+  MAX_DOCUMENTS_PER_ORGANIZATION:
+  MAX_STORAGE_MB_PER_ORGANIZATION:
 
 x-backend-image: &backend-image
   build:

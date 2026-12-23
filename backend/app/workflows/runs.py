@@ -18,12 +18,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.errors import AppError, ConflictError, NotFoundError
+from app.core.errors import AppError, ConflictError, NotFoundError, TooManyRequestsError
 from app.db.session import get_sessionmaker, tenant_session
 from app.llm import LLMProvider
 from app.models import JobStatus, ToolName, WorkflowRun, WorkflowStep, WorkflowType
 from app.schemas.workflows import Arguments
 from app.security.dependencies import OrgContext
+from app.services.budgets import AI_BUDGET_REACHED, is_ai_budget_used_up, seconds_until_tomorrow
 from app.services.citations import Citation, citation_reader, find_filenames
 from app.services.embeddings import Embedder
 from app.services.organizations import record_audit
@@ -69,6 +70,8 @@ def start_run(
             check_documents(db, context, arguments.documents, is_external=llm.is_external)
         except WorkflowError as exc:
             raise _as_http_error(exc.code) from exc
+    if llm.is_external and is_ai_budget_used_up(db, context):
+        raise _as_http_error(AI_BUDGET_REACHED)
     run = WorkflowRun(
         id=uuid4(),
         organization_id=context.organization_id,
@@ -92,6 +95,8 @@ def start_run(
 
 
 def _as_http_error(code: str) -> AppError:
+    if code == AI_BUDGET_REACHED:
+        return TooManyRequestsError(code, MESSAGES[code], seconds_until_tomorrow())
     error = NotFoundError if code == "document_not_found" else ConflictError
     return error(code, MESSAGES[code])
 

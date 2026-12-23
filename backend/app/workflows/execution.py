@@ -33,6 +33,7 @@ from app.models import (
     WorkflowStep,
 )
 from app.security.dependencies import OrgContext
+from app.services.budgets import take_ai_request
 from app.services.embeddings import Embedder
 from app.services.grounding import CitationError, ConsentError
 from app.services.retrieval import RetrievedChunk, drop_revoked
@@ -287,6 +288,10 @@ class Execution:
             raise WorkflowError("request_limit")
         if self._tokens + expected > self.limits.tokens:
             raise WorkflowError("token_limit")
+        try:
+            take_ai_request(self.db, self.context, self.llm)
+        except LLMError as exc:
+            raise WorkflowError(exc.code) from exc
 
         self._check_consent(chunks)
         log.provider, log.model = self.llm.name, self.llm.model

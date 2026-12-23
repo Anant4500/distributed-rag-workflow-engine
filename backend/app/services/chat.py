@@ -15,7 +15,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.errors import NotFoundError, ServiceUnavailableError
+from app.core.errors import (
+    AppError,
+    NotFoundError,
+    ServiceUnavailableError,
+    TooManyRequestsError,
+)
 from app.core.request_context import get_correlation_id
 from app.llm import LLMError, LLMProvider, LLMRequest, estimate_cost
 from app.models import (
@@ -29,6 +34,12 @@ from app.models import (
 )
 from app.security.dependencies import OrgContext
 from app.services.answer_cache import AnswerCache, Lookup, SavedAnswer, answer_version
+from app.services.budgets import (
+    AI_BUDGET_MESSAGE,
+    AI_BUDGET_REACHED,
+    seconds_until_tomorrow,
+    take_ai_request,
+)
 from app.services.citations import Citation, citation_reader, make_reference
 from app.services.claim_check import (
     UnreadableVerdictError,
@@ -58,6 +69,7 @@ NOTHING_ALLOWED_ANSWER = (
 )
 
 ERROR_MESSAGES = {
+    AI_BUDGET_REACHED: AI_BUDGET_MESSAGE,
     "model_quota_exceeded": "The AI provider's usage limit is reached. Please try again later.",
     "model_timeout": "The AI model took too long to answer. Please try again.",
     "model_request_too_large": "The question and its passages are too long for the AI model.",
@@ -253,10 +265,14 @@ def ask(
                 found = Lookup(CacheResult.MISS)
 
         no_answer = NOT_SUPPORTED_ANSWER
+        refused: LLMError | None = None
         if not found.answer:
             if chunks is None:
                 chunks = search(db, context, question, embed(), for_external_ai=is_external)
             if is_external:
+                if chunks:
+                    # Before the check of consent, which must be the last one.
+                    refused = _take_ai_request(db, context, model)
                 # Consent may have been withdrawn, or a document deleted, since the search. A new
                 # transaction sees every change committed until now. Everything below (source
                 # numbers, usage log, citations) uses only what is left.
@@ -302,6 +318,8 @@ def ask(
         deadline = deadline or now + settings.llm_timeout_seconds
         seconds = (deadline - now) * (FIRST_TRY_SHARE if backup else 1)
         try:
+            if refused:
+                raise refused
             checked = _generate(
                 model, replace(request, timeout_seconds=max(seconds, 0.1)), usage, settings, chunks
             )
@@ -353,6 +371,17 @@ def ask(
     return _views(db, context, messages)
 
 
+def _take_ai_request(
+    db: Session, context: OrgContext, model: LLMProvider, *, unsaved: int = 0
+) -> LLMError | None:
+    """Use up one request of the budgets. Returns the reason if there is none left."""
+    try:
+        take_ai_request(db, context, model, unsaved=unsaved)
+    except LLMError as exc:
+        return exc
+    return None
+
+
 def _generate(
     model: LLMProvider,
     request: LLMRequest,
@@ -390,11 +419,13 @@ def _double_check(
     """
     answer, _ = checked
     usage.check_result = CheckResult.FAILED  # until there is a verdict
+    # The request for the answer is stored only at the end, so it is added here.
+    has_budget = seconds >= 1 and _take_ai_request(db, context, model, unsaved=1) is None
     # The same passages are sent again. Consent may have been withdrawn while the model answered.
     db.commit()
     all_allowed = len(drop_revoked(db, context, chunks)) == len(chunks)
     db.commit()  # no database connection is kept busy during the call
-    if not all_allowed or seconds < 1:
+    if not has_budget or not all_allowed:
         logger.warning("answer not double-checked", extra={"provider": model.name})
         return checked
     started = time.perf_counter()
@@ -470,15 +501,16 @@ def _no_answer(allowed: int, not_allowed: int) -> str:
     )
 
 
-def _failed(db: Session, usage: UsageLog, code: str) -> ServiceUnavailableError:
+def _failed(db: Session, usage: UsageLog, code: str) -> AppError:
     """Log that there is no answer, and return the error for the user. Stores no messages."""
     usage.outcome = UsageOutcome.ERROR
     usage.error_code = code
     db.add(usage)
     db.commit()
-    return ServiceUnavailableError(
-        code, ERROR_MESSAGES.get(code, ERROR_MESSAGES["model_unavailable"])
-    )
+    message = ERROR_MESSAGES.get(code, ERROR_MESSAGES["model_unavailable"])
+    if code == AI_BUDGET_REACHED:
+        return TooManyRequestsError(code, message, seconds_until_tomorrow())
+    return ServiceUnavailableError(code, message)
 
 
 def _milliseconds_since(started: float) -> int:
