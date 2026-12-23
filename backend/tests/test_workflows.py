@@ -511,7 +511,8 @@ def test_report_from_several_searches(tenants, use_llm, work, add_document, sql)
         ("sick.txt", SICK),
     ]
     assert done["notes"] == [
-        "Only the passages that fit the topic best were read (2), not whole documents."
+        "Only the passages that fit the topic best were read (2), not whole documents. "
+        "What is missing here can still be in them."
     ]
     assert [(s["tool"], s["action"], s["search"]) for s in done["steps"]] == [
         ("create_report", "plan", None),

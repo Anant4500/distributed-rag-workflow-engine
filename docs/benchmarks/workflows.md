@@ -1,7 +1,7 @@
 # Workflows with a real AI model
 
-**Status: run once on 2026-12-23. Two instructions were corrected afterwards, and the corrected ones were not tried with a real model yet.** The cases and the
-expected facts were committed before any result was seen, so they cannot be fitted to it.
+**Status: two rounds on 2026-12-23. The second one found mistakes that the first one did not. Three corrections followed, and they were not tried with a real model
+yet.** The cases and the expected facts of each round were committed before its results were seen, so they cannot be fitted to them.
 
 ## Setup
 
@@ -40,7 +40,7 @@ Each statement is compared with its source by hand.
 - **W6:** both countries, never mixed up; whom to tell and until when, the doctor's note, how long the salary is paid.
 - **W7:** both suppliers with their own percentages; says that nothing was found about strikes, and invents nothing.
 
-## Results
+## Results of the first round
 
 10 requests were sent: 9 worked and 1 failed. Together they used 16,435 tokens for reading and 3,126 for writing.
 The time is that of the whole workflow, from the moment a worker started it.
@@ -60,20 +60,20 @@ The time is that of the whole workflow, from the moment a worker started it.
 show that a sentence is right, so each one was also read next to the document, by the assistant that built the app and not by an independent person. No wrong
 statement was found.
 
-## What the test showed
+## What the first round showed
 
 1. **Both reports lost their overview.** The page says "1 section left out, because the AI model named no source", and the section "Overview", which the instructions ask
    for, is missing. The app does not store rejected text, so this is a conclusion and was not seen directly. The rule did what it should, but the instruction did not say that
-   the overview needs sources as well. Now it does.
-2. **"Only in one document" contained things that both documents mention,** such as the prices in W4. The facts are right, but the section is wrong. The instruction is now
+   the overview needs sources as well. It was corrected.
+2. **"Only in one document" contained things that both documents mention,** such as the prices in W4. The facts are right, but the section is wrong. The instruction was made
    more exact. The app cannot check this.
 3. **A summary leaves things out without saying so.** W2 does not mention the rules for purchases, the deadlines for expenses, IT support, or the warranty and hotline for customers. At most 12 points for 22 passages
    cannot contain everything. The page does not point this out.
 4. **Google can be unavailable for a moment.** The workflow then ends with a message and has to be started again. That is intended ([ADR 0014](../decisions/0014-controlled-workflows.md)).
 
-## Next check, not run yet
+## Second round: did the two corrections work?
 
-It needs a new approval: 6 requests, at most 8.
+Four cases, planned with 6 requests and at most 8.
 
 - **W3 and W6 again,** to see whether the two corrections work. That alone would prove little, because the corrections were made for these cases.
 - **W8, new:** compare `hx200-manual.txt` and `hx210-manual.txt`, no topic. Different: memory, temperature range, accuracy, IP65 or IP54, battery, cable or Wi-Fi, 15 or 5 minutes until the alarm,
@@ -81,7 +81,38 @@ It needs a new approval: 6 requests, at most 8.
 - **W9, new:** report about "Using laptops and phones safely, and working from another country". An overview with sources; passwords with 14 characters in Keyhaven, a second factor but no codes by text message, screens lock after five minutes, loss
   reported within one hour, private phones only if enrolled; 20 days per year from another country, after approval by HR and the tax team.
 
+**Results.** 7 requests were sent: 6 worked and 1 failed. Together they used 9,119 tokens for reading and 1,959 for writing.
+
+| # | Result | Requests | Tokens | Time |
+|---|---|---|---|---|
+| W3 again | All expected differences. **Four points that both documents state are still under "Only in one document"** | 1 | 2,223 | 3.8 s |
+| W8 | All expected differences, nothing wrong. The module HM-33 is missing, and the places of use are wrongly under "Only in one document" | 1 | 2,736 | 5.8 s |
+| W6, second try | Failed: Google answered "503 Service Unavailable" | 1 | not reported | 1.7 s |
+| W6 again | With an overview, and nothing wrong. This time it does not say how long the salary is paid | 2 | 2,748 | 6.3 s |
+| W9 | With an overview, but **two mistakes, and it says that a rule was not found although it exists**. Passwords and the second factor are missing | 2 | 3,371 | 8.8 s |
+
+Checked as in the first round: 67 cited statements, of which 3 are not supported by their source. All 3 are in W9, and **all 3 cite existing passages, so the app could not notice them**.
+
+1. **The overview is there now,** in both reports.
+2. **The correction for comparisons did not work.** The facts are right, but the model still sorts them wrongly. The section is now called "More from each document", which no longer claims that the other
+   document says nothing about it.
+3. **W9 says that nothing was found about working from another country.** The guide for new employees allows 20 days per year. The model never saw that passage: none of the five searches found it. The
+   model had suggested "What are the data protection and compliance rules when working remotely from another country?". Repeated without AI, "What are the rules for working from another country?" finds the passage in place 3 of 6.
+   The instruction now asks for one simple question for each thing that the topic names. The page now also says that what is missing in a report can still be in the documents.
+4. **W9 says that data on private laptops can be erased remotely.** The document says that only about phones. It also says that a lost phone has to be reported within one hour, which the document says about laptops. Two of the passages begin
+   in the middle of a paragraph, one of them with "Company data on them can be erased". This organization still has passages that were cut in the old way. The new way ([ADR 0007](../decisions/0007-async-ingestion.md))
+   keeps these paragraphs whole; the same sentence had caused a mistake in the chat before. The instruction now also says not to guess what such a word refers to.
+5. Google was unavailable for 2 of the 17 requests of both rounds.
+
+## Third round, not run yet
+
+It needs a new approval: 5 requests, at most 7. It uses the organization "Larkfield (new passages)", which has the same 14 texts, cut in the way that is used for new documents.
+
+- **W8 and W9 again,** with the facts from above. In W9, the 20 days and the approval must be there, and nothing may be said about laptops that is true only for phones.
+- **W10, new:** report about "Hotels on business trips, and visitors in the office". An overview with sources; at most 140 pounds per night, 190 in London, Munich and Zurich, breakfast if it is not included; visitors sign in at reception, wear a yellow
+  badge, are accompanied at all times, and photographs are not allowed in the laboratory or on the production floor.
+
 ## Not covered
 
 - Documents over 60,000 characters, which are read in parts. This is tested only with invented models.
-- One try of seven cases shows what can happen, not how often.
+- One or two tries of each case show what can happen, not how often.

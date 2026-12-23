@@ -8,7 +8,7 @@ processed asynchronously, and ask grounded questions with source citations.
 > built and [compared](docs/benchmarks/week6-retrieval.md) (Week 6); vector search is the default. A reranker was tried and rejected. Verified answers are
 > [reused](docs/decisions/0010-answer-cache.md) within one organization, and there are commands such as `/compare` (Week 7). Owners and admins see
 > [how the app is used](docs/decisions/0013-dashboard-numbers.md) on a dashboard (Week 8). [Workflows](docs/decisions/0014-controlled-workflows.md) summarize or compare whole documents and write reports with sources (Week 9);
-[seven cases](docs/benchmarks/workflows.md) were tried with Gemini. Next: rate limits and security tests. Not deployed yet. See
+they were [tried with Gemini](docs/benchmarks/workflows.md). Next: rate limits and security tests. Not deployed yet. See
 > [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack

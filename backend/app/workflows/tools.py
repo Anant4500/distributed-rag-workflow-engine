@@ -145,7 +145,10 @@ def take_turns(found: list[list[RetrievedChunk]], limit: int) -> list[RetrievedC
 
 
 def _only_passages(count: int) -> str:
-    return f"Only the passages that fit the topic best were read ({count}), not whole documents."
+    return (
+        f"Only the passages that fit the topic best were read ({count}), not whole documents. "
+        "What is missing here can still be in them."
+    )
 
 
 # --- What the tools share -------------------------------------------------------------------------
