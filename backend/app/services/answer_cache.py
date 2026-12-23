@@ -29,10 +29,9 @@ from typing import Any
 from uuid import UUID
 
 import redis
-from redis.backoff import NoBackoff
-from redis.retry import Retry
 
 from app.core.config import Settings, get_settings
+from app.core.redis_client import create_redis_client
 from app.models import CacheResult
 from app.services.claim_check import CHECK_PROMPT
 from app.services.grounding import system_prompt
@@ -357,13 +356,5 @@ def _log_failure(action: str, exc: redis.RedisError) -> None:
 
 @lru_cache
 def get_answer_cache() -> AnswerCache:
-    """FastAPI dependency. Connects on first use, and gives up quickly without trying again."""
-    settings = get_settings()
-    client = redis.Redis.from_url(
-        settings.redis_url,
-        decode_responses=True,
-        socket_connect_timeout=settings.answer_cache_timeout_seconds,
-        socket_timeout=settings.answer_cache_timeout_seconds,
-        retry=Retry(NoBackoff(), 0),
-    )
-    return AnswerCache(client)
+    """FastAPI dependency."""
+    return AnswerCache(create_redis_client(get_settings()))

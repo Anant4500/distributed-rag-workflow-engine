@@ -12,7 +12,7 @@ from fastapi import APIRouter, Cookie, Response, status
 from app.core.config import Settings
 from app.models import User
 from app.schemas.auth import LoginRequest, RegisterRequest, SessionResponse, UserResponse
-from app.security.dependencies import AppSettings, DbSession
+from app.security.dependencies import AppSettings, ClientAddress, DbSession, RequestLimits
 from app.security.tokens import create_access_token
 from app.services import auth as auth_service
 
@@ -45,8 +45,14 @@ def _session_response(
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(
-    body: RegisterRequest, response: Response, db: DbSession, settings: AppSettings
+    body: RegisterRequest,
+    response: Response,
+    db: DbSession,
+    settings: AppSettings,
+    limits: RequestLimits,
+    address: ClientAddress,
 ) -> SessionResponse:
+    limits.new_account(address)
     user = auth_service.register_user(db, body.email, body.password)
     return _session_response(
         response, settings, user, auth_service.start_session(db, settings, user)
@@ -55,9 +61,16 @@ def register(
 
 @router.post("/login")
 def login(
-    body: LoginRequest, response: Response, db: DbSession, settings: AppSettings
+    body: LoginRequest,
+    response: Response,
+    db: DbSession,
+    settings: AppSettings,
+    limits: RequestLimits,
+    address: ClientAddress,
 ) -> SessionResponse:
+    attempt = limits.sign_in(body.email, address)
     user = auth_service.authenticate(db, body.email, body.password)
+    limits.forget(attempt)  # only wrong passwords count
     return _session_response(
         response, settings, user, auth_service.start_session(db, settings, user)
     )

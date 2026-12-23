@@ -47,6 +47,24 @@ x-ai-env: &ai-env
   GROQ_OUTPUT_PRICE_PER_MILLION: ${GROQ_OUTPUT_PRICE_PER_MILLION:-}
   RETRIEVAL_MODE: ${RETRIEVAL_MODE:-vector}
   ANSWER_CACHE: ${ANSWER_CACHE:-semantic}
+  # Only what is set in .env, as below.
+  AI_REQUESTS_PER_DAY:
+  LLM_REQUESTS_PER_DAY:
+  GROQ_REQUESTS_PER_DAY:
+
+# How often somebody may do something. Without a value here, only what is set in .env is passed on;
+# the defaults are in backend/app/core/config.py.
+x-limits-env: &limits-env
+  LIMIT_FAILED_SIGN_INS:
+  LIMIT_FAILED_SIGN_INS_PER_ADDRESS:
+  LIMIT_NEW_ACCOUNTS_PER_HOUR:
+  LIMIT_NEW_ORGANIZATIONS_PER_DAY:
+  LIMIT_QUESTIONS_PER_MINUTE:
+  LIMIT_QUESTIONS_PER_DAY:
+  LIMIT_UPLOADS_PER_HOUR:
+  LIMIT_WORKFLOWS_PER_HOUR:
+  MAX_DOCUMENTS_PER_ORGANIZATION:
+  MAX_STORAGE_MB_PER_ORGANIZATION:
 
 x-backend-image: &backend-image
   build:
@@ -122,7 +140,7 @@ services:
     <<: *backend-image
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--no-access-log"]
     environment:
-      <<: [*backend-env, *ai-env]
+      <<: [*backend-env, *ai-env, *limits-env]
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env} # API only; the workers never need it
       # Signed download links are opened by the browser, which cannot resolve "minio".
       S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:9000

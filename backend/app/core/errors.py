@@ -49,6 +49,16 @@ class UnprocessableError(AppError):
     status_code = 422
 
 
+class TooManyRequestsError(AppError):
+    """A limit is reached. `retry_after` says in how many seconds it is worth trying again."""
+
+    status_code = 429
+
+    def __init__(self, code: str, detail: str, retry_after: int) -> None:
+        super().__init__(code, detail)
+        self.retry_after = retry_after
+
+
 class ServiceUnavailableError(AppError):
     """A dependency failed. Trying again later may work."""
 
@@ -58,7 +68,11 @@ class ServiceUnavailableError(AppError):
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
-        headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
+        headers = {}
+        if exc.status_code == 401:
+            headers["WWW-Authenticate"] = "Bearer"
+        if isinstance(exc, TooManyRequestsError):
+            headers["Retry-After"] = str(exc.retry_after)
         return JSONResponse(
             {"detail": exc.detail, "code": exc.code}, status_code=exc.status_code, headers=headers
         )

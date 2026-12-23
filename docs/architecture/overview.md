@@ -1,9 +1,9 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M8 — Controlled workflows**.
+> Living document. Updated at the end of each milestone. Current state: **M9 — Security**.
 > Questions with citations (M4), search and its evaluation (M5) and Gemini (M5b) are complete. M6 added reused answers,
 > commands, a backup model and better passages. A reranker, automatic choosing between models and a second check of answers were
-> measured and are not used. M7 added the dashboard, M8 three workflows. Rate limits and deployment are still open.
+> measured and are not used. M7 added the dashboard, M8 three workflows, M9 limits, budgets and [more attack tests](../security.md). Deployment is still open.
 
 ## Components
 
@@ -26,7 +26,7 @@
 | Container | Image | Purpose | Port (host, localhost only) |
 |---|---|---|---|
 | `postgres` | `pgvector/pgvector:pg17` | Relational data + vectors | 5432 |
-| `redis` | `redis:7-alpine` | Answer cache ([ADR 0010](../decisions/0010-answer-cache.md)), Celery broker/results, later rate limits | 6379 |
+| `redis` | `redis:7-alpine` | Answer cache ([ADR 0010](../decisions/0010-answer-cache.md)), Celery broker/results, request limits ([ADR 0015](../decisions/0015-limits-and-safe-settings.md)) | 6379 |
 | `minio` | `cgr.dev/chainguard/minio` | S3-compatible private object storage | 9000 (API), 9001 (console) |
 | `migrate` | backend image | One-shot: `alembic upgrade head` + create bucket, then exits | — |
 | `api` | backend image | FastAPI via uvicorn | 8000 |
@@ -60,6 +60,9 @@ the S3 API answers. In AWS this is replaced by a private S3 bucket.
 3. The verified organization is stored in a transaction-local PostgreSQL setting, and row-level
    security limits every query to it.
 4. `require_role` checks owner > admin > member for protected actions.
+5. Actions that cost something (questions, uploads, workflows, ...) are counted per person in Redis. Without
+   signing in, wrong passwords and new accounts are counted per internet address. Above a limit: 429.
+6. Before a request to a real AI model, the budget of the organization is counted in PostgreSQL.
 
 Details: [ADR 0004](../decisions/0004-authentication-tokens.md) (tokens) and
 [ADR 0005](../decisions/0005-tenant-context-and-rls.md) (tenant isolation).
@@ -165,3 +168,4 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0012 — A second check of each answer](../decisions/0012-second-check.md)
 - [ADR 0013 — The numbers of the dashboard](../decisions/0013-dashboard-numbers.md)
 - [ADR 0014 — Controlled workflows](../decisions/0014-controlled-workflows.md)
+- [ADR 0015 — Limits, budgets and safe settings](../decisions/0015-limits-and-safe-settings.md)

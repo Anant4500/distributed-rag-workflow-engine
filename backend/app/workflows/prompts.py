@@ -4,12 +4,11 @@ As in the chat, documents are untrusted: our instructions are separate from them
 as JSON, so no text can pretend to be the end of a source. See app/services/grounding.py.
 """
 
-import json
 from dataclasses import dataclass
 from uuid import UUID
 
 from app.llm import LLMRequest
-from app.services.grounding import CONFLICT_RULES, FACT_RULES, NOT_FOUND, UNTRUSTED_RULES
+from app.services.grounding import CONFLICT_RULES, FACT_RULES, NOT_FOUND, UNTRUSTED_RULES, to_data
 from app.services.retrieval import RetrievedChunk
 from app.workflows.results import MISSING_HEADING
 
@@ -170,10 +169,6 @@ def _sources(sources: list[Source]) -> list[dict]:
     return [{"number": source.number, "text": source.chunk.content} for source in sources]
 
 
-def _json(data: dict) -> str:
-    return json.dumps(data, ensure_ascii=False)
-
-
 def material(documents: list[DocumentText], notes: dict[UUID, list[str]] | None = None) -> dict:
     """The documents as the model gets them: their passages, or the notes about them."""
     if notes is None:
@@ -185,7 +180,7 @@ def notes_request(document: DocumentText, part: list[Source], topic: str | None)
     data = {"documents": [{**document.describe(), "sources": _sources(part)}]}
     if topic:
         data = {"topic": topic, **data}
-    return LLMRequest(system=_TAKE_NOTES, user=_json(data), task="notes")
+    return LLMRequest(system=_TAKE_NOTES, user=to_data(data), task="notes")
 
 
 def summary_request(data: dict, *, from_notes: bool) -> LLMRequest:
@@ -193,7 +188,7 @@ def summary_request(data: dict, *, from_notes: bool) -> LLMRequest:
         "You summarize a document, using only the sources you are given.\n\n"
         f"{_NOTES if from_notes else _SOURCES}\nRules:\n{FACT_RULES}{_SUMMARIZE}"
     )
-    return LLMRequest(system=system, user=_json(data), task="summarize")
+    return LLMRequest(system=system, user=to_data(data), task="summarize")
 
 
 def compare_request(data: dict, topic: str | None, *, from_notes: bool) -> LLMRequest:
@@ -203,7 +198,7 @@ def compare_request(data: dict, topic: str | None, *, from_notes: bool) -> LLMRe
     )
     if topic:
         data = {"topic": topic, **data}
-    return LLMRequest(system=system, user=_json(data), max_output_tokens=8192, task="compare")
+    return LLMRequest(system=system, user=to_data(data), max_output_tokens=8192, task="compare")
 
 
 def plan_request(topic: str) -> LLMRequest:
@@ -211,7 +206,7 @@ def plan_request(topic: str) -> LLMRequest:
 
     It is made before any document was read, so no document can influence it.
     """
-    return LLMRequest(system=_PLAN, user=_json({"topic": topic}), task="plan")
+    return LLMRequest(system=_PLAN, user=to_data({"topic": topic}), task="plan")
 
 
 def report_request(topic: str, sources: list[Source], titles: dict[UUID, str]) -> LLMRequest:
@@ -220,5 +215,5 @@ def report_request(topic: str, sources: list[Source], titles: dict[UUID, str]) -
         title = titles.get(source.chunk.document_id)
         about = {"title": title} if title else {}
         shown.append({"number": source.number, **about, "text": source.chunk.content})
-    data = _json({"topic": topic, "sources": shown})
+    data = to_data({"topic": topic, "sources": shown})
     return LLMRequest(system=_REPORT, user=data, max_output_tokens=8192, task="report")

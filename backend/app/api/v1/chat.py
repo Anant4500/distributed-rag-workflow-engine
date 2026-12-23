@@ -17,7 +17,7 @@ from app.schemas.chat import (
     MessageResponse,
     QuestionCreate,
 )
-from app.security.dependencies import AppSettings, DbSession, MemberContext
+from app.security.dependencies import AppSettings, DbSession, MemberContext, RequestLimits
 from app.services import chat as service
 from app.services.answer_cache import AnswerCache, get_answer_cache
 from app.services.embeddings import Embedder, get_embedder
@@ -112,9 +112,11 @@ def ask_question(
     settings: AppSettings,
     embedder: Annotated[Embedder, Depends(get_embedder)],
     cache: Annotated[AnswerCache, Depends(get_answer_cache)],
+    limits: RequestLimits,
 ) -> list[MessageResponse]:
     """Ask a question, which can start with a command such as "/compare". Returns the stored
     question and its answer."""
+    limits.question(context.user_id)
     return _messages(
         service.ask(
             db,

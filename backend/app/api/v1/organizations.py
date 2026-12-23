@@ -16,7 +16,13 @@ from app.schemas.organizations import (
     OrganizationCreate,
     OrganizationResponse,
 )
-from app.security.dependencies import AdminContext, CurrentUser, DbSession, MemberContext
+from app.security.dependencies import (
+    AdminContext,
+    CurrentUser,
+    DbSession,
+    MemberContext,
+    RequestLimits,
+)
 from app.services import organizations as service
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
@@ -44,9 +50,10 @@ def _member(membership: Membership, email: str) -> MemberResponse:
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_organization(
-    body: OrganizationCreate, user: CurrentUser, db: DbSession
+    body: OrganizationCreate, user: CurrentUser, db: DbSession, limits: RequestLimits
 ) -> OrganizationResponse:
     """Create an organization. The creator becomes its owner."""
+    limits.new_organization(user.id)
     return _organization(*service.create_organization(db, user.id, body.name))
 
 

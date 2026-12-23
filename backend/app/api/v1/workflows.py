@@ -17,7 +17,7 @@ from app.schemas.workflows import (
     StepResponse,
     SummarizeDocument,
 )
-from app.security.dependencies import DbSession, MemberContext
+from app.security.dependencies import DbSession, MemberContext, RequestLimits
 from app.workflows import runs as service
 from app.workflows.errors import message
 
@@ -81,25 +81,40 @@ def _details(view: service.RunView) -> RunDetailResponse:
 
 @router.post("/workflows/summarize/runs", status_code=status.HTTP_201_CREATED)
 def start_summarize(
-    body: SummarizeDocument, context: MemberContext, db: DbSession, llm: Model
+    body: SummarizeDocument,
+    context: MemberContext,
+    db: DbSession,
+    llm: Model,
+    limits: RequestLimits,
 ) -> RunDetailResponse:
     """Summarize a whole document. A worker does it; read the run again to see how far it is."""
+    limits.workflow(context.user_id)
     return _details(service.start_run(db, context, WorkflowType.SUMMARIZE, body, llm))
 
 
 @router.post("/workflows/compare/runs", status_code=status.HTTP_201_CREATED)
 def start_compare(
-    body: CompareDocuments, context: MemberContext, db: DbSession, llm: Model
+    body: CompareDocuments,
+    context: MemberContext,
+    db: DbSession,
+    llm: Model,
+    limits: RequestLimits,
 ) -> RunDetailResponse:
     """Compare two or three documents: everything in them, or only what they say about a topic."""
+    limits.workflow(context.user_id)
     return _details(service.start_run(db, context, WorkflowType.COMPARE, body, llm))
 
 
 @router.post("/workflows/report/runs", status_code=status.HTTP_201_CREATED)
 def start_report(
-    body: CreateReport, context: MemberContext, db: DbSession, llm: Model
+    body: CreateReport,
+    context: MemberContext,
+    db: DbSession,
+    llm: Model,
+    limits: RequestLimits,
 ) -> RunDetailResponse:
     """Search all documents for a topic, several times, and write a report with sources."""
+    limits.workflow(context.user_id)
     return _details(service.start_run(db, context, WorkflowType.REPORT, body, llm))
 
 

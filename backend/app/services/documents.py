@@ -22,6 +22,7 @@ from app.models import Document, DocumentStatus, IngestionJob, Role, User
 from app.security.dependencies import OrgContext
 from app.services import ingestion
 from app.services.answer_cache import get_answer_cache
+from app.services.budgets import check_space_for
 from app.services.file_validation import validate_upload
 from app.services.organizations import record_audit
 from app.services.storage import DocumentStorage
@@ -51,6 +52,7 @@ def upload_document(
     max_bytes: int,
 ) -> DocumentRow:
     file = validate_upload(stream, filename, content_type, max_bytes)
+    check_space_for(db, context, file.size_bytes)
     document_id = uuid.uuid4()
     document = Document(
         id=document_id,

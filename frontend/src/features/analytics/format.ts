@@ -39,6 +39,7 @@ export const shortDay = (day: string) =>
 
 const REASONS: Record<string, string> = {
   // Questions
+  ai_budget_reached: 'Daily AI requests of the organization used up',
   model_quota_exceeded: 'Usage limit of the AI provider reached',
   model_timeout: 'The AI model took too long',
   model_request_too_large: 'Question and passages too long for the AI model',
