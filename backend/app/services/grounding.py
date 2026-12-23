@@ -109,6 +109,24 @@ class ConsentError(Exception):
     """A document without consent was about to be sent out. This is always a bug."""
 
 
+# Characters that nobody can see, but that some models read. With them, a document could hide orders
+# from everyone who looks at the source. The joiners of Hindi or Persian are not among them.
+_INVISIBLE = re.compile(
+    "["
+    "\U000e0000-\U000e007f"  # "tags": a second, invisible alphabet
+    "\ufe00-\ufe0f\U000e0100-\U000e01ef"  # variation selectors
+    "\u200b\u2060-\u2064\ufeff"  # without any width
+    "]+"
+)
+
+
+def to_data(content: dict) -> str:
+    """Everything untrusted goes to a model through here: as one JSON object, whose texts cannot end
+    it, and without invisible characters. What is stored and shown does not change.
+    """
+    return _INVISIBLE.sub("", json.dumps(content, ensure_ascii=False))
+
+
 def build_request(
     question: str,
     chunks: list[RetrievedChunk],
@@ -130,8 +148,8 @@ def build_request(
         title = (titles or {}).get(chunk.document_id)
         about = {"title": title} if title else {}
         sources.append({"number": number, **about, "text": chunk.content})
-    data = json.dumps({"question": question, "sources": sources}, ensure_ascii=False)
-    return LLMRequest(system=system_prompt(command), user=data)
+    data = {"question": question, "sources": sources}
+    return LLMRequest(system=system_prompt(command), user=to_data(data))
 
 
 def _number(digits: str) -> int:

@@ -13,7 +13,7 @@ import unicodedata
 from dataclasses import dataclass
 
 from app.llm import LLMRequest
-from app.services.grounding import CitationError, check_answer
+from app.services.grounding import CitationError, check_answer, to_data
 
 CHECK_PROMPT = """\
 You check an answer that somebody else wrote. You do not answer the question yourself.
@@ -122,8 +122,7 @@ def build_check(request: LLMRequest, answer: str) -> LLMRequest:
     data["statements"] = [
         {"number": number, "text": text} for number, text in enumerate(split_statements(answer), 1)
     ]
-    user = json.dumps(data, ensure_ascii=False)
-    return LLMRequest(system=CHECK_PROMPT, user=user, think_longer=True)
+    return LLMRequest(system=CHECK_PROMPT, user=to_data(data), think_longer=True)
 
 
 def read_verdicts(reply: str, check: LLMRequest) -> set[int]:
