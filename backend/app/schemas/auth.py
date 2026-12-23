@@ -4,8 +4,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.schemas.names import PersonName
+
 
 class RegisterRequest(BaseModel):
+    name: PersonName
     email: EmailStr
     # Length matters more than symbols. The maximum stops huge inputs from tying up the hasher.
     password: str = Field(min_length=12, max_length=128)
@@ -16,11 +19,21 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
+
+
+class UserUpdate(BaseModel):
+    name: PersonName
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     email: str
+    name: str | None  # None for people who registered before there were names
     created_at: datetime
 
 

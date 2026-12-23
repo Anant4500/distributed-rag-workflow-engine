@@ -8,9 +8,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
-from app.models import Membership, Organization, Role
+from app.models import Membership, Organization, Role, User
 from app.schemas.organizations import (
-    MemberAdd,
     MemberResponse,
     MemberRoleUpdate,
     OrganizationCreate,
@@ -38,10 +37,11 @@ def _organization(organization: Organization, role: Role) -> OrganizationRespons
     )
 
 
-def _member(membership: Membership, email: str) -> MemberResponse:
+def _member(membership: Membership, user: User) -> MemberResponse:
     return MemberResponse(
         user_id=membership.user_id,
-        email=email,
+        name=user.name,
+        email=user.email,
         role=membership.role,
         status=membership.status,
         created_at=membership.created_at,
@@ -71,12 +71,6 @@ def read_organization(context: MemberContext, db: DbSession) -> OrganizationResp
 @router.get("/{organization_id}/members")
 def list_members(context: MemberContext, db: DbSession) -> list[MemberResponse]:
     return [_member(*row) for row in service.list_members(db, context)]
-
-
-@router.post("/{organization_id}/members", status_code=status.HTTP_201_CREATED)
-def add_member(body: MemberAdd, context: AdminContext, db: DbSession) -> MemberResponse:
-    """Add a registered user by email."""
-    return _member(*service.add_member(db, context, body.email, body.role))
 
 
 @router.patch("/{organization_id}/members/{user_id}")

@@ -18,6 +18,9 @@ everyone. And nothing stopped us from going online with settings that are only m
 | Wrong passwords | 30 in 15 minutes | internet address |
 | New accounts | 5 per hour | internet address |
 | New organizations | 5 per day | person |
+| Opening or using invitation links | 100 per hour | internet address |
+| Asking to join, also with a wrong ID | 10 per hour, 30 per hour | person, internet address |
+| Inviting (each time for up to 500 people) | 30 per hour | person |
 | Questions | 10 per minute, 100 per day | person, in all organizations together |
 | Uploads and processing again | 30 per hour | person |
 | Workflows | 10 per hour | person |

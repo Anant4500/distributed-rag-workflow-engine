@@ -41,14 +41,16 @@ def test_password_is_stored_as_an_argon2_hash(new_user, owner_engine) -> None:
 def test_email_is_unique_regardless_of_case(new_user) -> None:
     alice = new_user("alice")
     response = alice.http.post(
-        f"{AUTH}/register", json={"email": "ALICE@example.com", "password": PASSWORD}
+        f"{AUTH}/register",
+        json={"name": "Alice", "email": "ALICE@example.com", "password": PASSWORD},
     )
     assert response.status_code == 409
     assert response.json()["code"] == "email_taken"
 
 
 def test_short_password_is_rejected(client, clean_db) -> None:
-    response = client.post(f"{AUTH}/register", json={"email": "a@example.com", "password": "short"})
+    person = {"name": "Alice", "email": "a@example.com", "password": "short"}
+    response = client.post(f"{AUTH}/register", json=person)
     assert response.status_code == 422
 
 

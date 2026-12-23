@@ -4,6 +4,7 @@ import pytest
 from alembic import command
 from sqlalchemy import text
 
+from app.services.join_codes import read_join_code
 from tests.conftest import alembic_config
 
 pytestmark = pytest.mark.integration
@@ -70,3 +71,41 @@ def test_existing_usage_rows_survive_the_cache_columns(clean_db, owner_engine) -
         columns = "outcome, cache_result, route_reason, fallback_from, check_result, check_ms"
         rows = conn.execute(text(f"SELECT {columns} FROM usage_logs")).all()
     assert rows == [("answered", None, None, None, None, None)]
+
+
+def test_existing_organizations_get_an_id_and_people_stay(clean_db, owner_engine) -> None:
+    command.downgrade(alembic_config(), "0009_workflows")
+    try:
+        with owner_engine.begin() as conn:
+            for number in range(3):
+                conn.execute(
+                    text(
+                        "INSERT INTO organizations (id, name, slug) "
+                        "VALUES (gen_random_uuid(), 'Acme Corp', :slug)"
+                    ),
+                    {"slug": f"acme-{number}"},
+                )
+            conn.execute(
+                text(
+                    "INSERT INTO users (id, email, password_hash) "
+                    "VALUES (gen_random_uuid(), 'carol@example.com', 'hash')"
+                )
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO memberships (id, organization_id, user_id, role) "
+                    "SELECT gen_random_uuid(), o.id, u.id, 'admin' FROM organizations o, users u"
+                )
+            )
+    finally:
+        command.upgrade(alembic_config(), "head")
+    with owner_engine.connect() as conn:
+        organizations = conn.execute(text("SELECT join_code, join_by_code FROM organizations"))
+        codes, allowed = zip(*organizations, strict=True)
+        assert len(set(codes)) == 3
+        assert all(read_join_code(code) == code and code.startswith("ACME-") for code in codes)
+        assert set(allowed) == {True}
+        people = conn.execute(text("SELECT email, password_hash, name FROM users")).all()
+        assert people == [("carol@example.com", "hash", None)]
+        roles = conn.execute(text("SELECT role, status FROM memberships")).all()
+        assert roles == [("admin", "active")] * 3

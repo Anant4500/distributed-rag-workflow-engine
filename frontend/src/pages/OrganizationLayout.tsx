@@ -1,10 +1,26 @@
 import { NavLink, Outlet, useParams } from 'react-router'
 
 import { useFillsScreen } from '../components/useFillsScreen'
+import { useWaiting } from '../features/organizations/joining'
 import { useOrganizations } from '../features/organizations/queries'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
   `border-b-2 pb-2 ${isActive ? 'border-slate-900 font-medium' : 'border-transparent text-slate-500 hover:text-slate-900'}`
+
+/** The app cannot send emails, so this is how owners and admins notice that somebody wants to join. */
+function WaitingCount({ organizationId }: { organizationId: string }) {
+  const { data: people } = useWaiting(organizationId)
+  if (!people?.length) return null
+  return (
+    <span
+      title={`${people.length} waiting for approval`}
+      className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900"
+    >
+      {people.length}
+      <span className="sr-only"> waiting for approval</span>
+    </span>
+  )
+}
 
 /** Name, role and tabs shared by all pages of one organization. */
 export function OrganizationLayout() {
@@ -30,6 +46,7 @@ export function OrganizationLayout() {
             </NavLink>
             <NavLink to="members" className={tab}>
               Members
+              {organization.my_role !== 'member' && <WaitingCount organizationId={organization.id} />}
             </NavLink>
             {/* Only hides the link; the server refuses members as well. */}
             {organization.my_role !== 'member' && (

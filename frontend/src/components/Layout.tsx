@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 
 import { useAuth } from '../features/auth/AuthContext'
 import { OrgSwitcher } from '../features/organizations/OrgSwitcher'
@@ -32,7 +32,9 @@ export function Layout() {
           </nav>
           {signedIn && (
             <>
-              <span className="text-slate-500">{user?.email}</span>
+              <Link to="/account" title="Your account" className="text-slate-500 hover:text-slate-900">
+                {user?.name ?? user?.email}
+              </Link>
               <button
                 type="button"
                 className="text-slate-700 hover:underline"

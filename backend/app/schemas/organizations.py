@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, StringConstraints
+from pydantic import BaseModel, StringConstraints
 
 from app.models import MembershipStatus, Role
 
@@ -19,17 +19,13 @@ class OrganizationResponse(BaseModel):
     my_role: Role
 
 
-class MemberAdd(BaseModel):
-    email: EmailStr
-    role: Role = Role.MEMBER
-
-
 class MemberRoleUpdate(BaseModel):
     role: Role
 
 
 class MemberResponse(BaseModel):
     user_id: uuid.UUID
+    name: str | None
     email: str
     role: Role
     status: MembershipStatus

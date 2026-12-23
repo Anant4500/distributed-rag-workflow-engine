@@ -22,7 +22,7 @@ from app.models import Role, User  # noqa: E402
 from app.security.dependencies import OrgContext  # noqa: E402
 from app.services.auth import register_user  # noqa: E402
 from app.services.organizations import (  # noqa: E402
-    add_member,
+    admit,
     create_organization,
     list_organizations,
 )
@@ -44,7 +44,7 @@ def main() -> None:
         emails |= {email for _, members in DEMO_ORGS.values() for email in members}
         for email in sorted(emails):
             if db.scalar(select(User.id).where(User.email == email)) is None:
-                register_user(db, email, DEMO_PASSWORD)
+                register_user(db, email.split("@")[0].title(), email, DEMO_PASSWORD)
                 print(f"created user {email}")
 
         for name, (owner_email, members) in DEMO_ORGS.items():
@@ -58,7 +58,9 @@ def main() -> None:
             set_tenant_context(db, user_id=owner_id, organization_id=context.organization_id)
             for email, role in members.items():
                 try:
-                    add_member(db, context, email, role)
+                    person = db.scalars(select(User).where(User.email == email)).one()
+                    admit(db, context, person, role)
+                    db.commit()
                     print(f"added {email} to {name} as {role}")
                 except ConflictError:
                     pass  # already a member

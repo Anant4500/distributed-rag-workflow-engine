@@ -45,10 +45,11 @@ def read_access_token(settings: Settings, token: str) -> UUID:
         raise UnauthorizedError("invalid_token", "Your session is invalid or expired.") from exc
 
 
-def new_refresh_token() -> str:
+def new_secret() -> str:
+    """For refresh tokens and invitation links."""
     return secrets.token_urlsafe(32)
 
 
-def hash_refresh_token(token: str) -> str:
+def hash_secret(token: str) -> str:
     # A fast hash is fine here: unlike a password, 256 random bits cannot be guessed.
     return hashlib.sha256(token.encode()).hexdigest()

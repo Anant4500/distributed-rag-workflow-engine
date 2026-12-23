@@ -11,8 +11,20 @@ from fastapi import APIRouter, Cookie, Response, status
 
 from app.core.config import Settings
 from app.models import User
-from app.schemas.auth import LoginRequest, RegisterRequest, SessionResponse, UserResponse
-from app.security.dependencies import AppSettings, ClientAddress, DbSession, RequestLimits
+from app.schemas.auth import (
+    LoginRequest,
+    PasswordChange,
+    RegisterRequest,
+    SessionResponse,
+    UserResponse,
+)
+from app.security.dependencies import (
+    AppSettings,
+    ClientAddress,
+    CurrentUser,
+    DbSession,
+    RequestLimits,
+)
 from app.security.tokens import create_access_token
 from app.services import auth as auth_service
 
@@ -23,7 +35,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE, include_in_schema=False)]
 
 
-def _session_response(
+def session_response(
     response: Response, settings: Settings, user: User, refresh_token: str
 ) -> SessionResponse:
     response.set_cookie(
@@ -53,8 +65,8 @@ def register(
     address: ClientAddress,
 ) -> SessionResponse:
     limits.new_account(address)
-    user = auth_service.register_user(db, body.email, body.password)
-    return _session_response(
+    user = auth_service.register_user(db, body.name, body.email, body.password)
+    return session_response(
         response, settings, user, auth_service.start_session(db, settings, user)
     )
 
@@ -71,7 +83,7 @@ def login(
     attempt = limits.sign_in(body.email, address)
     user = auth_service.authenticate(db, body.email, body.password)
     limits.forget(attempt)  # only wrong passwords count
-    return _session_response(
+    return session_response(
         response, settings, user, auth_service.start_session(db, settings, user)
     )
 
@@ -82,7 +94,26 @@ def refresh(
 ) -> SessionResponse:
     """Exchange the refresh cookie for a new access token (and a new refresh cookie)."""
     user, new_token = auth_service.rotate_session(db, settings, refresh_token)
-    return _session_response(response, settings, user, new_token)
+    return session_response(response, settings, user, new_token)
+
+
+@router.post("/password")
+def change_password(
+    body: PasswordChange,
+    response: Response,
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    limits: RequestLimits,
+    address: ClientAddress,
+) -> SessionResponse:
+    """Choose a new password. You stay signed in here, and are signed out everywhere else."""
+    attempt = limits.sign_in(user.email, address)  # the old one could be guessed here, too
+    auth_service.change_password(db, user, body.current_password, body.new_password)
+    limits.forget(attempt)
+    return session_response(
+        response, settings, user, auth_service.start_session(db, settings, user)
+    )
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

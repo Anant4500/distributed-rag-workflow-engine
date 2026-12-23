@@ -42,7 +42,7 @@ os.environ["MAX_CHUNKS_PER_DOCUMENT"] = "20"
 os.environ["JWT_SECRET"] = "test-only-signing-key-" + "x" * 32
 
 from collections.abc import Callable, Iterator  # noqa: E402
-from dataclasses import dataclass  # noqa: E402
+from dataclasses import dataclass, field  # noqa: E402
 from pathlib import Path  # noqa: E402
 from uuid import UUID  # noqa: E402
 
@@ -140,31 +140,58 @@ class ApiUser:
     id: UUID
     email: str
     http: TestClient
+    people: dict[str, "ApiUser"] = field(repr=False)  # everybody in this test, by email
 
     def create_org(self, name: str) -> str:
         response = self.http.post("/api/v1/organizations", json={"name": name})
         assert response.status_code == 201, response.text
         return response.json()["id"]
 
+    def invite(self, org_id: str, *emails: str, role: str = "member"):
+        url = f"/api/v1/organizations/{org_id}/invitations"
+        return self.http.post(url, json={"emails": emails, "role": role})
+
+    def join_code(self, org_id: str) -> str:
+        response = self.http.get(f"/api/v1/organizations/{org_id}/joining")
+        assert response.status_code == 200, response.text
+        return response.json()["organization_code"]
+
+    def accept(self, secret: str, code: str):
+        body = {"secret": secret, "organization_code": code}
+        return self.http.post("/api/v1/invitations/accept", json=body)
+
     def add_member(self, org_id: str, email: str, role: str = "member"):
-        return self.http.post(
-            f"/api/v1/organizations/{org_id}/members", json={"email": email, "role": role}
-        )
+        """Invite somebody, who accepts at once: as in real life, only faster."""
+        if role == "owner":
+            # Nobody can be invited as an owner. They get this role when they are in.
+            joined = self.add_member(org_id, email, "admin")
+            url = f"/api/v1/organizations/{org_id}/members/{self.people[email].id}"
+            assert self.http.patch(url, json={"role": "owner"}).status_code == 200
+            return joined
+        invited = self.invite(org_id, email, role=role)
+        if invited.status_code != 201:
+            return invited
+        (result,) = invited.json()
+        assert result["result"] == "invited", result
+        return self.people[email].accept(result["secret"], self.join_code(org_id))
 
 
 @pytest.fixture
 def new_user(clean_db: None) -> Callable[[str], ApiUser]:
     """Factory: `new_user("alice")` registers alice@example.com and signs her in."""
     app = create_app()
+    people: dict[str, ApiUser] = {}
 
     def make(name: str) -> ApiUser:
         http = TestClient(app)
         email = f"{name}@example.com"
-        response = http.post("/api/v1/auth/register", json={"email": email, "password": PASSWORD})
+        person = {"name": name.title(), "email": email, "password": PASSWORD}
+        response = http.post("/api/v1/auth/register", json=person)
         assert response.status_code == 201, response.text
         body = response.json()
         http.headers["Authorization"] = f"Bearer {body['access_token']}"
-        return ApiUser(id=UUID(body["user"]["id"]), email=email, http=http)
+        people[email] = ApiUser(UUID(body["user"]["id"]), email, http, people)
+        return people[email]
 
     return make
 

@@ -9,12 +9,13 @@ import {
   setSessionLostHandler,
   type User,
 } from '../../api/session'
-import { type Auth, AuthContext, type Credentials } from './AuthContext'
+import { type Auth, AuthContext, type Credentials, type Registration } from './AuthContext'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<Auth['status']>('loading')
   const [user, setUser] = useState<User | null>(null)
+  const [hasSignedOut, setHasSignedOut] = useState(false)
 
   const applySession = useCallback(
     (session: Session | null) => {
@@ -23,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(session?.access_token ?? null)
       setUser(session?.user ?? null)
       setStatus(session ? 'signed-in' : 'signed-out')
+      setHasSignedOut(false)
     },
     [queryClient],
   )
@@ -41,20 +43,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       user,
+      hasSignedOut,
       login: async (body: Credentials) =>
         applySession(unwrap(await api.POST('/api/v1/auth/login', { body }))),
-      register: async (body: Credentials) =>
+      register: async (body: Registration) =>
         applySession(unwrap(await api.POST('/api/v1/auth/register', { body }))),
+      joinWithInvitation: async (body) =>
+        applySession(unwrap(await api.POST('/api/v1/invitations/register', { body }))),
+      changePassword: async (body) => {
+        // The same person as before, so nothing that is on the screen has to be loaded again.
+        const session = unwrap(await api.POST('/api/v1/auth/password', { body }))
+        setAccessToken(session.access_token)
+      },
+      updateName: async (name) => {
+        setUser(unwrap(await api.PATCH('/api/v1/users/me', { body: { name } })))
+        await queryClient.invalidateQueries({ queryKey: ['organizations'] }) // lists of members
+      },
       logout: async () => {
         unwrap(await api.POST('/api/v1/auth/logout'))
         applySession(null)
+        setHasSignedOut(true)
       },
       retry: () => {
         setStatus('loading')
         restore()
       },
     }),
-    [status, user, applySession, restore],
+    [status, user, hasSignedOut, applySession, restore, queryClient],
   )
 
   return <AuthContext value={auth}>{children}</AuthContext>

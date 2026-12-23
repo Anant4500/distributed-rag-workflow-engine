@@ -31,7 +31,8 @@
 
 - After signing out, an already issued access token stays valid for up to 15 minutes.
 - Registration reveals whether an email has an account. Hiding that needs email verification.
-- No email verification or password reset yet, so anyone can register someone else's address. An
-  admin who adds people by email should keep that in mind.
+- No email verification or password reset yet, so anyone can register someone else's address. Owners and
+  admins should keep that in mind before they accept a request to join ([ADR 0016](0016-joining.md)).
+- After a password change, other devices are signed out, but an access token that was issued before works for up to 15 minutes.
 - Wrong passwords and new accounts are limited since 2026-12-23: [ADR 0015](0015-limits-and-safe-settings.md).
 - SameSite=Strict needs the frontend and API on the same site (for example `app.x.com`, `api.x.com`).

@@ -27,6 +27,20 @@ export function TextField({
   )
 }
 
+export function TextArea({
+  label,
+  hint,
+  ...props
+}: ComponentProps<'textarea'> & { label: string; hint?: string }) {
+  return (
+    <label className="block space-y-1">
+      <span className="text-sm font-medium text-slate-700">{label}</span>
+      <textarea className={`block w-full ${FIELD}`} {...props} />
+      {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+    </label>
+  )
+}
+
 export function Select(props: ComponentProps<'select'>) {
   return <select className={FIELD} {...props} />
 }
@@ -42,6 +56,17 @@ export function Card({ children }: { children: ReactNode }) {
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+      {children}
+    </p>
+  )
+}
+
+export function SuccessNote({ children }: { children: ReactNode }) {
+  return (
+    <p
+      role="status"
+      className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+    >
       {children}
     </p>
   )

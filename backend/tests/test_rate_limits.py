@@ -268,7 +268,7 @@ class TestSignIn:
 
         def register(name, address="203.0.113.7"):
             http = TestClient(app, client=(address, 50000))
-            body = {"email": f"{name}@example.com", "password": PASSWORD}
+            body = {"name": name, "email": f"{name}@example.com", "password": PASSWORD}
             return http.post("/api/v1/auth/register", json=body)
 
         # "Already exists" counts too: otherwise anybody could look up who has an account.
@@ -276,6 +276,27 @@ class TestSignIn:
         assert codes == [201, 409, 409, 201, 201]
         assert _is_refused(register("four"), "Too many new accounts.")
         assert register("four", "203.0.113.8").status_code == 201
+
+    def test_guessing_through_a_password_change(self, limited) -> None:
+        """Somebody at an unlocked computer must not try passwords there without a limit."""
+        alice, body = limited.alice, {"current_password": "wrong", "new_password": "x" * 12}
+        codes = [alice.http.post("/api/v1/auth/password", json=body).status_code for _ in range(6)]
+        assert codes == [403] * 5 + [429]
+
+    def test_invitation_links(self, limited, monkeypatch) -> None:
+        _set(monkeypatch, invitation_links_per_hour=3)
+        app = limited.alice.http.app
+
+        def use(path, address="203.0.113.7", **body):
+            http = TestClient(app, client=(address, 50000))
+            return http.post(f"/api/v1/invitations/{path}", json={"secret": "x"} | body)
+
+        person = {"name": "Erin", "password": PASSWORD, "organization_code": "x"}
+        assert [use("look-up").status_code for _ in range(2)] == [404, 404]
+        assert use("register", **person).status_code == 404
+        assert _is_refused(use("look-up"), "Too many tries.")
+        assert _is_refused(use("register", **person), "Too many tries.")
+        assert use("look-up", "203.0.113.8").status_code == 404
 
     def test_redis_contains_no_names(self, limited, client) -> None:
         _sign_in(limited.alice.http.app, "alice@example.com", "wrong")
@@ -342,6 +363,31 @@ class TestSignedIn:
         url = f"/api/v1/organizations/{limited.org_a}/workflows/{kind}/runs"
         assert limited.alice.http.post(url, json=body).status_code in (201, 404)
         assert _is_refused(limited.alice.http.post(url, json=body), "Too many workflows.")
+
+    def test_asking_to_join(self, limited, monkeypatch) -> None:
+        """Wrong IDs count as well. Otherwise somebody could try many of them."""
+        _set(monkeypatch, join_requests_per_hour=2)
+
+        def ask(user):
+            body = {"organization_code": "ACME-AAAA-AAAA"}
+            return user.http.post("/api/v1/join-requests", json=body)
+
+        assert [ask(limited.alice).status_code for _ in range(2)] == [404, 404]
+        assert _is_refused(ask(limited.alice), "Too many tries.")
+        assert ask(limited.bob).status_code == 404
+        # Many accounts at one address do not help either.
+        _set(monkeypatch, join_requests_per_address=3)
+        assert _is_refused(ask(limited.bob), "Too many tries.")
+
+    def test_inviting(self, limited, monkeypatch) -> None:
+        _set(monkeypatch, invites_per_hour=2)
+        alice, org = limited.alice, limited.org_a
+        assert alice.invite(org, "erin@example.com").status_code == 201
+        url = f"/api/v1/organizations/{org}/invitations"
+        link = f"{url}/{alice.http.get(url).json()[0]['id']}/new-link"
+        assert alice.http.post(link).status_code == 200
+        assert _is_refused(alice.http.post(link), "Too many invitations.")
+        assert _is_refused(alice.invite(org, "frank@example.com"), "Too many invitations.")
 
     def test_new_organizations(self, limited, monkeypatch) -> None:
         """Each one has its own budgets, so more of them would mean more of everything."""

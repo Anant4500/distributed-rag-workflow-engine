@@ -8,7 +8,7 @@ import { useAuth } from './AuthContext'
  * API checks every request itself, whatever the browser displays.
  */
 export function RequireAuth() {
-  const { status, retry } = useAuth()
+  const { status, hasSignedOut, retry } = useAuth()
   const location = useLocation()
 
   if (status === 'loading') return <p className="text-sm text-slate-500">Loading…</p>
@@ -21,7 +21,11 @@ export function RequireAuth() {
     )
   }
   if (status === 'signed-out') {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+    // Come back to this page after signing in, but not after signing out on purpose: the next person at
+    // this browser may be somebody else.
+    return (
+      <Navigate to="/login" replace state={hasSignedOut ? null : { from: location.pathname }} />
+    )
   }
   return <Outlet />
 }
