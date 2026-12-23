@@ -46,3 +46,40 @@ export function ErrorNote({ children }: { children: ReactNode }) {
     </p>
   )
 }
+
+/** A small button with only a picture. `path` is the drawing of a 24 x 24 icon. */
+export function IconButton({
+  label,
+  path,
+  disabled,
+  onClick,
+}: {
+  label: string
+  path: string
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="shrink-0 rounded p-2 text-slate-500 hover:bg-slate-300 hover:text-slate-900 disabled:opacity-50 md:p-1"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="size-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={path} />
+      </svg>
+    </button>
+  )
+}

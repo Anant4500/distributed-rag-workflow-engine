@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router'
 
-import { ErrorNote } from '../../components/ui'
+import { ErrorNote, IconButton } from '../../components/ui'
 import { type Conversation, useConversationActions, useConversations } from './queries'
 
 const row = (isActive: boolean) =>
@@ -160,41 +160,5 @@ function RenameForm({
         </button>
       </div>
     </form>
-  )
-}
-
-function IconButton({
-  label,
-  path,
-  disabled,
-  onClick,
-}: {
-  label: string
-  path: string
-  disabled: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="shrink-0 rounded p-2 text-slate-500 hover:bg-slate-300 hover:text-slate-900 disabled:opacity-50 md:p-1"
-    >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="size-4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d={path} />
-      </svg>
-    </button>
   )
 }

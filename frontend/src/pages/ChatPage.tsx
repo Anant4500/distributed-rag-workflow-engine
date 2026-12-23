@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
+import { CitedText, SourceList } from '../components/Sources'
 import { ErrorNote } from '../components/ui'
+import { AINotice } from '../features/chat/AINotice'
 import { ConversationList } from '../features/chat/ConversationList'
-import { modelName, providerInfo } from '../features/chat/providers'
+import { modelName } from '../features/chat/providers'
 import { QuestionForm } from '../features/chat/QuestionForm'
 import {
   type AIInfo,
   type ChatMessage,
-  type Citation,
   useAIInfo,
   useAsk,
   useCreateConversation,
@@ -44,35 +45,14 @@ export function ChatPage() {
 }
 
 function PrivacyNotice({ info }: { info: AIInfo }) {
-  const providers = [info.provider, info.second_provider].flatMap((id) => (id ? [providerInfo(id)] : []))
-  const names = providers.map((provider) => provider.name).join(' and ')
   return (
     <div className="space-y-2 text-sm">
-      {info.is_free_tier && (
-        <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
-          <p className="font-semibold">Do not enter confidential or personal information.</p>
-          <p className="mt-1">
-            Questions and answers here use the free tier of {names}.
-            {providers.length > 1 && ' Each question can go to one of them, or to both.'}
-          </p>
-          {providers.map((provider) => (
-            <p key={provider.name} className="mt-1">
-              {provider.freeTier}
-            </p>
-          ))}
-        </div>
-      )}
-      {info.is_external && !info.is_free_tier && (
-        <p role="note" className="rounded-lg border border-slate-200 bg-white p-4">
-          Your questions and passages from allowed documents are sent to {names}.
-        </p>
-      )}
-      {!info.is_external && (
-        <p role="note" className="rounded-lg border border-slate-200 bg-white p-4 text-slate-600">
-          Test mode: no AI model is connected, and nothing leaves this server. Answers only quote
-          the passages that fit best.
-        </p>
-      )}
+      <AINotice
+        info={info}
+        subject="Questions and answers"
+        usesBackup
+        testMode="Answers only quote the passages that fit best."
+      />
       <p className="text-slate-500">
         Searching {info.searchable_documents} document(s).
         {info.excluded_documents > 0 &&
@@ -197,8 +177,6 @@ function inPairs(messages: ChatMessage[]): ChatMessage[][] {
   return messages.flatMap((_, index) => (index % 2 ? [] : [messages.slice(index, index + 2)]))
 }
 
-const citationId = (message: ChatMessage, number: number) => `source-${message.id}-${number}`
-
 function MessageItem({ message }: { message: ChatMessage }) {
   if (message.role === 'user') {
     return (
@@ -208,40 +186,11 @@ function MessageItem({ message }: { message: ChatMessage }) {
     )
   }
 
-  function openSource(number: number) {
-    const source = document.getElementById(citationId(message, number))
-    if (source instanceof HTMLDetailsElement) {
-      source.open = true
-      source.scrollIntoView({ block: 'nearest' })
-    }
-  }
-
-  const numbers = new Set(message.citations.map((citation) => citation.number))
   return (
     <div className="max-w-prose space-y-3 text-sm">
-      <p className="break-words whitespace-pre-wrap">
-        {/* Plain text only: the answer is never interpreted as HTML. */}
-        {message.content.split(/(\[\d+\])/).map((part, index) => {
-          const number = Number(/^\[(\d+)\]$/.exec(part)?.[1])
-          return numbers.has(number) ? (
-            <button
-              key={index}
-              type="button"
-              aria-label={`Show source ${number}`}
-              className="text-blue-700 hover:underline"
-              onClick={() => openSource(number)}
-            >
-              {part}
-            </button>
-          ) : (
-            part
-          )
-        })}
-      </p>
+      <CitedText text={message.content} owner={message.id} citations={message.citations} />
       {message.author && <AuthorLine author={message.author} />}
-      {message.citations.map((citation) => (
-        <Source key={citation.number} id={citationId(message, citation.number)} citation={citation} />
-      ))}
+      <SourceList owner={message.id} citations={message.citations} />
     </div>
   )
 }
@@ -260,19 +209,5 @@ function AuthorLine({ author }: { author: NonNullable<ChatMessage['author']> }) 
         </span>
       )}
     </p>
-  )
-}
-
-function Source({ id, citation }: { id: string; citation: Citation }) {
-  return (
-    <details id={id} className="scroll-my-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-      <summary className="cursor-pointer text-slate-700">
-        [{citation.number}] {citation.filename ?? 'Deleted document'}
-        {citation.page_number !== null && `, page ${citation.page_number}`}
-      </summary>
-      <p className="mt-2 break-words whitespace-pre-wrap text-slate-600">
-        {citation.snippet ?? 'This passage is no longer available.'}
-      </p>
-    </details>
   )
 }

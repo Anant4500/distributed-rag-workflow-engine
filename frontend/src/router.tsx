@@ -11,6 +11,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { OrganizationLayout } from './pages/OrganizationLayout'
 import { OrganizationsPage } from './pages/OrganizationsPage'
 import { StatusPage } from './pages/StatusPage'
+import { WorkflowsPage } from './pages/WorkflowsPage'
 
 export const router = createBrowserRouter([
   {
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
               { index: true, element: <Navigate to="documents" replace /> },
               { path: 'documents', element: <DocumentsPage /> },
               { path: 'chat/:conversationId?', element: <ChatPage /> },
+              { path: 'workflows/:runId?', element: <WorkflowsPage /> },
               { path: 'members', element: <MembersPage /> },
               { path: 'analytics', element: <AnalyticsPage /> },
             ],
