@@ -21,6 +21,12 @@ const TYPES: Record<Type, { title: string; explanation: string; documents: [numb
       'Reads two or three whole documents and says what is different and what is the same.',
     documents: [2, 3],
   },
+  report: {
+    title: 'Write a report',
+    explanation:
+      'Searches all documents for a topic, several times, and writes a report about what was found.',
+    documents: [0, 0],
+  },
 }
 
 export function StartForm({
@@ -38,7 +44,10 @@ export function StartForm({
   const [topic, setTopic] = useState('')
   const { title, explanation, documents } = TYPES[type]
   const [least, most] = documents
-  const isReady = documentIds.length >= least && documentIds.length <= most
+  const isReady =
+    type === 'report'
+      ? topic.trim().length >= 3 && info.searchable_documents > 0
+      : documentIds.length >= least && documentIds.length <= most
 
   function choose(next: Type) {
     start.reset()
@@ -52,6 +61,8 @@ export function StartForm({
         return { type, body: { document_id: documentIds[0]! } }
       case 'compare':
         return { type, body: { document_ids: documentIds, topic: topic.trim() || null } }
+      case 'report':
+        return { type, body: { topic: topic.trim() } }
     }
   }
 
@@ -85,17 +96,30 @@ export function StartForm({
           <h2 className="text-lg font-semibold">{title}</h2>
           <p className="mt-1 text-sm text-slate-600">{explanation}</p>
         </div>
-        <DocumentPicker
-          organizationId={organizationId}
-          isExternal={info.is_external}
-          max={most}
-          chosen={documentIds}
-          onChange={setDocumentIds}
-        />
-        {type === 'compare' && (
+        {type === 'report' ? (
+          <p className="text-sm text-slate-600">
+            {info.searchable_documents} document(s) will be searched.
+            {info.excluded_documents > 0 &&
+              ` ${info.excluded_documents} not searched, because external AI is not allowed for them or they need to be processed again.`}
+          </p>
+        ) : (
+          <DocumentPicker
+            organizationId={organizationId}
+            isExternal={info.is_external}
+            max={most}
+            chosen={documentIds}
+            onChange={setDocumentIds}
+          />
+        )}
+        {type !== 'summarize' && (
           <TextField
-            label="Topic (optional)"
-            hint="For example “paid leave”. Without a topic, everything is compared."
+            label={type === 'report' ? 'Topic' : 'Topic (optional)'}
+            hint={
+              type === 'report'
+                ? 'For example “paid leave and sick notes”.'
+                : 'For example “paid leave”. Without a topic, everything is compared.'
+            }
+            required={type === 'report'}
             minLength={3}
             maxLength={300}
             value={topic}

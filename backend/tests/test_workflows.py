@@ -145,6 +145,10 @@ def _compare(user, org: str, *document_ids: str, **more):
     return user.http.post(f"{_org(org)}/workflows/compare/runs", json=body)
 
 
+def _report(user, org: str, topic: str = "paid leave"):
+    return user.http.post(f"{_org(org)}/workflows/report/runs", json={"topic": topic})
+
+
 def _url(org: str, response) -> str:
     """Where to read the run that was just started."""
     assert response.status_code == 201, response.text
@@ -474,6 +478,222 @@ def test_arguments_of_a_comparison_are_checked_strictly(tenants, sent, body) -> 
     assert sent == []
 
 
+# --- Report ---------------------------------------------------------------------------------------
+
+SICK = "Sick employees send a note to their manager on the third day"
+TRAINS = "Employees book trains and hotels with the travel office"
+
+
+def test_report_from_several_searches(tenants, use_llm, work, add_document, sql) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    add_document(alice, org, LEAVE, name="leave.txt")
+    add_document(alice, org, SICK, name="sick.txt")
+    model = use_llm(
+        ScriptedLLM(
+            "1. Sick employees and their manager\n2. sick employees and their manager",
+            "# Overview\nLeave is paid [1].\n# Sick notes\nOn the third day [2].\n"
+            "# What was not found\nNothing about pensions.",
+        )
+    )
+    url = _url(org, _report(alice, org, "paid leave for employees"))
+    work()
+
+    done = _read(alice, url)
+    assert (done["type"], done["status"]) == ("report", "succeeded")
+    assert (done["topic"], done["documents"]) == ("paid leave for employees", [])
+    assert [s["heading"] for s in done["sections"]] == [
+        "Overview",
+        "Sick notes",
+        "What was not found",
+    ]
+    assert [(c["filename"], c["snippet"]) for c in done["citations"]] == [
+        ("leave.txt", LEAVE),
+        ("sick.txt", SICK),
+    ]
+    assert done["notes"] == [
+        "Only the passages that fit the topic best were read (2), not whole documents."
+    ]
+    assert [(s["tool"], s["action"], s["search"]) for s in done["steps"]] == [
+        ("create_report", "plan", None),
+        ("search_documents", "search", "paid leave for employees"),
+        ("search_documents", "search", "Sick employees and their manager"),
+        ("create_report", "write", None),
+    ]
+
+    # The searches were chosen before the model saw any document.
+    plan, write = model.requests
+    assert json.loads(plan.user) == {"topic": "paid leave for employees"}
+    assert [s["text"] for s in json.loads(write.user)["sources"]] == [LEAVE, SICK]
+    assert ".txt" not in model.everything_sent
+    # The log, which is not private, has no words of the topic or the searches.
+    logged = str(sql("SELECT * FROM workflow_steps"))
+    assert "Sick" not in logged
+    assert "leave" not in logged
+
+
+def test_report_searches_only_what_this_person_may_use(
+    tenants, use_llm, work, add_document
+) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    add_document(tenants.bob, tenants.org_b, f"{LEAVE} at Bob's company")
+    add_document(alice, org, f"{LEAVE} in the secret plan", allow=False)
+    add_document(alice, org, LEAVE)
+    model = use_llm(ScriptedLLM(LEAVE, "# Overview\nTwenty days [1]."))
+    url = _url(org, _report(alice, org, LEAVE))
+    work()
+    done = _read(alice, url)
+    assert done["status"] == "succeeded"
+    assert [s["text"] for s in json.loads(model.requests[1].user)["sources"]] == [LEAVE]
+    assert "Bob" not in model.everything_sent
+    assert "secret" not in model.everything_sent
+    assert done["notes"][1:] == [
+        "Not searched, because external AI is not allowed: 1 of 2 documents."
+    ]
+
+
+def test_suggested_searches_are_only_words(tenants, use_llm, work, add_document, sql) -> None:
+    """Whatever the model replies, the only thing that happens is a limited number of searches."""
+    alice, org = tenants.alice, tenants.org_a
+    add_document(alice, org)
+    plan = [
+        "Here is what I will do:",
+        "1; DROP TABLE documents; --",
+        "run_python(print(1))",
+        "SELECT * FROM users & | ! <->",
+        "x" * 301,
+        "another search",
+        "one too many",
+    ]
+    use_llm(ScriptedLLM("\n".join(plan), "# Overview\nTwenty days [1]."))
+    url = _url(org, _report(alice, org, LEAVE))
+    work()
+    done = _read(alice, url)
+    assert done["status"] == "succeeded"
+    assert [s["search"] for s in done["steps"] if s["search"]] == [
+        LEAVE,
+        plan[1],
+        plan[2],
+        plan[3],
+        plan[5],
+    ]
+    assert len(sql("SELECT * FROM documents")) == 1
+
+
+@pytest.mark.parametrize("plan", ["", "NOT_FOUND", "[7] [1-3]"])
+def test_a_useless_plan_does_not_stop_the_report(
+    tenants, use_llm, work, add_document, plan
+) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    add_document(alice, org)
+    use_llm(ScriptedLLM(plan, "# Overview\nTwenty days [1]."))
+    url = _url(org, _report(alice, org, LEAVE))
+    work()
+    assert _read(alice, url)["sections"] == [{"heading": "Overview", "text": "Twenty days [1]."}]
+
+
+def test_report_without_anything_to_read(tenants, use_llm, work, add_document) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    model = use_llm(ScriptedLLM("quantum physics"))
+
+    def notes(topic: str) -> list[str]:
+        model.requests.clear()
+        url = _url(org, _report(alice, org, topic))
+        work()
+        done = _read(alice, url)
+        assert (done["status"], done["sections"]) == ("succeeded", [])
+        return done["notes"]
+
+    add_document(alice, org, SICK, allow=False)
+    excluded = "Not searched, because external AI is not allowed: 1 of {} documents."
+    assert notes("sick notes") == [
+        "There is no document that could be searched.",
+        excluded.format(1),
+    ]
+    assert model.requests == []
+
+    add_document(alice, org, LEAVE)
+    assert notes("rocket engines") == [
+        "The search found nothing about this topic.",
+        excluded.format(2),
+    ]
+    assert len(model.requests) == 1  # nothing to write about
+
+    use_llm(ScriptedLLM("leave", "NOT_FOUND"))
+    assert notes(LEAVE)[0] == "The AI model found nothing about this topic."
+
+
+def test_consent_withdrawn_after_the_last_search(
+    tenants, use_llm, work, add_document, monkeypatch
+) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    document = add_document(alice, org)
+    model = use_llm(ScriptedLLM("leave", "# Overview\nTwenty days [1]."))
+    from app.workflows import tools
+
+    titles = tools.document_titles
+
+    def withdraw(*args):
+        _consent(alice, org, document, False)
+        return titles(*args)
+
+    monkeypatch.setattr(tools, "document_titles", withdraw)
+    url = _url(org, _report(alice, org, LEAVE))
+    work()
+    assert _read(alice, url)["error"] == MESSAGES["external_ai_not_allowed"]
+    assert len(model.requests) == 1  # only the plan, which contains no text of a document
+
+
+def test_removed_member_gets_no_report(tenants, carol, use_llm, work, add_document) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    add_document(alice, org)
+    member = f"{_org(org)}/members/{carol.id}"
+    model = use_llm(ScriptedLLM("leave", on_request=lambda n: alice.http.delete(member)))
+    url = _url(org, _report(carol, org, LEAVE))
+    work()
+    alice.add_member(org, carol.email)
+    done = _read(carol, url)
+    assert done["error"] == MESSAGES["not_a_member"]
+    assert [s["action"] for s in done["steps"]] == ["plan"]
+    assert len(model.requests) == 1
+
+
+def test_report_reads_passages_so_long_documents_are_fine(
+    tenants, use_llm, work, add_document
+) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    add_document(alice, org, _paragraphs(12))
+    model = use_llm(ScriptedLLM("word1", "# Overview\nRules [1]."))
+    url = _url(org, _report(alice, org, "Rule word1"))
+    work(limits=replace(LIMITS, characters=2000, report_passages=1))
+    assert _read(alice, url)["status"] == "succeeded"
+    assert len(json.loads(model.requests[1].user)["sources"]) == 1
+
+
+def test_report_in_test_mode(tenants, work, add_document) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    add_document(alice, org, SICK, allow=False)
+    add_document(alice, org, TRAINS, allow=False)
+    url = _url(org, _report(alice, org, "sick employees manager and book trains hotels"))
+    work()
+    done = _read(alice, url)
+    assert [s["search"] for s in done["steps"] if s["search"]] == [
+        "sick employees manager and book trains hotels",
+        "sick employees manager",
+        "book trains hotels",
+    ]
+    (section,) = done["sections"]
+    assert section["text"].startswith(TEST_MODE_WORKFLOW)
+    assert SICK in section["text"]
+    assert TRAINS in section["text"]
+
+
+@pytest.mark.parametrize("body", [{}, {"topic": "  x "}, {"topic": "leave", "document_ids": []}])
+def test_arguments_of_a_report_are_checked_strictly(tenants, sent, body) -> None:
+    url = f"{_org(tenants.org_a)}/workflows/report/runs"
+    assert tenants.alice.http.post(url, json=body).status_code == 422
+    assert sent == []
+
+
 # --- What is refused at the start -----------------------------------------------------------------
 
 
@@ -545,7 +765,7 @@ def test_there_are_no_other_workflows(tenants) -> None:
 
 
 def test_the_tools_are_a_closed_list() -> None:
-    assert set(TOOLS) <= {
+    assert set(TOOLS) == {
         "search_documents",
         "summarize_document",
         "compare_documents",
@@ -1039,6 +1259,34 @@ def test_cost_is_estimated_only_with_prices(
     work()
     costs = sql("SELECT estimated_cost_usd FROM workflow_steps WHERE action = 'write'")
     assert sorted(str(row["estimated_cost_usd"]) for row in costs) == ["0.00200000", "None"]
+
+
+def test_dashboard_counts_the_requests_but_no_questions(
+    tenants, carol, use_llm, work, add_document
+) -> None:
+    alice, org = tenants.alice, tenants.org_a
+    document = add_document(alice, org, _paragraphs(2))
+
+    def models() -> list[dict]:
+        stats = _read(alice, f"{_org(org)}/analytics?days=7&utc_offset_minutes=0")
+        assert stats["real_ai"]["questions"] == stats["test_mode"]["questions"] == 0
+        return stats["models"]
+
+    url = _started(carol, org, document)
+    work()  # in test mode
+    assert models() == []
+    use_llm(ScriptedLLM("- Rule [1].", "- Rule [2].", "Rules [7]."))
+    failed = _started(carol, org, document)
+    work(limits=replace(LIMITS, part_characters=1000))
+    assert _read(carol, failed)["status"] == "failed"
+    carol.http.delete(url)
+    carol.http.delete(failed)  # the requests were made, whatever happens to the result
+    (model,) = models()
+    assert (model["provider"], model["requests"], model["failed"]) == ("scripted", 3, 1)
+    assert (model["prompt_tokens"], model["completion_tokens"]) == (3000, 300)
+    assert (model["estimated_cost_usd"], model["answers_without_cost"]) == (None, 3)
+    other = _read(tenants.bob, f"{_org(tenants.org_b)}/analytics?days=7&utc_offset_minutes=0")
+    assert other["models"] == []
 
 
 def test_sweep_function_is_not_public(sql) -> None:

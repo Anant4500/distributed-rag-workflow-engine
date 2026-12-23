@@ -5,9 +5,13 @@ _ALLOW = 'An owner or admin can turn on "Allow external AI" on the Documents pag
 # Safe texts for users. Technical details stay in the server logs.
 MESSAGES = {
     # Before the start, and checked again while it is running
-    "document_not_found": "This document does not exist, or it was deleted.",
-    "document_not_ready": "This document cannot be read yet, or its processing failed.",
-    "external_ai_not_allowed": f"External AI is not allowed for this document. {_ALLOW}",
+    "document_not_found": "A document of this workflow does not exist, or it was deleted.",
+    "document_not_ready": (
+        "A document of this workflow cannot be read yet, or its processing failed."
+    ),
+    "external_ai_not_allowed": (
+        f"External AI is not allowed for a document of this workflow. {_ALLOW}"
+    ),
     "documents_too_long": (
         f"This is too long. A workflow can read at most {LIMITS.characters:,} characters, which is "
         "about 100 pages."

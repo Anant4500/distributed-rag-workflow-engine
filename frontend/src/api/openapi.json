@@ -347,6 +347,23 @@
         "title": "ConversationUpdate",
         "type": "object"
       },
+      "CreateReport": {
+        "additionalProperties": false,
+        "properties": {
+          "topic": {
+            "maxLength": 300,
+            "minLength": 3,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "title": "CreateReport",
+        "type": "object"
+      },
       "Day": {
         "properties": {
           "day": {
@@ -802,7 +819,7 @@
         "type": "string"
       },
       "ModelStats": {
-        "description": "Requests to one model. One question can need several: a first try, the backup, a check.",
+        "description": "Requests to one model, from questions and workflows.\n\nOne question can need several: a first try, the backup, a check. So can one workflow.",
         "properties": {
           "answers_without_cost": {
             "title": "Answers Without Cost",
@@ -3415,6 +3432,65 @@
           }
         ],
         "summary": "Start Compare",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/workflows/report/runs": {
+      "post": {
+        "description": "Search all documents for a topic, several times, and write a report with sources.",
+        "operationId": "start_report_api_v1_organizations__organization_id__workflows_report_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Report",
         "tags": [
           "workflows"
         ]

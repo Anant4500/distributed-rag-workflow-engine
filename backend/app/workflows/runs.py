@@ -45,6 +45,7 @@ MESSAGE_GRACE = timedelta(minutes=1)  # how long to wait before assuming a messa
 WORKFLOWS: dict[WorkflowType, ToolName] = {
     WorkflowType.SUMMARIZE: ToolName.SUMMARIZE_DOCUMENT,
     WorkflowType.COMPARE: ToolName.COMPARE_DOCUMENTS,
+    WorkflowType.REPORT: ToolName.CREATE_REPORT,
 }
 
 

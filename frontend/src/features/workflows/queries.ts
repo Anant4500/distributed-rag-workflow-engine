@@ -11,11 +11,13 @@ export type WorkflowType = Schema<'WorkflowType'>
 export type StartRequest =
   | { type: 'summarize'; body: Schema<'SummarizeDocument'> }
   | { type: 'compare'; body: Schema<'CompareDocuments'> }
+  | { type: 'report'; body: Schema<'CreateReport'> }
 
 const RUNS_PATH = '/api/v1/organizations/{organization_id}/workflow-runs'
 const RUN_PATH = '/api/v1/organizations/{organization_id}/workflow-runs/{run_id}'
 const SUMMARIZE_PATH = '/api/v1/organizations/{organization_id}/workflows/summarize/runs'
 const COMPARE_PATH = '/api/v1/organizations/{organization_id}/workflows/compare/runs'
+const REPORT_PATH = '/api/v1/organizations/{organization_id}/workflows/report/runs'
 
 const runsKey = (organizationId: string) => ['organizations', organizationId, 'workflow-runs']
 
@@ -64,6 +66,8 @@ export function useStartRun(organizationId: string) {
           return unwrap(await api.POST(SUMMARIZE_PATH, { params, body }))
         case 'compare':
           return unwrap(await api.POST(COMPARE_PATH, { params, body }))
+        case 'report':
+          return unwrap(await api.POST(REPORT_PATH, { params, body }))
       }
     },
     onSuccess: (run) => queryClient.setQueryData([...runsKey(organizationId), run.id], run),

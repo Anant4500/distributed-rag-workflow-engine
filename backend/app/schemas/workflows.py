@@ -62,6 +62,10 @@ class CompareDocuments(Arguments):
         return self.document_ids
 
 
+class CreateReport(Arguments):
+    topic: Topic  # no documents: the search decides which ones fit
+
+
 class RunDocument(BaseModel):
     id: uuid.UUID
     filename: str | None  # null once the document is deleted

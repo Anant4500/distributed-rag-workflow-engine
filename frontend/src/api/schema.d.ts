@@ -445,6 +445,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/workflows/report/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Report
+         * @description Search all documents for a topic, several times, and write a report with sources.
+         */
+        post: operations["start_report_api_v1_organizations__organization_id__workflows_report_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/workflows/summarize/runs": {
         parameters: {
             query?: never;
@@ -654,6 +674,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CreateReport */
+        CreateReport: {
+            /** Topic */
+            topic: string;
+        };
         /** Day */
         Day: {
             /**
@@ -840,7 +865,9 @@ export interface components {
         MessageRole: "user" | "assistant";
         /**
          * ModelStats
-         * @description Requests to one model. One question can need several: a first try, the backup, a check.
+         * @description Requests to one model, from questions and workflows.
+         *
+         *     One question can need several: a first try, the backup, a check. So can one workflow.
          */
         ModelStats: {
             /** Answers Without Cost */
@@ -2154,6 +2181,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CompareDocuments"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetailResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_report_api_v1_organizations__organization_id__workflows_report_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReport"];
             };
         };
         responses: {

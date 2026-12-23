@@ -9,6 +9,7 @@ from app.models import WorkflowStep, WorkflowType
 from app.schemas.chat import CitationResponse
 from app.schemas.workflows import (
     CompareDocuments,
+    CreateReport,
     RunDetailResponse,
     RunDocument,
     RunResponse,
@@ -92,6 +93,14 @@ def start_compare(
 ) -> RunDetailResponse:
     """Compare two or three documents: everything in them, or only what they say about a topic."""
     return _details(service.start_run(db, context, WorkflowType.COMPARE, body, llm))
+
+
+@router.post("/workflows/report/runs", status_code=status.HTTP_201_CREATED)
+def start_report(
+    body: CreateReport, context: MemberContext, db: DbSession, llm: Model
+) -> RunDetailResponse:
+    """Search all documents for a topic, several times, and write a report with sources."""
+    return _details(service.start_run(db, context, WorkflowType.REPORT, body, llm))
 
 
 @router.get("/workflow-runs")

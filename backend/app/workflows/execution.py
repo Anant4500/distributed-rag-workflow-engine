@@ -53,9 +53,12 @@ def check_documents(
     document_ids: Iterable[UUID],
     *,
     is_external: bool,
-    limits: Limits = LIMITS,
+    limits: Limits | None = LIMITS,
 ) -> None:
-    """Raise `WorkflowError` unless this person may use all these documents for this, right now."""
+    """Raise `WorkflowError` unless this person may use all these documents for this, right now.
+
+    `limits` is None if they are not read completely, so that their size does not matter.
+    """
     rows = db.execute(
         select(
             Document.id,
@@ -78,7 +81,7 @@ def check_documents(
         raise WorkflowError("document_not_ready")
     if is_external and not all(row.external_ai_allowed for row in found.values()):
         raise WorkflowError("external_ai_not_allowed")
-    if (
+    if limits and (
         sum(row.characters for row in found.values()) > limits.characters
         or sum(row.passages for row in found.values()) > limits.passages
     ):
@@ -149,10 +152,29 @@ class Execution:
         if read_context(self.db, self.context.organization_id, self.context.user_id) is None:
             raise WorkflowError("not_a_member")
 
-    def check_documents(self, document_ids: Iterable[UUID]) -> None:
+    def check_documents(self, document_ids: Iterable[UUID], *, whole: bool = True) -> None:
+        """`whole` if they are going to be read completely. Then they may not be too long."""
         check_documents(
-            self.db, self.context, document_ids, is_external=self.is_external, limits=self.limits
+            self.db,
+            self.context,
+            document_ids,
+            is_external=self.is_external,
+            limits=self.limits if whole else None,
         )
+
+    def remember_search(self, query: str) -> int:
+        """Store the words of a search with the run, and return its number for the log.
+
+        The run is private to the person who started it. The log is not, so it gets no words.
+        """
+        self.db.commit()
+        run = self.lock_run()
+        searches = [*(run.searches or []), query]
+        if len(searches) > self.limits.searches:
+            raise WorkflowError("step_limit")
+        run.searches = searches
+        self.db.commit()
+        return len(searches)
 
     # --- Steps ------------------------------------------------------------------------------------
 
@@ -301,7 +323,7 @@ class Execution:
             raise ConsentError  # they should never have been read for this purpose
         self.db.commit()  # a new transaction sees every change committed until now
         if chunks:
-            self.check_documents({chunk.document_id for chunk in chunks})
+            self.check_documents({chunk.document_id for chunk in chunks}, whole=False)
         if self.is_external and len(drop_revoked(self.db, self.context, chunks)) != len(chunks):
             raise WorkflowError("external_ai_not_allowed")
 

@@ -4,12 +4,15 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.schemas.workflows import SearchDocuments
 from app.services.grounding import CitationError, check_answer
 
-# The only section that needs no source, because nothing can prove that something is missing.
-MISSING_HEADING = "Not in the documents"
+# The only section that needs no source, because nothing can prove that something is missing. It is
+# not called "not in the documents": a report is written from passages and not from everything.
+MISSING_HEADING = "What was not found"
 
 _HEADING = re.compile(r"^#{1,4}[ \t]+(.+)$", re.MULTILINE)
+_LIST_MARK = re.compile(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s+")
 _CITATION = re.compile(r"\[(\d{1,3})\]")  # check_answer has already rejected everything else
 
 
@@ -79,6 +82,26 @@ def read_result(answer: str, allowed: set[int]) -> Checked | None:
         )
     except ValidationError:
         raise CitationError from None  # its message would repeat the text
+
+
+def read_searches(answer: str, topic: str, limit: int) -> list[str]:
+    """What to search for: always the topic itself, then what the model suggested, line by line.
+
+    A suggestion can only become the words of one search in the documents that this person may use
+    anyway. So a useless one is no danger, and is just left out if it is no valid search.
+    """
+    searches = [topic]
+    for line in answer.splitlines():
+        words = _LIST_MARK.sub("", line).strip(" \t\"'\u201c\u201d")
+        if words.endswith(":"):
+            continue  # "Here are the searches:"
+        try:
+            query = SearchDocuments(query=words).query
+        except ValidationError:
+            continue
+        if query.casefold() not in (search.casefold() for search in searches):
+            searches.append(query)
+    return searches[:limit]
 
 
 def _split(text: str) -> list[tuple[str | None, str]]:
