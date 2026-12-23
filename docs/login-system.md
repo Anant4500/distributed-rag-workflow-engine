@@ -1,7 +1,6 @@
 # Login system: how people join an organization and sign in
 
-> **Status: planned, not built yet.** Written on 2026-12-23. This page describes what we want to build. What the app does today is in
-> [Today](#today).
+> **Status: built and tested on 2026-12-23.** This page says how it works. How it is built is in [ADR 0016](decisions/0016-joining.md).
 
 ## In short
 
@@ -43,9 +42,10 @@ flowchart TD
 
 1. The owner registers with name, email and password.
 2. The owner creates an organization and enters its name.
-3. The app creates the organization ID and shows it on the Members page.
+3. The app creates the organization ID and shows it on the Members page, to owners and admins only.
 
 The ID begins with letters of the name, followed by 8 random characters. Characters that look alike, such as `0` and `O`, are not used, because people read the ID aloud or type it from a message.
+Small letters, spaces and missing dashes do not matter.
 
 ## 2. Joining with an invitation
 
@@ -69,8 +69,10 @@ sequenceDiagram
 
 - **The email is fixed.** It is the one that the owner entered. So nobody can use the link for another address.
 - **No approval is needed,** because the owner has chosen this person already.
-- **Link and ID must be sent separately.** Together they are the proof: something personal (the link) and something from the company (the ID). If both are in the same message, whoever gets that message has both, and the ID protects nothing. So the app never shows the
-  ID next to a link, and reminds the owner.
+- **Link and ID must be sent separately.** Together they are the proof: something personal (the link) and something from the company (the ID). If both are in the same message, whoever gets that message has both, and the ID protects nothing. So the text that the owner
+  copies contains only the links, and the page reminds them.
+
+If one of many addresses has a typing mistake, the page names it, and all others are invited.
 
 **If the person has an account already,** for example from another organization, they sign in with their existing password, enter the new ID once, and are in both organizations.
 
@@ -81,9 +83,9 @@ For people whom the owner did not think of.
 1. The person registers with name, email and password.
 2. They enter the organization ID.
 3. They see "Waiting for approval". Until then they see no documents, chats or members.
-4. An owner or admin sees the name and email on the Members page, and accepts or rejects, also many people at once.
+4. Owners and admins see a number on the Members tab. There they see the name and email, and accept or reject, also many people at once.
 
-People who join like this always start as ordinary **members**.
+People who join like this always start as ordinary **members**. They can take their request back while it is waiting. After a rejection, they can ask again one day later.
 
 The owner can **switch this way off**. Then only invitations work.
 
@@ -93,7 +95,9 @@ The owner can **switch this way off**. Then only invitations work.
 2. Somebody in one organization goes straight to it. Somebody in several chooses one.
 
 The organization ID is not needed any more. The protection comes from something else: **with each request, the app looks up whether the person is still a member.** So somebody who is removed loses access at once, even if they know the ID and
-are signed in. This works like that today already.
+are signed in.
+
+**Changing the password** is on the account page, behind the own name at the top. It needs the old password, and signs out all other browsers and devices.
 
 ## Who may do what
 
@@ -103,6 +107,8 @@ are signed in. This works like that today already.
 | Replace the ID, switch joining by ID on or off | Yes | No | No |
 | Invite members, accept or reject requests | Yes | Yes | No |
 | Invite admins | Yes | No | No |
+| Renew or cancel an invitation for a member | Yes | Yes | No |
+| Renew or cancel an invitation for an admin | Yes | No | No |
 
 ## What can go wrong, and what protects us
 
@@ -113,7 +119,10 @@ are signed in. This works like that today already.
 | Somebody tries many IDs | 5 wrong ones lock an invitation link. Without an invitation, tries are limited per person and internet address |
 | Somebody steals a copy of the database | It contains only a hash of each link, never the link. The same is true for passwords |
 | A former employee remembers the ID | They could only send a request, which is rejected |
-| Somebody sends hundreds of requests | One open request per person and organization, and limits as in [ADR 0015](decisions/0015-limits-and-safe-settings.md) |
+| A removed admin has made a link for themselves before | Their open invitations are canceled when they are removed or lose the role |
+| An admin wants the link of another admin | Only owners can renew, cancel or replace an invitation for an admin |
+| Somebody uses a link while signed in as somebody else | The link works only with the invited address. Trying does not use up any of the 5 tries |
+| Somebody sends hundreds of requests | One open request per person and organization, one day of pause after a rejection, and limits as in [ADR 0015](decisions/0015-limits-and-safe-settings.md) |
 | "I never let this person in!" | The audit log keeps who invited, accepted, rejected or removed whom, and who replaced the ID |
 
 If the ID is replaced, members notice nothing. Invitations that are still open need the new ID.
@@ -127,41 +136,11 @@ If the ID is replaced, members notice nothing. Invitations that are still open n
 | **A username next to the email** | One more thing that has to be unique and can be forgotten. A name is shown to the others, but not used to sign in |
 | **Only requests, no invitations** | With 500 employees, somebody would have to check 500 requests |
 
-## Today
-
-- Anybody can register with email and password. There is no name yet.
-- An owner or admin adds a person by email, but only somebody who has registered already. That person is not asked.
-- Nobody can ask to join, and there is no organization ID that people could use.
-- Passwords have at least 12 characters and are stored as Argon2 hashes. Wrong passwords are limited: 5 in 15 minutes. More in [ADR 0004](decisions/0004-authentication-tokens.md).
-
-## What has to change
-
-**Database**
-
-| Table | Change |
-|---|---|
-| `users` | New: name |
-| `organizations` | New: organization ID, and whether joining by ID is allowed |
-| `invitations` | New table: email, role, hash of the link, who invited, valid until, wrong tries, used or canceled |
-| `join_requests` | New table: person, state (waiting, accepted, rejected), who decided and when |
-
-The new tables get the same protection as all others: an organization can see only its own rows ([ADR 0005](decisions/0005-tenant-context-and-rls.md)).
-
-**Existing data stays.** Each existing organization gets an ID automatically, all members stay members, and people without a name are shown with their email until they enter one.
-
-**Pages**
-
-| Page | Change |
-|---|---|
-| Register | Name |
-| Invitation (new) | Opens from the link |
-| Organizations | "Join with an ID", and "Waiting for approval" |
-| Members | Organization ID, invitations, and requests to accept or reject. Replaces "Add a registered user" |
-
 ## Not included yet
 
 - **The app cannot send emails.** The owner copies the links and sends them. Each link is shown only once, because the app keeps just its hash. A lost link is replaced by a new one.
 - **"Forgot password" and confirming an email address** need an email service as well. Without it, anybody can register with the address of somebody else. So before accepting a request, ask the person in another way whether it is really them.
+- **People from before** have no name yet. They are shown with their email until they enter one on the account page.
 - **A second factor,** such as a code from the phone, is possible later.
 
-All three fit better when the app goes online.
+Sending emails, "forgot password" and a second factor fit better when the app goes online.

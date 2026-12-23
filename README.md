@@ -9,7 +9,7 @@ processed asynchronously, and ask grounded questions with source citations.
 > [reused](docs/decisions/0010-answer-cache.md) within one organization, and there are commands such as `/compare` (Week 7). Owners and admins see
 > [how the app is used](docs/decisions/0013-dashboard-numbers.md) on a dashboard (Week 8). [Workflows](docs/decisions/0014-controlled-workflows.md) summarize or compare whole documents and write reports with sources (Week 9);
 they were [tried with Gemini](docs/benchmarks/workflows.md). Requests are limited, organizations have budgets, and there is a list of [risks and their tests](docs/security.md)
-(Week 10). Next: going online and measuring. Not deployed yet. See
+(Week 10). People join with an [invitation link and an organization ID](docs/login-system.md), or ask and are approved. Next: going online and measuring. Not deployed yet. See
 > [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
@@ -34,7 +34,7 @@ curl http://127.0.0.1:8000/health     # {"status":"ok"}         - process is ali
 curl http://127.0.0.1:8000/ready      # {"status":"ready",...}  - Postgres, Redis, storage reachable
 ```
 
-- Web app: <http://127.0.0.1:5173> (sign in, documents, chat, workflows, members, analytics, system status)
+- Web app: <http://127.0.0.1:5173> (sign in, join, documents, chat, workflows, members, analytics, system status)
 - API docs (Swagger UI): <http://127.0.0.1:8000/docs>
 - MinIO console: <http://127.0.0.1:9001> (log in with `S3_ACCESS_KEY` / `S3_SECRET_KEY` from `.env`)
 

@@ -8,7 +8,7 @@
 ## Components
 
 ```
-                React + TypeScript UI (Vite)          container: frontend (sign-in, documents, chat, workflows, members, analytics, status)
+                React + TypeScript UI (Vite)          container: frontend (sign-in, joining, documents, chat, workflows, members, analytics, status)
                             |
                             v
                    FastAPI REST API  (backend/app)     container: api
@@ -70,8 +70,12 @@ Details: [ADR 0004](../decisions/0004-authentication-tokens.md) (tokens) and
 | Table | Scope | Protected by RLS |
 |---|---|---|
 | `users`, `refresh_tokens` | Global identity | No (see ADR 0005) |
-| `organizations`, `memberships`, `audit_logs`, `documents`, `ingestion_jobs`, `document_chunks`, `usage_logs`, `workflow_steps` | Tenant | Yes |
+| `organizations`, `memberships`, `audit_logs`, `documents`, `ingestion_jobs`, `document_chunks`, `usage_logs`, `workflow_steps`, `invitations` | Tenant | Yes |
+| `join_requests` | Tenant, and each person their own | Yes |
 | `conversations`, `messages`, `workflow_runs` | Tenant **and** user: private to the person who made them | Yes |
+
+People become members with an invitation link and the organization ID, or with the ID and the approval of an owner or admin:
+[Login system](../login-system.md), [ADR 0016](../decisions/0016-joining.md).
 
 ## Uploading and downloading a document
 
@@ -169,3 +173,4 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0013 — The numbers of the dashboard](../decisions/0013-dashboard-numbers.md)
 - [ADR 0014 — Controlled workflows](../decisions/0014-controlled-workflows.md)
 - [ADR 0015 — Limits, budgets and safe settings](../decisions/0015-limits-and-safe-settings.md)
+- [ADR 0016 — How people join an organization](../decisions/0016-joining.md)
