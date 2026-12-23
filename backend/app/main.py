@@ -10,6 +10,8 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
+from app.core.production import check_production
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.llm import create_provider, create_second_provider
 from app.services.embeddings import check_embedding_model
 
@@ -19,13 +21,17 @@ def create_app() -> FastAPI:
     setup_logging(settings.log_level)
     # Fail now, with a clear message, rather than on the first login or question.
     _ = settings.jwt_signing_key
+    check_production(settings)
     check_embedding_model(settings.embedding_model)
     create_provider(settings)
     create_second_provider(settings)
 
+    is_production = settings.environment == "production"
     app = FastAPI(
         title="Multi-Tenant RAG & Agentic Workflow Engine",
         version="0.5.0",
+        # Nobody needs the interactive documentation online, so there is one thing less to protect.
+        openapi_url=None if is_production else "/openapi.json",
     )
 
     app.add_middleware(BodyLimitMiddleware, max_upload_bytes=settings.max_upload_bytes)
@@ -38,6 +44,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Request-ID"],
     )
+    app.add_middleware(SecurityHeadersMiddleware, https_only=is_production)
     app.add_middleware(RequestContextMiddleware)
 
     register_error_handlers(app)
