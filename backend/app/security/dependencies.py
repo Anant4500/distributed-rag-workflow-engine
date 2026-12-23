@@ -109,3 +109,4 @@ def require_role(minimum: Role) -> Callable[[OrgContext], OrgContext]:
 
 
 AdminContext = Annotated[OrgContext, Depends(require_role(Role.ADMIN))]
+OwnerContext = Annotated[OrgContext, Depends(require_role(Role.OWNER))]

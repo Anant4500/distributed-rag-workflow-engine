@@ -17,18 +17,23 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.errors import ConflictError, UnauthorizedError
+from app.core.errors import (
+    ConflictError,
+    ForbiddenError,
+    UnauthorizedError,
+    UnprocessableError,
+)
 from app.models import RefreshToken, User
 from app.security.passwords import hash_password, verify_password
-from app.security.tokens import hash_refresh_token, new_refresh_token
+from app.security.tokens import hash_secret, new_secret
 
 logger = logging.getLogger(__name__)
 
 REUSE_LEEWAY = timedelta(seconds=10)
 
 
-def register_user(db: Session, email: str, password: str) -> User:
-    user = User(email=email.lower(), password_hash=hash_password(password))
+def register_user(db: Session, name: str, email: str, password: str) -> User:
+    user = User(name=name, email=email.lower(), password_hash=hash_password(password))
     db.add(user)
     try:
         # Rely on the UNIQUE constraint: a "check first, then insert" could race.
@@ -50,13 +55,31 @@ def authenticate(db: Session, email: str, password: str) -> User:
     return user
 
 
+def change_password(db: Session, user: User, current: str, new: str) -> None:
+    """Set a new password and end every session, also those of somebody who knew the old one."""
+    if not verify_password(user.password_hash, current):
+        logger.warning("password change refused", extra={"user_id": user.id})
+        # Not 401: that would mean that the session has expired.
+        raise ForbiddenError("wrong_password", "The current password is not right.")
+    if new == current:
+        raise UnprocessableError("same_password", "Please choose a different password.")
+    user.password_hash = hash_password(new)
+    db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+    db.commit()
+    logger.info("password changed", extra={"user_id": user.id})
+
+
 def _issue(db: Session, settings: Settings, user_id: uuid.UUID, family_id: uuid.UUID) -> str:
-    token = new_refresh_token()
+    token = new_secret()
     db.add(
         RefreshToken(
             user_id=user_id,
             family_id=family_id,
-            token_hash=hash_refresh_token(token),
+            token_hash=hash_secret(token),
             expires_at=datetime.now(UTC) + timedelta(days=settings.refresh_token_days),
         )
     )
@@ -90,9 +113,7 @@ def rotate_session(db: Session, settings: Settings, token: str | None) -> tuple[
         raise invalid
     # FOR UPDATE: if the same token arrives twice at once, the second waits for the first.
     stored = db.scalar(
-        select(RefreshToken)
-        .where(RefreshToken.token_hash == hash_refresh_token(token))
-        .with_for_update()
+        select(RefreshToken).where(RefreshToken.token_hash == hash_secret(token)).with_for_update()
     )
     now = datetime.now(UTC)
     if stored is None or stored.revoked_at is not None or stored.expires_at <= now:
@@ -117,7 +138,7 @@ def end_session(db: Session, token: str | None) -> None:
     if not token:
         return
     family_id = db.scalar(
-        select(RefreshToken.family_id).where(RefreshToken.token_hash == hash_refresh_token(token))
+        select(RefreshToken.family_id).where(RefreshToken.token_hash == hash_secret(token))
     )
     if family_id is not None:
         _revoke_family(db, family_id)

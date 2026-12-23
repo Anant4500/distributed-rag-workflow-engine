@@ -4,6 +4,8 @@ Functions taking an `OrgContext` can only be called after the caller's membershi
 because verifying it is how an OrgContext is made. Queries filter by organization explicitly even
 though RLS does so too: two independent layers must both fail before data can leak.
 
+How people become members is in joining.py.
+
 Who may manage whom: owners manage everyone; admins manage plain members only, and cannot hand
 out a role as high as their own. An organization always keeps at least one owner.
 """
@@ -11,15 +13,26 @@ out a role as high as their own. An organization always keeps at least one owner
 import re
 import secrets
 import uuid
+from datetime import UTC, datetime
 
-from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.db.session import set_tenant_context
-from app.models import AuditLog, Membership, MembershipStatus, Organization, Role, User
+from app.models import (
+    AuditLog,
+    Invitation,
+    JoinRequest,
+    JoinRequestStatus,
+    Membership,
+    MembershipStatus,
+    Organization,
+    Role,
+    User,
+)
 from app.security.dependencies import OrgContext
+from app.services.join_codes import new_join_code
 
 
 def record_audit(
@@ -45,7 +58,9 @@ def _make_slug(name: str) -> str:
 
 def create_organization(db: Session, user_id: uuid.UUID, name: str) -> tuple[Organization, Role]:
     """Create an organization and make its creator the owner, in one transaction."""
-    organization = Organization(id=uuid.uuid4(), name=name, slug=_make_slug(name))
+    organization = Organization(
+        id=uuid.uuid4(), name=name, slug=_make_slug(name), join_code=new_join_code(name)
+    )
     # Safe without a membership check: this ID was generated just now, so nobody's data has it.
     set_tenant_context(db, user_id=user_id, organization_id=organization.id)
     context = OrgContext(organization.id, user_id, Role.OWNER)
@@ -74,31 +89,44 @@ def get_organization(db: Session, context: OrgContext) -> Organization:
     return organization
 
 
-def list_members(db: Session, context: OrgContext) -> list[tuple[Membership, str]]:
+def list_members(db: Session, context: OrgContext) -> list[tuple[Membership, User]]:
     rows = db.execute(
-        select(Membership, User.email)
+        select(Membership, User)
         .join(User, User.id == Membership.user_id)
         .where(Membership.organization_id == context.organization_id)
         .order_by(User.email)
     )
-    return [(membership, email) for membership, email in rows]
+    return [(membership, user) for membership, user in rows]
 
 
-def _assert_can_manage(context: OrgContext, role: Role) -> None:
+def assert_can_manage(context: OrgContext, role: Role) -> None:
     if context.role is Role.OWNER:
         return
     if context.role.rank <= role.rank:
         raise ForbiddenError("insufficient_role", f"Only an owner can manage the {role} role.")
 
 
-def _lock_member(db: Session, context: OrgContext, user_id: uuid.UUID) -> tuple[Membership, str]:
-    # Lock the organization row first, so membership changes in one organization happen one at a
-    # time. Without it, two owners could demote each other at the same moment and leave no owner.
-    db.execute(
-        select(Organization.id).where(Organization.id == context.organization_id).with_for_update()
-    )
+def may_manage(context: OrgContext, role: Role) -> bool:
+    try:
+        assert_can_manage(context, role)
+    except ForbiddenError:
+        return False
+    return True
+
+
+def lock_organization(db: Session, organization_id: uuid.UUID) -> None:
+    """Changes to who belongs to one organization happen one at a time.
+
+    Without this, two owners could demote each other at the same moment and leave no owner. Call it
+    before locking anything else of the organization.
+    """
+    db.execute(select(Organization.id).where(Organization.id == organization_id).with_for_update())
+
+
+def _lock_member(db: Session, context: OrgContext, user_id: uuid.UUID) -> tuple[Membership, User]:
+    lock_organization(db, context.organization_id)
     row = db.execute(
-        select(Membership, User.email)
+        select(Membership, User)
         .join(User, User.id == Membership.user_id)
         .where(Membership.organization_id == context.organization_id, Membership.user_id == user_id)
         .execution_options(populate_existing=True)
@@ -125,34 +153,76 @@ def _assert_not_last_owner(db: Session, context: OrgContext, membership: Members
         raise ConflictError("last_owner", "An organization must keep at least one owner.")
 
 
-def add_member(db: Session, context: OrgContext, email: str, role: Role) -> tuple[Membership, str]:
-    _assert_can_manage(context, role)
-    user = db.scalar(select(User).where(User.email == email.lower(), User.is_active))
-    if user is None:
-        raise NotFoundError("user_not_found", "No account uses this email. Ask them to register.")
+def admit(db: Session, context: OrgContext, user: User, role: Role) -> Membership:
+    """Make somebody a member, in the caller's transaction. The caller has checked that they may be.
+
+    Everything that was still open for this person is closed, so that no link or request is left.
+    """
+    is_member = select(Membership.id).where(
+        Membership.organization_id == context.organization_id, Membership.user_id == user.id
+    )
+    if db.scalar(is_member):
+        raise ConflictError("already_member", "This person is already a member.")
     membership = Membership(organization_id=context.organization_id, user_id=user.id, role=role)
     db.add(membership)
-    record_audit(db, context, f"member.added:{role}", "user", user.id)
-    try:
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        raise ConflictError("already_member", "This person is already a member.") from exc
-    return membership, user.email
+    db.execute(
+        delete(Invitation).where(
+            Invitation.organization_id == context.organization_id, Invitation.email == user.email
+        )
+    )
+    db.execute(
+        update(JoinRequest)
+        .where(
+            JoinRequest.organization_id == context.organization_id,
+            JoinRequest.user_id == user.id,
+            JoinRequest.status == JoinRequestStatus.WAITING,
+        )
+        .values(
+            status=JoinRequestStatus.ACCEPTED,
+            decided_by=context.user_id,
+            decided_at=datetime.now(UTC),
+        )
+    )
+    return membership
+
+
+def _cancel_invitations_by(
+    db: Session, context: OrgContext, user_id: uuid.UUID, role: Role | None
+) -> None:
+    """Cancel the open invitations that somebody made but could not make any more. `role` is their
+    new one, or None if they are no longer a member.
+
+    Otherwise a removed admin could come back with a link that they made for themselves before.
+    """
+    if role is Role.OWNER:
+        return
+    still_allowed = [Role.MEMBER] if role is Role.ADMIN else []
+    canceled = db.scalars(
+        delete(Invitation)
+        .where(
+            Invitation.organization_id == context.organization_id,
+            Invitation.invited_by == user_id,
+            Invitation.role.not_in(still_allowed),
+        )
+        .returning(Invitation.id)
+    )
+    for invitation_id in canceled:
+        record_audit(db, context, "invitation.canceled", "invitation", invitation_id)
 
 
 def change_member_role(
     db: Session, context: OrgContext, user_id: uuid.UUID, role: Role
-) -> tuple[Membership, str]:
-    membership, email = _lock_member(db, context, user_id)
-    _assert_can_manage(context, membership.role)
-    _assert_can_manage(context, role)
+) -> tuple[Membership, User]:
+    membership, user = _lock_member(db, context, user_id)
+    assert_can_manage(context, membership.role)
+    assert_can_manage(context, role)
     if role is not membership.role:
         _assert_not_last_owner(db, context, membership)
         record_audit(db, context, f"member.role:{membership.role}>{role}", "user", user_id)
         membership.role = role
+        _cancel_invitations_by(db, context, user_id, role)
         db.commit()
-    return membership, email
+    return membership, user
 
 
 def remove_member(db: Session, context: OrgContext, user_id: uuid.UUID) -> None:
@@ -162,8 +232,9 @@ def remove_member(db: Session, context: OrgContext, user_id: uuid.UUID) -> None:
     if not leaving:
         if context.role is Role.MEMBER:
             raise ForbiddenError("insufficient_role", "This action requires the admin role.")
-        _assert_can_manage(context, membership.role)
+        assert_can_manage(context, membership.role)
     _assert_not_last_owner(db, context, membership)
     record_audit(db, context, "member.left" if leaving else "member.removed", "user", user_id)
     db.delete(membership)
+    _cancel_invitations_by(db, context, user_id, None)
     db.commit()

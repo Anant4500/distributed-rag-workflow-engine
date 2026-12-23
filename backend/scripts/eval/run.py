@@ -32,6 +32,7 @@ from app.models import Document, DocumentChunk, DocumentStatus, Organization, Ro
 from app.security.dependencies import OrgContext
 from app.services.embeddings import MODEL_DIMENSIONS, Embedder, get_embedder
 from app.services.ingestion import index_version
+from app.services.join_codes import new_join_code
 from app.services.retrieval import RetrievedChunk, search
 from app.services.text_processing import (
     CHUNK_OVERLAP,
@@ -135,7 +136,10 @@ def add_corpus(
     set_tenant_context(db, user_id=None, organization_id=context.organization_id)
     db.execute(
         insert(Organization).values(
-            id=context.organization_id, name="Evaluation", slug=f"evaluation-{uuid4()}"
+            id=context.organization_id,
+            name="Evaluation",
+            slug=f"evaluation-{uuid4()}",
+            join_code=new_join_code("Evaluation"),
         )
     )
     filenames, chunk_count = {}, 0

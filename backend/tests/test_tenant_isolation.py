@@ -31,7 +31,7 @@ def test_outsider_gets_404_everywhere_in_another_organization(tenants) -> None:
     attempts = [
         bob.http.get(base),
         bob.http.get(f"{base}/members"),
-        bob.http.post(f"{base}/members", json={"email": bob.email, "role": "owner"}),
+        bob.http.post(f"{base}/invitations", json={"emails": [bob.email], "role": "admin"}),
         bob.http.patch(member, json={"role": "member"}),
         bob.http.delete(member),
     ]
@@ -109,7 +109,8 @@ def test_cross_tenant_update_and_delete_affect_nothing(tenants, owner_engine) ->
             id="move-own-row-to-another-org",
         ),
         pytest.param(
-            "INSERT INTO organizations (id, name, slug) VALUES (gen_random_uuid(), 'x', 'x')",
+            "INSERT INTO organizations (id, name, slug, join_code) "
+            "VALUES (gen_random_uuid(), 'x', 'x', 'x')",
             id="create-org-outside-context",
         ),
     ],

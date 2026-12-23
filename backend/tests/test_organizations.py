@@ -107,23 +107,25 @@ def test_member_may_leave(team) -> None:
     assert member.http.delete(_url(org, member)).status_code == 204
 
 
-def test_adding_unknown_or_existing_people(team) -> None:
-    org, owner, _, member, _ = team
-    assert owner.add_member(org, "nobody@example.com").json()["code"] == "user_not_found"
-    assert owner.add_member(org, member.email).json()["code"] == "already_member"
+def test_nobody_is_added_without_agreeing(team) -> None:
+    org, owner, _, _, outsider = team
+    assert owner.http.post(_url(org), json={"email": outsider.email}).status_code == 405
+    assert owner.invite(org, outsider.email).status_code == 201
+    assert outsider.http.get("/api/v1/organizations").json() == []
 
 
 def test_membership_changes_are_audited(team, owner_engine) -> None:
-    org, owner, _, member, _ = team
+    org, owner, admin, member, _ = team
     owner.http.delete(_url(org, member))
     with owner_engine.connect() as conn:
         rows = conn.execute(
             text("SELECT action, actor_id FROM audit_logs ORDER BY created_at")
         ).all()
-    assert [row.action for row in rows] == [
-        "organization.created",
-        "member.added:admin",
-        "member.added:member",
-        "member.removed",
+    assert [(row.action, row.actor_id) for row in rows] == [
+        ("organization.created", owner.id),
+        ("invitation.created:admin", owner.id),
+        ("invitation.accepted:admin", admin.id),
+        ("invitation.created:member", owner.id),
+        ("invitation.accepted:member", member.id),
+        ("member.removed", owner.id),
     ]
-    assert {row.actor_id for row in rows} == {owner.id}

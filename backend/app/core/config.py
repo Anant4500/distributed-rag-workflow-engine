@@ -153,8 +153,13 @@ class Settings(BaseSettings):
     limit_failed_sign_ins: int = Field(default=5, ge=1)  # per account and address, 15 minutes
     limit_failed_sign_ins_per_address: int = Field(default=30, ge=1)  # 15 minutes
     limit_new_accounts_per_hour: int = Field(default=5, ge=1)  # per address
+    # Per address. Higher, because all employees of a new office may join on the same day.
+    limit_invitation_links_per_hour: int = Field(default=100, ge=1)
+    limit_join_requests_per_address: int = Field(default=30, ge=1)  # per hour
     # All others are per person.
     limit_new_organizations_per_day: int = Field(default=5, ge=1)
+    limit_join_requests_per_hour: int = Field(default=10, ge=1)  # wrong IDs count as well
+    limit_invites_per_hour: int = Field(default=30, ge=1)  # each for up to 500 people
     limit_questions_per_minute: int = Field(default=10, ge=1)
     limit_questions_per_day: int = Field(default=100, ge=1)
     limit_uploads_per_hour: int = Field(default=30, ge=1)

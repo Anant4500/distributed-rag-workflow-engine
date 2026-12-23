@@ -10,11 +10,12 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 
-ANYBODY, SIGNED_IN, MEMBER, ADMIN = "anybody", "signed in", "member", "admin"
+ANYBODY, SIGNED_IN, MEMBER, ADMIN, OWNER = "anybody", "signed in", "member", "admin", "owner"
 ORG = "/api/v1/organizations/{organization_id}"
 
-# ADMIN includes owners. Where members may change only their own things, it says MEMBER here, and
-# the difference is tested with the feature (such as "members delete only their own uploads").
+# ADMIN includes owners, OWNER does not include admins. Where members may change only their own
+# things, it says MEMBER here, and the difference is tested with the feature (such as "members
+# delete only their own uploads").
 WHO_MAY = {
     "GET /health": ANYBODY,
     "GET /ready": ANYBODY,
@@ -22,12 +23,29 @@ WHO_MAY = {
     "POST /api/v1/auth/login": ANYBODY,
     "POST /api/v1/auth/refresh": ANYBODY,
     "POST /api/v1/auth/logout": ANYBODY,
+    "POST /api/v1/auth/password": SIGNED_IN,
     "GET /api/v1/users/me": SIGNED_IN,
+    "PATCH /api/v1/users/me": SIGNED_IN,
+    # Whoever has the secret of a link may do these two.
+    "POST /api/v1/invitations/look-up": ANYBODY,
+    "POST /api/v1/invitations/register": ANYBODY,
+    "POST /api/v1/invitations/accept": SIGNED_IN,
+    "GET /api/v1/join-requests": SIGNED_IN,
+    "POST /api/v1/join-requests": SIGNED_IN,
+    "DELETE /api/v1/join-requests/{request_id}": SIGNED_IN,
     "GET /api/v1/organizations": SIGNED_IN,
     "POST /api/v1/organizations": SIGNED_IN,
     f"GET {ORG}": MEMBER,
     f"GET {ORG}/members": MEMBER,
-    f"POST {ORG}/members": ADMIN,
+    f"GET {ORG}/joining": ADMIN,
+    f"PATCH {ORG}/joining": OWNER,
+    f"POST {ORG}/joining/new-code": OWNER,
+    f"GET {ORG}/invitations": ADMIN,
+    f"POST {ORG}/invitations": ADMIN,
+    f"POST {ORG}/invitations/{{invitation_id}}/new-link": ADMIN,
+    f"DELETE {ORG}/invitations/{{invitation_id}}": ADMIN,
+    f"GET {ORG}/join-requests": ADMIN,
+    f"POST {ORG}/join-requests/decide": ADMIN,
     f"PATCH {ORG}/members/{{user_id}}": ADMIN,
     f"DELETE {ORG}/members/{{user_id}}": MEMBER,  # to leave
     f"GET {ORG}/documents": MEMBER,
@@ -53,13 +71,13 @@ WHO_MAY = {
     f"DELETE {ORG}/workflow-runs/{{run_id}}": MEMBER,
     f"GET {ORG}/analytics": ADMIN,
 }
-IN_ORGANIZATION = [route for route, who in WHO_MAY.items() if who in (MEMBER, ADMIN)]
+IN_ORGANIZATION = [route for route, who in WHO_MAY.items() if who in (MEMBER, ADMIN, OWNER)]
 
 
 def _send(http, route: str, organization_id):
     """Without a body: who somebody is must be checked before what they send."""
     method, path = route.split(" ")
-    names = {"user_id", "document_id", "conversation_id", "run_id"}
+    names = {"user_id", "document_id", "conversation_id", "run_id", "invitation_id", "request_id"}
     ids = {name: uuid4() for name in names} | {"organization_id": organization_id}
     return http.request(method, path.format(**ids))
 
@@ -111,7 +129,7 @@ def test_members_and_admins(tenants) -> None:
     alice.add_member(tenants.org_a, bob.email, "member")
     codes = {route: _send(bob.http, route, tenants.org_a) for route in IN_ORGANIZATION}
     refused = {route for route, response in codes.items() if response.status_code == 403}
-    assert refused == {route for route, who in WHO_MAY.items() if who == ADMIN}
+    assert refused == {route for route, who in WHO_MAY.items() if who in (ADMIN, OWNER)}
     # The others really arrived: they only miss a body, or something with this ID.
     for route in set(IN_ORGANIZATION) - refused:
         response = codes[route]
@@ -124,4 +142,5 @@ def test_members_and_admins(tenants) -> None:
     url = f"/api/v1/organizations/{tenants.org_a}/members/{bob.id}"
     assert alice.http.patch(url, json={"role": "admin"}).status_code == 200
     for route in IN_ORGANIZATION:
-        assert _send(bob.http, route, tenants.org_a).status_code != 403, route
+        refused = _send(bob.http, route, tenants.org_a).status_code == 403
+        assert refused is (WHO_MAY[route] == OWNER), route

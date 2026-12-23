@@ -106,6 +106,24 @@ class RateLimiter:
         count = get_settings().limit_new_accounts_per_hour
         self.count("Too many new accounts.", Limit("new-account", address, count, HOUR))
 
+    def invitation_link(self, address: str) -> None:
+        """Opening or using an invitation link."""
+        count = get_settings().limit_invitation_links_per_hour
+        self.count("Too many tries.", Limit("invitation-link", address, count, HOUR))
+
+    def join_request(self, user_id: uuid.UUID, address: str) -> None:
+        """Asking to join. Counts wrong IDs as well, so that nobody can try many of them."""
+        settings = get_settings()
+        self.count(
+            "Too many tries.",
+            Limit("join-request", str(user_id), settings.limit_join_requests_per_hour, HOUR),
+            Limit("join-address", address, settings.limit_join_requests_per_address, HOUR),
+        )
+
+    def invite(self, user_id: uuid.UUID) -> None:
+        count = get_settings().limit_invites_per_hour
+        self.count("Too many invitations.", Limit("invite", str(user_id), count, HOUR))
+
     def new_organization(self, user_id: uuid.UUID) -> None:
         # Each organization has its own budgets, so nobody may simply make more of them.
         count = get_settings().limit_new_organizations_per_day
