@@ -11,8 +11,8 @@ mixed with real models, or if something unknown is shown as zero.
 
 ## Decision
 
-`GET /api/v1/organizations/{id}/analytics` calculates everything from the tables that the app fills anyway: `usage_logs` for questions
-and `ingestion_jobs` for documents. Nothing is counted twice or in advance, and there is no new table. The period is 7, 30 or
+`GET /api/v1/organizations/{id}/analytics` calculates everything from the tables that the app fills anyway: `usage_logs` for questions,
+`workflow_steps` for the AI requests of workflows ([ADR 0014](0014-controlled-workflows.md)) and `ingestion_jobs` for documents. Nothing is counted twice or in advance, and there is no new table. The period is 7, 30 or
 90 days.
 
 **What the numbers mean**
@@ -23,7 +23,7 @@ and `ingestion_jobs` for documents. Nothing is counted twice or in advance, and 
 | Typical time | The median: half of the answers were faster |
 | Slowest cases | 95% were at least this fast. Always the time of a real answer, not an estimate between two |
 | Reused | Share of the questions that were looked up in the store of saved answers |
-| Requests | Each request to a model, so a question with a backup or a second check counts more than once here |
+| Requests | Each request to a model, so a question with a backup or a second check counts more than once here. Requests of workflows are included |
 | Estimated cost | Reported tokens × the prices in `.env` at the time of the question. Not a bill |
 
 **Rules**

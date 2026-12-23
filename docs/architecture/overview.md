@@ -1,14 +1,14 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M7 — Dashboard**.
+> Living document. Updated at the end of each milestone. Current state: **M8 — Controlled workflows**.
 > Questions with citations (M4), search and its evaluation (M5) and Gemini (M5b) are complete. M6 added reused answers,
 > commands, a backup model and better passages. A reranker, automatic choosing between models and a second check of answers were
-> measured and are not used. M7 added the dashboard. Workflows, rate limits and deployment are still open.
+> measured and are not used. M7 added the dashboard, M8 three workflows. Rate limits and deployment are still open.
 
 ## Components
 
 ```
-                React + TypeScript UI (Vite)          container: frontend (sign-in, documents, chat, members, analytics, status)
+                React + TypeScript UI (Vite)          container: frontend (sign-in, documents, chat, workflows, members, analytics, status)
                             |
                             v
                    FastAPI REST API  (backend/app)     container: api
@@ -18,9 +18,9 @@
      + pgvector        |  db0 cache    private bucket "documents"
         ^              |  db1 broker
         |              v
-        |        Celery worker  (backend/worker)       container: worker
+        |        Celery workers (backend/worker)       containers: worker (documents), workflow-worker
         |              |
-        +--------------+  (same code, same settings, same DB role)
+        +--------------+  (same code, same DB role; only api and workflow-worker have the AI key)
 ```
 
 | Container | Image | Purpose | Port (host, localhost only) |
@@ -30,11 +30,12 @@
 | `minio` | `cgr.dev/chainguard/minio` | S3-compatible private object storage | 9000 (API), 9001 (console) |
 | `migrate` | backend image | One-shot: `alembic upgrade head` + create bucket, then exits | — |
 | `api` | backend image | FastAPI via uvicorn | 8000 |
-| `worker` | backend image | Celery worker; also starts the 30-second job sweep | — |
+| `worker` | backend image | Celery worker for uploaded documents, without any AI key; also starts the two 30-second sweeps | — |
+| `workflow-worker` | backend image | Celery worker for workflows ([ADR 0014](../decisions/0014-controlled-workflows.md)) | — |
 | `frontend` | `node:24-alpine` | Vite dev server; proxies `/api`, `/health`, `/ready` to `api` | 5173 |
 
 Startup order is enforced by Compose:
-`postgres, redis (healthy) + minio (started) → migrate (completed) → api, worker`.
+`postgres, redis (healthy) + minio (started) → migrate (completed) → api, worker, workflow-worker`.
 
 The official `minio/minio` image stopped being published in 2025, so we use Chainguard's build of
 MinIO (same server, rebuilt regularly, non-root, no shell). Because it has no shell or `mc`,
@@ -66,8 +67,8 @@ Details: [ADR 0004](../decisions/0004-authentication-tokens.md) (tokens) and
 | Table | Scope | Protected by RLS |
 |---|---|---|
 | `users`, `refresh_tokens` | Global identity | No (see ADR 0005) |
-| `organizations`, `memberships`, `audit_logs`, `documents`, `ingestion_jobs`, `document_chunks`, `usage_logs` | Tenant | Yes |
-| `conversations`, `messages` | Tenant **and** user: chats are private to their owner | Yes |
+| `organizations`, `memberships`, `audit_logs`, `documents`, `ingestion_jobs`, `document_chunks`, `usage_logs`, `workflow_steps` | Tenant | Yes |
+| `conversations`, `messages`, `workflow_runs` | Tenant **and** user: private to the person who made them | Yes |
 
 ## Uploading and downloading a document
 
@@ -109,13 +110,25 @@ Optional keyword search, merged with vector search (`RETRIEVAL_MODE=hybrid`):
 Commands and a second model, which is off by default: [ADR 0011](../decisions/0011-two-models.md).
 The second check, also off by default: [ADR 0012](../decisions/0012-second-check.md).
 
+## Workflows
+
+```
+start -> may this person use every document? -> row in workflow_runs -> queue "workflows" -> workflow-worker
+each step -> run still wanted? still a member? within the limits? -> row in workflow_steps (no text)
+each AI request -> documents and consent checked again -> model -> check citations
+page -> asks every second how far it is -> result with sources
+```
+
+Summarize and compare read whole documents, a report searches several times. The steps are fixed in our code; the model only writes
+text: [ADR 0014](../decisions/0014-controlled-workflows.md).
+
 ## Dashboard
 
 ```
-usage_logs, ingestion_jobs -> owner or admin? -> only this organization's rows (RLS) -> numbers of 7, 30 or 90 days
+usage_logs, workflow_steps, ingestion_jobs -> owner or admin? -> only this organization's rows (RLS) -> numbers of 7, 30 or 90 days
 ```
 
-Nothing is counted in advance: each visit calculates the numbers from the rows that questions and jobs leave behind. What each number means:
+Nothing is counted in advance: each visit calculates the numbers from the rows that questions, workflows and jobs leave behind. What each number means:
 [ADR 0013](../decisions/0013-dashboard-numbers.md).
 
 ## Health vs readiness
@@ -151,3 +164,4 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0011 — Two models](../decisions/0011-two-models.md)
 - [ADR 0012 — A second check of each answer](../decisions/0012-second-check.md)
 - [ADR 0013 — The numbers of the dashboard](../decisions/0013-dashboard-numbers.md)
+- [ADR 0014 — Controlled workflows](../decisions/0014-controlled-workflows.md)

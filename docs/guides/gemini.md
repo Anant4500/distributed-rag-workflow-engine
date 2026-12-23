@@ -56,7 +56,8 @@ Optional, for cost estimates: copy the current prices per million tokens from th
 **Why this model?** In [our first test](../benchmarks/gemini-first-use.md) it usually replied in 1 to 2 seconds. The larger
 `gemini-3.8-flash` needed 28 to 59 seconds on the free tier, and half of its calls failed.
 
-Apply it with `docker compose up -d --no-deps api`. Saving `.env` alone changes nothing. **From now on, questions really go to Google.**
+Apply it with `docker compose up -d --no-deps api workflow-worker`. Saving `.env` alone changes nothing. **From now on, questions really go to Google,
+and so do workflows, which send whole documents.** Always restart both containers: if they disagree, workflows stop with an error and send nothing.
 
 To test with made-up documents first, leave `LLM_PROVIDER=fake` and set only the key. Then use the script in the
 [evaluation README](../../backend/scripts/eval/README.md#ask-a-real-model). It sends at most 50 requests in total.
@@ -77,5 +78,5 @@ yellow privacy warning must be visible.
 
 ## Go back
 
-Set `LLM_PROVIDER=fake` and run `docker compose up -d --no-deps api`. If a key may have leaked, delete it in AI
+Set `LLM_PROVIDER=fake` and run `docker compose up -d --no-deps api workflow-worker`. If a key may have leaked, delete it in AI
 Studio.
