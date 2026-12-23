@@ -28,6 +28,12 @@ export function OrganizationLayout() {
             <NavLink to="members" className={tab}>
               Members
             </NavLink>
+            {/* Only hides the link; the server refuses members as well. */}
+            {organization.my_role !== 'member' && (
+              <NavLink to="analytics" className={tab}>
+                Analytics
+              </NavLink>
+            )}
           </nav>
         </div>
       )}

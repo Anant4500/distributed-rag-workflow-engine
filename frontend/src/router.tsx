@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 
 import { Layout } from './components/Layout'
 import { RequireAuth } from './features/auth/RequireAuth'
+import { AnalyticsPage } from './pages/AnalyticsPage'
 import { AuthPage } from './pages/AuthPage'
 import { ChatPage } from './pages/ChatPage'
 import { DocumentsPage } from './pages/DocumentsPage'
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
               { path: 'documents', element: <DocumentsPage /> },
               { path: 'chat/:conversationId?', element: <ChatPage /> },
               { path: 'members', element: <MembersPage /> },
+              { path: 'analytics', element: <AnalyticsPage /> },
             ],
           },
         ],

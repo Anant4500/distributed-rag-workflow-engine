@@ -3,11 +3,11 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **in development, Week 7 of 12.** Questions and answers with citations work (Week 5) and
+> Status: **in development, Week 8 of 12.** Questions and answers with citations work (Week 5) and
 > were [tried with a real model](docs/benchmarks/gemini-first-use.md). Vector, keyword and hybrid search are
 > built and [compared](docs/benchmarks/week6-retrieval.md) (Week 6); vector search is the default. A reranker was tried and rejected. Verified answers are
-> [reused](docs/decisions/0010-answer-cache.md) within one organization, and there are commands such as `/compare` (Week 7). Next: a
-> dashboard, controlled workflows, rate limits. Not deployed yet. See
+> [reused](docs/decisions/0010-answer-cache.md) within one organization, and there are commands such as `/compare` (Week 7). Owners and admins see
+> [how the app is used](docs/decisions/0013-dashboard-numbers.md) on a dashboard (Week 8). Next: controlled workflows, rate limits. Not deployed yet. See
 > [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
@@ -32,7 +32,7 @@ curl http://127.0.0.1:8000/health     # {"status":"ok"}         - process is ali
 curl http://127.0.0.1:8000/ready      # {"status":"ready",...}  - Postgres, Redis, storage reachable
 ```
 
-- Web app: <http://127.0.0.1:5173> (sign in, documents, chat, members, system status)
+- Web app: <http://127.0.0.1:5173> (sign in, documents, chat, members, analytics, system status)
 - API docs (Swagger UI): <http://127.0.0.1:8000/docs>
 - MinIO console: <http://127.0.0.1:9001> (log in with `S3_ACCESS_KEY` / `S3_SECRET_KEY` from `.env`)
 
@@ -116,6 +116,7 @@ docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation 
   document; off by default, and every change is logged ([ADR 0008](docs/decisions/0008-rag-and-llm-provider.md)).
 - Reused answers are kept apart per organization, and their passages are looked up again under row-level security
   ([ADR 0010](docs/decisions/0010-answer-cache.md)).
+- The dashboard is only for owners and admins, and shows no question, answer or name ([ADR 0013](docs/decisions/0013-dashboard-numbers.md)).
 - Citations show which passage an answer points to. They do **not** prove that the passage supports the
   answer: open the source to check.
 - **Not ready for public use yet:** login has no rate limiting, and there is no email verification

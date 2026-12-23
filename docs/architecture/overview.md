@@ -1,14 +1,14 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M6 — Reused answers and a second model**.
+> Living document. Updated at the end of each milestone. Current state: **M7 — Dashboard**.
 > Questions with citations (M4), search and its evaluation (M5) and Gemini (M5b) are complete. M6 added reused answers,
 > commands, a backup model and better passages. A reranker, automatic choosing between models and a second check of answers were
-> measured and are not used. The dashboard, workflows, rate limits and deployment are still open.
+> measured and are not used. M7 added the dashboard. Workflows, rate limits and deployment are still open.
 
 ## Components
 
 ```
-                React + TypeScript UI (Vite)          container: frontend (sign-in, documents, chat, members, status)
+                React + TypeScript UI (Vite)          container: frontend (sign-in, documents, chat, members, analytics, status)
                             |
                             v
                    FastAPI REST API  (backend/app)     container: api
@@ -109,6 +109,15 @@ Optional keyword search, merged with vector search (`RETRIEVAL_MODE=hybrid`):
 Commands and a second model, which is off by default: [ADR 0011](../decisions/0011-two-models.md).
 The second check, also off by default: [ADR 0012](../decisions/0012-second-check.md).
 
+## Dashboard
+
+```
+usage_logs, ingestion_jobs -> owner or admin? -> only this organization's rows (RLS) -> numbers of 7, 30 or 90 days
+```
+
+Nothing is counted in advance: each visit calculates the numbers from the rows that questions and jobs leave behind. What each number means:
+[ADR 0013](../decisions/0013-dashboard-numbers.md).
+
 ## Health vs readiness
 
 | Endpoint | Question it answers | Touches dependencies? |
@@ -141,3 +150,4 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0010 — Reusing answers](../decisions/0010-answer-cache.md)
 - [ADR 0011 — Two models](../decisions/0011-two-models.md)
 - [ADR 0012 — A second check of each answer](../decisions/0012-second-check.md)
+- [ADR 0013 — The numbers of the dashboard](../decisions/0013-dashboard-numbers.md)
