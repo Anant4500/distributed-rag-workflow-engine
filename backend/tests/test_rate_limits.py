@@ -115,7 +115,7 @@ class TestCounting:
             results = list(pool.map(lambda _: _allowed(limiter, limit), range(60)))
         assert results.count(True) == 10
 
-    def test_the_window_slides(self, limiter) -> None:
+    def test_the_window_slides(self, limiter, client) -> None:
         limit = Limit("test", "me", 2, 1)
         assert _allowed(limiter, limit)
         time.sleep(0.6)
@@ -124,6 +124,7 @@ class TestCounting:
         time.sleep(0.5)  # only the first one is older than a second now
         assert _allowed(limiter, limit)
         assert not _allowed(limiter, limit)
+        assert client.zcard(limit.key) == 2  # the first one is not kept for nothing
 
     def test_says_when_there_is_a_free_place(self, limiter, client) -> None:
         limit = Limit("test", "me", 2, 100)

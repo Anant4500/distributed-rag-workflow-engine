@@ -50,6 +50,9 @@ These have good defaults and are optional:
 | `LLM_TIMEOUT_SECONDS` | 45 | Limit for the whole call, at most 120 |
 | `LLM_THINKING_LEVEL` | low | `low`, `medium` or `high`. More takes longer and uses more tokens. Models before Gemini 3 refuse this setting |
 
+**Your daily limit.** All organizations share your key. In Google AI Studio, look up the requests per day (RPD) of the model, and set
+`LLM_REQUESTS_PER_DAY` a little lower. The default is 400 in 24 hours. Each organization may use 300 of them per day (`AI_REQUESTS_PER_DAY`): [ADR 0015](../decisions/0015-limits-and-safe-settings.md).
+
 Optional, for cost estimates: copy the current prices per million tokens from the pricing page into
 `LLM_INPUT_PRICE_PER_MILLION` and `LLM_OUTPUT_PRICE_PER_MILLION`.
 
@@ -69,7 +72,9 @@ yellow privacy warning must be visible.
 
 | Message | Meaning |
 |---|---|
-| Usage limit is reached | Free quota used up. Wait; the app does not try the same model again or switch to a paid plan |
+| Usage limit is reached | Free quota used up, or our own `LLM_REQUESTS_PER_DAY`. Wait; the app does not try the same model again or switch to a paid plan |
+| Your organization has used up its AI requests for today | `AI_REQUESTS_PER_DAY` is reached. Counting starts again at midnight UTC |
+| Too many questions | More than 10 in a minute or 100 in a day by one person |
 | Took too long | The limit for the whole call was reached. The request may still count for your quota |
 | Not set up correctly | Wrong key or model name, or not available in your region |
 | Could not be verified | The answer had a missing, wrong or broken citation, so it is not shown. It still counts for your quota |

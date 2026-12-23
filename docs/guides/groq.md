@@ -42,6 +42,8 @@ LLM_FREE_TIER=true
 | `GROQ_REASONING_EFFORT` | medium | `low`, `medium` or `high`. More takes longer and uses more tokens |
 | `LLM_TIMEOUT_SECONDS` | 45 | Limit for the whole call, for every provider |
 
+`GROQ_REQUESTS_PER_DAY` is our own limit for the whole app, 90 in 24 hours, a little less than the free plan allows.
+
 For cost estimates, use `GROQ_INPUT_PRICE_PER_MILLION` and `GROQ_OUTPUT_PRICE_PER_MILLION`.
 
 Apply it with `docker compose up -d --no-deps api workflow-worker`. **From now on, questions really go to Groq.** A key alone sends

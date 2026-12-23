@@ -1,16 +1,22 @@
 """What one organization, and the whole app, may use. See ADR 0015."""
 
+from uuid import UUID
+
 import pytest
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.errors import ConflictError
 from app.core.redis_client import create_redis_client
 from app.llm import get_llm, get_second_llm
 from app.llm.fake import FakeProvider
+from app.models import Role
+from app.security.dependencies import OrgContext
 from app.services import chat as chat_service
 from app.services import ingestion
 from app.services.answer_cache import get_answer_cache
-from app.services.budgets import AI_BUDGET_MESSAGE
+from app.services.budgets import AI_BUDGET_MESSAGE, check_space_for, is_ai_budget_used_up
 from app.services.embeddings import get_embedder
 from app.services.rate_limits import DAY, Limit, get_rate_limiter
 from app.services.storage import DocumentStorage
@@ -237,6 +243,26 @@ def test_budget_is_used_up_while_a_workflow_waits(
     assert (run["status"], run["error"]) == ("failed", AI_BUDGET_MESSAGE)
     assert run["steps"][-1]["provider"] is None  # nothing was sent
     assert len(spy.requests) == 1
+
+
+def test_each_organization_is_counted_alone_even_without_row_level_security(
+    tenants, use, add_document, budget, summarize, owner_engine
+) -> None:
+    """The owner of the tables sees all tenants, so here only our own filters protect."""
+    spy = use(SpyLLM())
+    document = add_document(tenants.alice, tenants.org_a)
+    assert _ask(tenants.alice, tenants.org_a).status_code == 201
+    assert summarize(tenants.alice, tenants.org_a, document).status_code == 201
+    summarize.work(spy)
+    budget(ai_requests_per_day=1, max_documents_per_organization=1)
+    alice = OrgContext(UUID(tenants.org_a), tenants.alice.id, Role.OWNER)
+    bob = OrgContext(UUID(tenants.org_b), tenants.bob.id, Role.OWNER)
+    with Session(owner_engine) as db:
+        assert is_ai_budget_used_up(db, alice)
+        assert not is_ai_budget_used_up(db, bob)
+        check_space_for(db, bob, 1)
+        with pytest.raises(ConflictError):
+            check_space_for(db, alice, 1)
 
 
 # --- The whole app --------------------------------------------------------------------------------

@@ -33,5 +33,5 @@
 - Registration reveals whether an email has an account. Hiding that needs email verification.
 - No email verification or password reset yet, so anyone can register someone else's address. An
   admin who adds people by email should keep that in mind.
-- No rate limiting on login yet. It is planned for Week 10 and **must exist before the app is public**.
+- Wrong passwords and new accounts are limited since 2026-12-23: [ADR 0015](0015-limits-and-safe-settings.md).
 - SameSite=Strict needs the frontend and API on the same site (for example `app.x.com`, `api.x.com`).

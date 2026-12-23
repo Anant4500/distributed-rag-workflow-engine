@@ -186,5 +186,5 @@ the similarity limit again. The database column holds 384 numbers; other sizes n
 - A fact in the middle of a long paragraph can be missed, such as the name of a person: the passage as a whole is then not
   similar enough to the question ([example](../benchmarks/passages.md#the-rule-and-how-it-went)).
 - No follow-up questions ("and for part-time staff?"), because earlier messages are not sent.
-- No rate limit per user yet (Week 10). One user can use up the provider's quota for everyone.
+- Questions per person and AI requests per organization are limited since 2026-12-23: [ADR 0015](0015-limits-and-safe-settings.md).
 - Answers appear all at once, not word by word.

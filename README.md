@@ -3,12 +3,13 @@
 Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
 processed asynchronously, and ask grounded questions with source citations.
 
-> Status: **in development, Week 9 of 12.** Questions and answers with citations work (Week 5) and
+> Status: **in development, Week 10 of 12.** Questions and answers with citations work (Week 5) and
 > were [tried with a real model](docs/benchmarks/gemini-first-use.md). Vector, keyword and hybrid search are
 > built and [compared](docs/benchmarks/week6-retrieval.md) (Week 6); vector search is the default. A reranker was tried and rejected. Verified answers are
 > [reused](docs/decisions/0010-answer-cache.md) within one organization, and there are commands such as `/compare` (Week 7). Owners and admins see
 > [how the app is used](docs/decisions/0013-dashboard-numbers.md) on a dashboard (Week 8). [Workflows](docs/decisions/0014-controlled-workflows.md) summarize or compare whole documents and write reports with sources (Week 9);
-they were [tried with Gemini](docs/benchmarks/workflows.md). Next: rate limits and security tests. Not deployed yet. See
+they were [tried with Gemini](docs/benchmarks/workflows.md). Requests are limited, organizations have budgets, and there is a list of [risks and their tests](docs/security.md)
+(Week 10). Next: going online and measuring. Not deployed yet. See
 > [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
@@ -90,6 +91,9 @@ uv run python -c "from worker.tasks.system import ping; print(ping.delay().get(t
 - **Frontend:** oxlint, TypeScript typecheck, production build, and a check that the generated API
   types match the backend's OpenAPI schema.
 
+[`.github/workflows/security.yml`](.github/workflows/security.yml) also runs every Monday. It looks for secrets in the whole history
+(gitleaks) and for packages with known security holes (`uv audit`, `npm audit`).
+
 ## Repository layout
 
 ```
@@ -121,7 +125,9 @@ docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation 
   limits again ([ADR 0014](docs/decisions/0014-controlled-workflows.md)). Results are private to the person who started them.
 - Citations show which passage an answer points to. They do **not** prove that the passage supports the
   answer: open the source to check.
-- **Not ready for public use yet:** login has no rate limiting, and there is no email verification
+- Wrong passwords, questions, uploads and workflows are limited, and each organization has a daily budget for real AI
+  ([ADR 0015](docs/decisions/0015-limits-and-safe-settings.md)).
+- [All risks with their controls and tests](docs/security.md), and what is **not** protected: for example, there is no email verification
   ([ADR 0004](docs/decisions/0004-authentication-tokens.md)).
 - The API and worker connect as `app_user`, which is not a superuser, cannot bypass row-level
   security and cannot alter the schema. Only migrations use the owner role ([ADR 0003](docs/decisions/0003-database-roles.md)).
