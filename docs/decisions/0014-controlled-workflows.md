@@ -1,6 +1,6 @@
 # ADR 0014 — Controlled workflows
 
-- Status: implemented. Tested with invented models and in test mode, not yet with a real AI model
+- Status: implemented. Tested with invented models, in test mode and with [seven cases on Gemini](../benchmarks/workflows.md)
 - Date: 2026-12-23
 
 ## Problem

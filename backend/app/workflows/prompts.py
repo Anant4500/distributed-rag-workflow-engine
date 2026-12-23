@@ -77,7 +77,9 @@ What each document states about the same thing, each statement with its own cita
 # What is the same
 What several documents state. Cite a source from each of them.
 # Only in one document
-Important things that the other documents do not mention at all.
+Important things that the other documents do not mention at all. If two documents state different
+things about the same subject, such as two prices, that belongs under "What is different". Do not
+repeat a point from the sections above.
 """
 
 
@@ -113,7 +115,8 @@ Rules:
 Task: write a report about the topic for somebody who has not read the documents.
 - Each section begins with a heading on its own line that starts with "# ". Write nothing before the
   first heading.
-- The first section is "# Overview": two to four sentences with the most important facts.
+- The first section is "# Overview": two to four sentences with the most important facts. Cite the
+  sources here as well, even if the same facts follow below. A section without citations is deleted.
 - Then write 1 to 6 sections, each about one aspect of the topic, with a short heading of your own.
   Write sentences, or points on their own lines that start with "- ".
 - If the sources do not answer something important about the topic, end with the section
