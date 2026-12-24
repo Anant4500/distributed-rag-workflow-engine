@@ -110,6 +110,23 @@ test('going back from a page that does not exist', async ({ page }) => {
   await expect(page).toHaveURL('/organizations')
 })
 
+test('"Go back" appears although the page itself stays the same', async ({ page }) => {
+  await signedIn(page, [])
+  await answer(page, 'GET /join-requests', 200, [])
+  await page.goto('/nothing')
+  await expect(page.getByRole('link', { name: 'Go to your organizations' })).toBeVisible()
+  // Away and to a missing page again, before React draws the page in between.
+  const between = await page.evaluate(() => {
+    document.querySelector<HTMLAnchorElement>('main a[href="/organizations"]')!.click()
+    const address = window.location.pathname
+    window.history.pushState({ idx: 2, key: 'x' }, '', '/nothing')
+    window.dispatchEvent(new PopStateEvent('popstate', { state: { idx: 2, key: 'x' } }))
+    return address
+  })
+  expect(between).toBe('/organizations')
+  await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
+})
+
 test('a mistake in the app shows a page and not technical text', async ({ page }) => {
   await signedIn(page, [organization('o1', 'Acme Corp')])
   await answer(page, 'GET /organizations/o1/members', 200, 'not a list') // the server never does this

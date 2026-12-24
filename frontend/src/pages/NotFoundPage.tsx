@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 
 import { buttonLook } from '../components/buttonLook'
 import { useAuth } from '../features/auth/AuthContext'
@@ -9,6 +9,8 @@ export function NotFoundPage() {
   const navigate = useNavigate()
   const isSignedIn = useAuth().status === 'signed-in'
   // The router counts the pages of this visit. Before the first one there is another website.
+  // React does not notice when the history changes, but it does when the location changes.
+  useLocation()
   const canGoBack = window.history.state?.idx > 0
   return (
     <Page phoneTitle="Page not found">
