@@ -2,7 +2,7 @@
 
 export const NOT_KNOWN = 'Not known'
 
-export const count = (value: number) => value.toLocaleString()
+export const count = (value: number) => value.toLocaleString('en-GB')
 
 /** "1 question", "2 questions" */
 export const counted = (value: number, noun: string) =>
@@ -10,7 +10,8 @@ export const counted = (value: number, noun: string) =>
 
 export function duration(ms: number | null): string {
   if (ms === null) return NOT_KNOWN
-  if (ms < 1000) return `${Math.round(ms)} ms`
+  if (ms < 5) return '< 0.01 s'
+  if (ms < 995) return `${(ms / 1000).toFixed(2)} s`
   const seconds = ms / 1000
   if (seconds < 59.95) return `${seconds.toFixed(1)} s`
   const whole = Math.round(seconds)
@@ -35,7 +36,7 @@ export function dollars(value: number | null): string {
 
 /** The server sends a plain date such as "2026-12-23". Without a time it would be read as UTC. */
 export const shortDay = (day: string) =>
-  new Date(`${day}T00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  new Date(`${day}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 const REASONS: Record<string, string> = {
   // Questions

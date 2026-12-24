@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.session import get_sessionmaker, set_tenant_context
-from app.models import Document, DocumentChunk, DocumentStatus, Organization, Role
+from app.models import Color, Document, DocumentChunk, DocumentStatus, Organization, Role
 from app.security.dependencies import OrgContext
 from app.services.embeddings import MODEL_DIMENSIONS, Embedder, get_embedder
 from app.services.ingestion import index_version
@@ -139,6 +139,7 @@ def add_corpus(
             id=context.organization_id,
             name="Evaluation",
             slug=f"evaluation-{uuid4()}",
+            color=Color.GREEN,
             join_code=new_join_code("Evaluation"),
         )
     )

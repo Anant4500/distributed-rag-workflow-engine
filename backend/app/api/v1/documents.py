@@ -33,7 +33,7 @@ def _error(code: str | None) -> str | None:
 
 
 def _document(context: OrgContext, row: service.DocumentRow) -> DocumentResponse:
-    document, uploader_email = row
+    document, uploader_name, uploader_email = row
     return DocumentResponse(
         id=document.id,
         filename=document.filename,
@@ -42,6 +42,7 @@ def _document(context: OrgContext, row: service.DocumentRow) -> DocumentResponse
         status=document.status,
         error=_error(document.error_code),
         is_outdated=service.is_outdated(document),
+        uploaded_by_name=uploader_name,
         uploaded_by_email=uploader_email,
         external_ai_allowed=document.external_ai_allowed,
         can_manage=service.can_manage(context, document),
@@ -78,9 +79,10 @@ def list_documents(
     db: DbSession,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
+    search: Annotated[str, Query(max_length=255)] = "",
 ) -> DocumentListResponse:
-    """Newest first."""
-    rows, total = service.list_documents(db, context, limit, offset)
+    """Newest first. `search` finds a part of the file name."""
+    rows, total = service.list_documents(db, context, limit, offset, search.strip())
     return DocumentListResponse(items=[_document(context, row) for row in rows], total=total)
 
 

@@ -1,26 +1,42 @@
-import { type FormEvent, type KeyboardEvent, useId, useRef, useState } from 'react'
+import { type FormEvent, type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react'
 
-import { Button } from '../../components/ui'
+import { Icon } from '../../components/Icon'
 import { COMMANDS, type Command, commandOf, commandProblem, suggestions, withCommand } from './commands'
 import type { AIInfo } from './queries'
 
-/** The question box, with a menu that opens after typing "/" and buttons that do the same. */
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
+
+/** A free AI may keep what it gets. This stands wherever a question can be asked. */
+export function FreeAIWarning({ info }: { info: AIInfo }) {
+  if (!info.is_external || !info.is_free_tier) return null
+  return <strong>Do not enter confidential or personal information. </strong>
+}
+
+/**
+ * The question box, with a menu that opens after typing "/" and buttons that do the same. A new chat
+ * has the most space, so its buttons also explain what they are for.
+ */
 export function QuestionForm({
   info,
   question,
   onChange,
   onSubmit,
   isBusy,
+  place,
+  hint,
 }: {
   info: AIInfo
   question: string
   onChange: (question: string) => void
   onSubmit: () => void
   isBusy: boolean
+  place: 'overview' | 'new chat' | 'chat'
+  hint: ReactNode
 }) {
+  const isStart = place === 'new chat'
+  const isLarge = place !== 'chat'
   const field = useRef<HTMLTextAreaElement>(null)
-  const menuId = useId()
-  const problemId = useId()
+  const id = useId()
   const [problem, setProblem] = useState<string | null>(null)
   const [selected, setSelected] = useState(0)
   const [isDismissed, setIsDismissed] = useState(false)
@@ -41,19 +57,8 @@ export function QuestionForm({
     field.current?.focus()
   }
 
-  function handleKey(event: KeyboardEvent) {
-    if (!isOpen) return
-    const steps: Record<string, number> = { ArrowDown: 1, ArrowUp: options.length - 1 }
-    const step = steps[event.key]
-    if (step !== undefined) setSelected((selected + step) % options.length)
-    else if (event.key === 'Escape') setIsDismissed(true)
-    else if (event.key === 'Enter' || event.key === 'Tab') choose(options[selected] ?? null)
-    else return
-    event.preventDefault()
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
+  function submit(event?: FormEvent) {
+    event?.preventDefault()
     if (isBusy || !question.trim()) return
     const found = commandProblem(question)
     setProblem(found)
@@ -61,83 +66,144 @@ export function QuestionForm({
     else onSubmit()
   }
 
+  function handleKey(event: KeyboardEvent) {
+    // While somebody writes Japanese, for example, Enter only chooses the characters.
+    if (event.nativeEvent.isComposing) return
+    if (isOpen) {
+      const steps: Record<string, number> = { ArrowDown: 1, ArrowUp: options.length - 1 }
+      const step = steps[event.key]
+      if (step !== undefined) setSelected((selected + step) % options.length)
+      else if (event.key === 'Escape') setIsDismissed(true)
+      else if (event.key === 'Enter' || event.key === 'Tab') choose(options[selected] ?? null)
+      else return
+    } else if (event.key === 'Enter' && !event.shiftKey && hasKeyboard()) {
+      submit()
+    } else {
+      return
+    }
+    event.preventDefault()
+  }
+
+  const commands = (look: string, content: (command: Command) => ReactNode) =>
+    info.commands.map((command) => (
+      <button
+        key={command}
+        type="button"
+        title={COMMANDS[command].description}
+        aria-pressed={command === current}
+        disabled={isBusy}
+        onClick={() => choose(command === current ? null : command)}
+        className={`cursor-pointer disabled:cursor-default ${FOCUS} ${look}`}
+      >
+        {content(command)}
+      </button>
+    ))
+
   return (
-    <form className="space-y-2 border-t border-slate-200 px-6 py-4" onSubmit={submit}>
-      <div className="flex items-end gap-3">
-        <div className="relative grow">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-slate-700">Your question</span>
-            <textarea
-              ref={field}
-              rows={2}
-              maxLength={2000}
-              required
-              value={question}
-              disabled={isBusy}
-              onChange={(event) => change(event.target.value)}
-              onKeyDown={handleKey}
-              onBlur={() => setIsDismissed(true)}
-              aria-autocomplete="list"
-              aria-controls={isOpen ? menuId : undefined}
-              aria-activedescendant={isOpen ? `${menuId}-${selected}` : undefined}
-              aria-invalid={problem !== null}
-              aria-describedby={problem ? problemId : undefined}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-2 focus:outline-blue-600"
-            />
-          </label>
-          {isOpen && (
-            <div className="absolute bottom-full left-0 z-10 mb-1 w-full max-w-md rounded-lg border border-slate-200 bg-white p-1 text-sm shadow-lg">
-              <ul id={menuId} role="listbox" aria-label="Commands">
-                {options.map((command, index) => (
-                  <li
-                    key={command}
-                    id={`${menuId}-${index}`}
-                    role="option"
-                    aria-selected={index === selected}
-                    // Not "click": the field would lose the focus first, which closes the menu.
-                    onMouseDown={(event) => {
-                      event.preventDefault()
-                      choose(command)
-                    }}
-                    onMouseEnter={() => setSelected(index)}
-                    className={`cursor-pointer rounded-md px-3 py-2 ${index === selected ? 'bg-slate-100' : ''}`}
-                  >
-                    <span className="font-medium">/{command}</span>{' '}
-                    <span className="text-slate-600">{COMMANDS[command].description}</span>
-                  </li>
-                ))}
-              </ul>
+    <form onSubmit={submit} className="shrink-0">
+      <div className="relative rounded-[1.125rem] bg-brand-tint pt-3.5 pb-3 has-[textarea:focus]:outline-2 has-[textarea:focus]:outline-brand">
+        <label htmlFor={`${id}-field`} className="sr-only">
+          Your question
+        </label>
+        <textarea
+          ref={field}
+          id={`${id}-field`}
+          rows={isLarge ? 2 : 1}
+          maxLength={2000}
+          required
+          placeholder="Ask a question about your documents"
+          value={question}
+          readOnly={isBusy}
+          onChange={(event) => change(event.target.value)}
+          onKeyDown={handleKey}
+          onBlur={() => setIsDismissed(true)}
+          aria-autocomplete="list"
+          aria-controls={isOpen ? `${id}-menu` : undefined}
+          aria-activedescendant={isOpen ? `${id}-${selected}` : undefined}
+          aria-invalid={problem !== null}
+          aria-describedby={problem ? `${id}-problem` : undefined}
+          className={`block field-sizing-content max-h-40 w-full resize-none bg-transparent px-5 outline-none placeholder:text-quiet read-only:text-quiet ${isLarge ? 'min-h-14.5' : 'min-h-7'}`}
+        />
+        {isOpen && (
+          <ul
+            id={`${id}-menu`}
+            role="listbox"
+            aria-label="Commands"
+            className={`absolute left-0 z-10 w-full max-w-110 rounded-2xl bg-white p-1.5 text-[0.9rem] shadow-[0_0.5rem_2rem_rgb(36_32_43/0.18)] ${isLarge ? 'top-full mt-2' : 'bottom-full mb-2'}`}
+          >
+            {options.map((command, index) => (
+              <li
+                key={command}
+                id={`${id}-${index}`}
+                role="option"
+                aria-selected={index === selected}
+                // Not "click": the field would lose the focus first, which closes the menu.
+                onMouseDown={(event) => {
+                  event.preventDefault()
+                  choose(command)
+                }}
+                onMouseEnter={() => setSelected(index)}
+                className="cursor-pointer rounded-xl px-3 py-2 aria-selected:bg-brand-tint"
+              >
+                <strong className="text-brand">/{command}</strong>{' '}
+                <span className="text-quiet">{COMMANDS[command].description}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-2 flex items-end gap-2 px-3">
+          {!isStart && (
+            <div role="group" aria-label="Commands" className="flex flex-wrap gap-2">
+              {commands(
+                'flex h-8.5 items-center gap-1.75 rounded-[0.625rem] bg-white px-3 text-[0.84rem] font-semibold text-ink/85 hover:text-brand aria-pressed:bg-brand aria-pressed:text-white',
+                (command) => (
+                  <>
+                    <Icon
+                      name={command}
+                      className={`size-4.25 max-sm:hidden ${command === current ? '' : 'text-brand'}`}
+                    />
+                    {COMMANDS[command].label}
+                  </>
+                ),
+              )}
             </div>
           )}
+          <button
+            type="submit"
+            aria-label="Ask"
+            title="Ask"
+            aria-disabled={isBusy}
+            className={`ml-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-brand text-white hover:bg-brand-deep aria-disabled:cursor-default aria-disabled:opacity-50 ${FOCUS}`}
+          >
+            <Icon name="send" />
+          </button>
         </div>
-        <Button type="submit" disabled={isBusy}>
-          Ask
-        </Button>
       </div>
       {problem && (
-        <p id={problemId} role="alert" className="text-sm text-red-700">
+        <p id={`${id}-problem`} role="alert" className="mt-2 pl-0.5 text-sm font-semibold text-danger">
           {problem}
         </p>
       )}
-      <div role="group" aria-label="Commands" className="flex flex-wrap gap-2">
-        {info.commands.map((command) => (
-          <button
-            key={command}
-            type="button"
-            title={COMMANDS[command].description}
-            aria-pressed={command === current}
-            disabled={isBusy}
-            onClick={() => choose(command === current ? null : command)}
-            className={`rounded-full border px-3 py-1 text-xs font-medium disabled:opacity-50 ${
-              command === current
-                ? 'border-slate-900 bg-slate-900 text-white'
-                : 'border-slate-300 text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            {COMMANDS[command].label}
-          </button>
-        ))}
-      </div>
+      <p className="mt-2.5 pl-0.5 text-[0.81rem] text-pretty text-quiet empty:hidden">{hint}</p>
+      {isStart && (
+        <div role="group" aria-label="Commands" className="mt-6 grid gap-3 sm:grid-cols-3">
+          {commands(
+            'flex flex-col items-start rounded-2xl p-4 text-left inset-ring-[1.5px] inset-ring-brand/20 hover:bg-brand-tint aria-pressed:bg-brand-tint aria-pressed:inset-ring-brand',
+            (command) => (
+              <>
+                <Icon name={command} className="mb-2 size-5 text-brand" />
+                <strong className="block text-[0.94rem]">{COMMANDS[command].label}</strong>
+                <span className="block text-[0.84rem] leading-normal text-quiet">
+                  {COMMANDS[command].description}
+                </span>
+              </>
+            ),
+          )}
+        </div>
+      )}
     </form>
   )
 }
+
+/** On a phone, Enter begins a new line, as people know it there. */
+const hasKeyboard = () => window.matchMedia('(pointer: fine)').matches

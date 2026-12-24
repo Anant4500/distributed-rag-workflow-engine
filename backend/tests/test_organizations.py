@@ -5,6 +5,8 @@ import threading
 import pytest
 from sqlalchemy import text
 
+from app.models import Color
+
 pytestmark = pytest.mark.integration
 
 
@@ -29,6 +31,40 @@ def test_creator_becomes_owner(new_user) -> None:
     body = alice.http.get(f"/api/v1/organizations/{org}").json()
     assert body["my_role"] == "owner"
     assert body["slug"].startswith("acme-inc-")
+
+
+def test_new_organizations_get_a_color_that_their_owner_sees_least(new_user) -> None:
+    alice, bob = new_user("alice"), new_user("bob")
+    of_bob = bob.create_org("Bob's")
+    assert bob.http.get(f"/api/v1/organizations/{of_bob}").json()["color"] == "green"
+    # Colors of others do not matter, but those of organizations that somebody has joined do.
+    assert bob.add_member(of_bob, alice.email).status_code == 201
+    for number in range(8):
+        alice.create_org(f"Acme {number}")
+    colors = [org["color"] for org in alice.http.get("/api/v1/organizations").json()]
+    assert colors[:3] == ["blue", "berry", "ochre"]  # in the order of the names
+    assert colors[7:] == ["green", "green"]  # there are only eight, so they start again
+    assert set(colors) == set(Color)
+
+
+def test_only_owners_change_the_color(team, owner_engine) -> None:
+    org, owner, admin, member, outsider = team
+    url = f"/api/v1/organizations/{org}"
+    before = member.http.get(url).json()["color"]
+    refused = [person.http.patch(url, json={"color": "teal"}) for person in (admin, member)]
+    assert [response.status_code for response in refused] == [403, 403]
+    assert outsider.http.patch(url, json={"color": "teal"}).status_code == 404  # as if unknown
+    assert owner.http.patch(url, json={"color": "#ff0000"}).status_code == 422
+    assert member.http.get(url).json()["color"] == before != "teal"
+
+    for _ in range(2):  # the second time, nothing changes
+        response = owner.http.patch(url, json={"color": "teal"})
+        assert response.status_code == 200
+        assert response.json()["color"] == "teal"
+    assert member.http.get(url).json()["color"] == "teal"
+    query = "SELECT actor_id FROM audit_logs WHERE action = 'organization.color_changed'"
+    with owner_engine.connect() as connection:
+        assert [str(actor) for actor in connection.scalars(text(query))] == [str(owner.id)]
 
 
 def test_member_cannot_perform_admin_actions(team) -> None:

@@ -1,7 +1,7 @@
 """Organizations and membership management.
 
 The dependency in each signature is the access rule: `CurrentUser` = signed in, `MemberContext` =
-active member of this organization, `AdminContext` = admin or owner.
+active member of this organization, `AdminContext` = admin or owner, `OwnerContext` = owner.
 """
 
 from uuid import UUID
@@ -14,12 +14,14 @@ from app.schemas.organizations import (
     MemberRoleUpdate,
     OrganizationCreate,
     OrganizationResponse,
+    OrganizationUpdate,
 )
 from app.security.dependencies import (
     AdminContext,
     CurrentUser,
     DbSession,
     MemberContext,
+    OwnerContext,
     RequestLimits,
 )
 from app.services import organizations as service
@@ -32,6 +34,7 @@ def _organization(organization: Organization, role: Role) -> OrganizationRespons
         id=organization.id,
         name=organization.name,
         slug=organization.slug,
+        color=organization.color,
         created_at=organization.created_at,
         my_role=role,
     )
@@ -66,6 +69,14 @@ def list_organizations(user: CurrentUser, db: DbSession) -> list[OrganizationRes
 @router.get("/{organization_id}")
 def read_organization(context: MemberContext, db: DbSession) -> OrganizationResponse:
     return _organization(service.get_organization(db, context), context.role)
+
+
+@router.patch("/{organization_id}")
+def update_organization(
+    body: OrganizationUpdate, context: OwnerContext, db: DbSession
+) -> OrganizationResponse:
+    """Change its color, which everybody in it sees."""
+    return _organization(service.change_color(db, context, body.color), context.role)
 
 
 @router.get("/{organization_id}/members")

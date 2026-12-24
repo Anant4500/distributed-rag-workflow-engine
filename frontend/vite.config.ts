@@ -1,6 +1,8 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+
+import { APP_NAME } from './src/brand.ts'
 
 // In development the browser only talks to the Vite server, which forwards API calls to FastAPI.
 // Same-origin requests mean no CORS issues in development, and no API URL baked into the bundle.
@@ -35,8 +37,15 @@ const proxy = {
   '/ready': apiTarget,
 }
 
+const appName: Plugin = {
+  name: 'app-name',
+  transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', APP_NAME),
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), appName],
+  // Never put small files into the CSS as `data:` addresses, which our security rules refuse.
+  build: { assetsInlineLimit: 0 },
   server: {
     port: 5173,
     strictPort: true,

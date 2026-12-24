@@ -50,7 +50,7 @@ jobs:
         run: docker compose down -v
 
   frontend:
-    name: Frontend (lint, typecheck, build, API types up to date)
+    name: Frontend (lint, typecheck, build, browser tests, API types up to date)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -69,6 +69,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      # In the Chrome that GitHub's machines already have.
+      - run: npm test
 
       # The frontend's API types are generated from the backend's OpenAPI schema. Regenerate both
       # and fail if they differ from what is committed (someone changed the API without

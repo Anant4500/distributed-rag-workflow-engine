@@ -1,7 +1,8 @@
-# distributed-rag-workflow-engine
+# Evidoc
 
-Multi-tenant RAG and agentic workflow engine: organizations upload private documents, which are
-processed asynchronously, and ask grounded questions with source citations.
+A distributed multi-tenant RAG and agentic workflow engine. Organizations upload private documents, which
+are processed asynchronously, and ask questions. Every answer shows the passages it comes from: the name
+stands for evidence and documents.
 
 > Status: **in development, Week 10 of 12.** Questions and answers with citations work (Week 5) and
 > were [tried with a real model](docs/benchmarks/gemini-first-use.md). Vector, keyword and hybrid search are

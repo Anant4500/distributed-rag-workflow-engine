@@ -29,13 +29,14 @@ from app.services.storage import DocumentStorage
 
 logger = logging.getLogger(__name__)
 
-DocumentRow = tuple[Document, str | None]  # a document and its uploader's email
+# A document, and the name and email of the person who uploaded it.
+DocumentRow = tuple[Document, str | None, str | None]
 
 
 def _select_documents(context: OrgContext):
     # Explicit filter in addition to RLS: two independent layers (ADR 0005).
     return (
-        select(Document, User.email)
+        select(Document, User.name, User.email)
         .outerjoin(User, User.id == Document.uploaded_by)
         .where(Document.organization_id == context.organization_id)
     )
@@ -106,34 +107,32 @@ def _discard(storage: DocumentStorage, key: str) -> None:
 
 
 def list_documents(
-    db: Session, context: OrgContext, limit: int, offset: int
+    db: Session, context: OrgContext, limit: int, offset: int, search: str = ""
 ) -> tuple[list[DocumentRow], int]:
-    total = db.scalar(
-        select(func.count())
-        .select_from(Document)
-        .where(Document.organization_id == context.organization_id)
-    )
+    """Newest first. `search` is a part of the file name, in capital or small letters."""
+    found = _select_documents(context)
+    if search:
+        # `autoescape`: "%" and "_" are ordinary characters of a name here, and not wildcards.
+        found = found.where(Document.filename.icontains(search, autoescape=True))
+    total = db.scalar(select(func.count()).select_from(found.subquery()))
     rows = db.execute(
-        _select_documents(context)
-        .order_by(Document.created_at.desc(), Document.id)
-        .limit(limit)
-        .offset(offset)
+        found.order_by(Document.created_at.desc(), Document.id).limit(limit).offset(offset)
     )
-    return [(document, email) for document, email in rows], total or 0
+    return [(document, name, email) for document, name, email in rows], total or 0
 
 
 def get_document(db: Session, context: OrgContext, document_id: uuid.UUID) -> DocumentRow:
     row = db.execute(_select_documents(context).where(Document.id == document_id)).one_or_none()
     if row is None:
         raise NotFoundError("document_not_found", "Document not found.")
-    return row[0], row[1]
+    return row[0], row[1], row[2]
 
 
 def create_download_url(
     db: Session, storage: DocumentStorage, context: OrgContext, document_id: uuid.UUID
 ) -> str:
     """Return a short-lived link. Anyone holding it can download the file until it expires."""
-    document, _ = get_document(db, context, document_id)
+    document, *_ = get_document(db, context, document_id)
     url = storage.signed_download_url(document.storage_key, document.filename, document.mime_type)
     record_audit(db, context, "document.download", "document", document_id)
     db.commit()
@@ -171,7 +170,7 @@ def _lock_managed_document(db: Session, context: OrgContext, document_id: uuid.U
 def get_status(
     db: Session, context: OrgContext, document_id: uuid.UUID
 ) -> tuple[Document, IngestionJob | None, int]:
-    document, _ = get_document(db, context, document_id)
+    document, *_ = get_document(db, context, document_id)
     return document, ingestion.latest_job(db, document), ingestion.count_chunks(db, document)
 
 

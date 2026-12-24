@@ -249,6 +249,21 @@
         "title": "CitationResponse",
         "type": "object"
       },
+      "Color": {
+        "description": "Shows people where they are. The website knows what each one looks like.",
+        "enum": [
+          "green",
+          "blue",
+          "berry",
+          "ochre",
+          "teal",
+          "violet",
+          "rust",
+          "olive"
+        ],
+        "title": "Color",
+        "type": "string"
+      },
       "Command": {
         "enum": [
           "compare",
@@ -539,6 +554,17 @@
               }
             ],
             "title": "Uploaded By Email"
+          },
+          "uploaded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded By Name"
           }
         },
         "required": [
@@ -549,6 +575,7 @@
           "status",
           "error",
           "is_outdated",
+          "uploaded_by_name",
           "uploaded_by_email",
           "external_ai_allowed",
           "can_manage",
@@ -782,6 +809,9 @@
             "title": "Has Account",
             "type": "boolean"
           },
+          "organization_color": {
+            "$ref": "#/components/schemas/Color"
+          },
           "organization_name": {
             "title": "Organization Name",
             "type": "string"
@@ -792,6 +822,7 @@
         },
         "required": [
           "organization_name",
+          "organization_color",
           "email",
           "role",
           "has_account",
@@ -973,6 +1004,9 @@
             "title": "Id",
             "type": "string"
           },
+          "organization_color": {
+            "$ref": "#/components/schemas/Color"
+          },
           "organization_name": {
             "title": "Organization Name",
             "type": "string"
@@ -984,6 +1018,7 @@
         "required": [
           "id",
           "organization_name",
+          "organization_color",
           "status",
           "created_at"
         ],
@@ -1264,6 +1299,9 @@
       },
       "OrganizationResponse": {
         "properties": {
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1290,10 +1328,23 @@
           "id",
           "name",
           "slug",
+          "color",
           "created_at",
           "my_role"
         ],
         "title": "OrganizationResponse",
+        "type": "object"
+      },
+      "OrganizationUpdate": {
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          }
+        },
+        "required": [
+          "color"
+        ],
+        "title": "OrganizationUpdate",
         "type": "object"
       },
       "Outcomes": {
@@ -2770,6 +2821,63 @@
         "tags": [
           "organizations"
         ]
+      },
+      "patch": {
+        "description": "Change its color, which everybody in it sees.",
+        "operationId": "update_organization_api_v1_organizations__organization_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Organization",
+        "tags": [
+          "organizations"
+        ]
       }
     },
     "/api/v1/organizations/{organization_id}/ai-info": {
@@ -3260,7 +3368,7 @@
     },
     "/api/v1/organizations/{organization_id}/documents": {
       "get": {
-        "description": "Newest first.",
+        "description": "Newest first. `search` finds a part of the file name.",
         "operationId": "list_documents_api_v1_organizations__organization_id__documents_get",
         "parameters": [
           {
@@ -3295,6 +3403,17 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 255,
+              "title": "Search",
+              "type": "string"
             }
           }
         ],

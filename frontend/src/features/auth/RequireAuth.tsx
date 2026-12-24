@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 
-import { Button, ErrorNote } from '../../components/ui'
+import { MainButton, Problem } from '../../components/fields'
+import { Page } from '../frame/Page'
 import { useAuth } from './AuthContext'
 
 /**
@@ -11,13 +12,21 @@ export function RequireAuth() {
   const { status, hasSignedOut, retry } = useAuth()
   const location = useLocation()
 
-  if (status === 'loading') return <p className="text-sm text-slate-500">Loading…</p>
+  if (status === 'loading') {
+    return (
+      <Page>
+        <p className="appears-late text-quiet">Loading…</p>
+      </Page>
+    )
+  }
   if (status === 'error') {
     return (
-      <div className="space-y-3">
-        <ErrorNote>Can't reach the server.</ErrorNote>
-        <Button onClick={retry}>Try again</Button>
-      </div>
+      <Page title="No connection">
+        <div className="max-w-107 space-y-4">
+          <Problem>The server cannot be reached.</Problem>
+          <MainButton onClick={retry}>Try again</MainButton>
+        </div>
+      </Page>
     )
   }
   if (status === 'signed-out') {

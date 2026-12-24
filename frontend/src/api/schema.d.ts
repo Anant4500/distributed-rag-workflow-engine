@@ -234,7 +234,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Organization
+         * @description Change its color, which everybody in it sees.
+         */
+        patch: operations["update_organization_api_v1_organizations__organization_id__patch"];
         trace?: never;
     };
     "/api/v1/organizations/{organization_id}/ai-info": {
@@ -347,7 +351,7 @@ export interface paths {
         };
         /**
          * List Documents
-         * @description Newest first.
+         * @description Newest first. `search` finds a part of the file name.
          */
         get: operations["list_documents_api_v1_organizations__organization_id__documents_get"];
         put?: never;
@@ -901,6 +905,12 @@ export interface components {
             snippet: string | null;
         };
         /**
+         * Color
+         * @description Shows people where they are. The website knows what each one looks like.
+         * @enum {string}
+         */
+        Color: "green" | "blue" | "berry" | "ochre" | "teal" | "violet" | "rust" | "olive";
+        /**
          * Command
          * @enum {string}
          */
@@ -1014,6 +1024,8 @@ export interface components {
             status: components["schemas"]["DocumentStatus"];
             /** Uploaded By Email */
             uploaded_by_email: string | null;
+            /** Uploaded By Name */
+            uploaded_by_name: string | null;
         };
         /**
          * DocumentStatus
@@ -1099,6 +1111,7 @@ export interface components {
             expires_at: string;
             /** Has Account */
             has_account: boolean;
+            organization_color: components["schemas"]["Color"];
             /** Organization Name */
             organization_name: string;
             role: components["schemas"]["Role"];
@@ -1184,6 +1197,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            organization_color: components["schemas"]["Color"];
             /** Organization Name */
             organization_name: string;
             status: components["schemas"]["JoinRequestStatus"];
@@ -1300,6 +1314,7 @@ export interface components {
         };
         /** OrganizationResponse */
         OrganizationResponse: {
+            color: components["schemas"]["Color"];
             /**
              * Created At
              * Format: date-time
@@ -1315,6 +1330,10 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** OrganizationUpdate */
+        OrganizationUpdate: {
+            color: components["schemas"]["Color"];
         };
         /**
          * Outcomes
@@ -2075,6 +2094,41 @@ export interface operations {
             };
         };
     };
+    update_organization_api_v1_organizations__organization_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     read_ai_info_api_v1_organizations__organization_id__ai_info_get: {
         parameters: {
             query?: never;
@@ -2346,6 +2400,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                search?: string;
             };
             header?: never;
             path: {

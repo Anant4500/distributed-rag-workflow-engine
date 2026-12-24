@@ -56,6 +56,7 @@ def look_up_invitation(
     found, has_account = service.look_up_invitation(db, body.secret)
     return InvitationPreview(
         organization_name=found.organization.name,
+        organization_color=found.organization.color,
         email=found.invitation.email,
         role=found.invitation.role,
         has_account=has_account,
@@ -97,6 +98,7 @@ def accept_invitation(
         id=organization.id,
         name=organization.name,
         slug=organization.slug,
+        color=organization.color,
         created_at=organization.created_at,
         my_role=role,
     )

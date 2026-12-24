@@ -109,3 +109,25 @@ def test_existing_organizations_get_an_id_and_people_stay(clean_db, owner_engine
         assert people == [("carol@example.com", "hash", None)]
         roles = conn.execute(text("SELECT role, status FROM memberships")).all()
         assert roles == [("admin", "active")] * 3
+
+
+def test_existing_organizations_get_different_colors(clean_db, owner_engine) -> None:
+    command.downgrade(alembic_config(), "0010_joining")
+    try:
+        with owner_engine.begin() as conn:
+            for number in range(9):
+                conn.execute(
+                    text(
+                        "INSERT INTO organizations (id, name, slug, join_code, created_at) VALUES "
+                        "(gen_random_uuid(), 'Acme', :slug, :slug, now() + :number * interval '1s')"
+                    ),
+                    {"slug": f"acme-{number}", "number": number},
+                )
+    finally:
+        command.upgrade(alembic_config(), "head")
+    with owner_engine.connect() as conn:
+        rows = conn.execute(text("SELECT color FROM organizations ORDER BY created_at"))
+        colors = list(rows.scalars())
+    assert colors[:4] == ["green", "blue", "berry", "ochre"]
+    assert len(set(colors[:8])) == 8
+    assert colors[8] == colors[0]  # there are only eight

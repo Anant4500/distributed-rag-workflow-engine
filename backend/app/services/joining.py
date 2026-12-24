@@ -27,6 +27,7 @@ from app.core.errors import (
 )
 from app.db.session import set_tenant_context
 from app.models import (
+    Color,
     Invitation,
     JoinRequest,
     JoinRequestStatus,
@@ -361,6 +362,7 @@ def accept_invitation(
 class MyRequest:
     id: uuid.UUID
     organization_name: str
+    organization_color: Color
     status: JoinRequestStatus
     created_at: datetime
 
@@ -414,7 +416,9 @@ def request_to_join(db: Session, user: User, typed_code: str) -> MyRequest:
             "already_requested", "You have asked already. Please wait for the decision."
         ) from exc
     db.refresh(request)
-    return MyRequest(request.id, organization.name, request.status, request.created_at)
+    return MyRequest(
+        request.id, organization.name, organization.color, request.status, request.created_at
+    )
 
 
 def _already_member(membership: Membership) -> AppError:
@@ -431,7 +435,13 @@ def my_requests(db: Session) -> list[MyRequest]:
     knows who that is from the session, not from an argument."""
     rows = db.execute(text("SELECT * FROM app_my_join_requests()"))
     return [
-        MyRequest(row.id, row.organization_name, JoinRequestStatus(row.status), row.created_at)
+        MyRequest(
+            row.id,
+            row.organization_name,
+            Color(row.organization_color),
+            JoinRequestStatus(row.status),
+            row.created_at,
+        )
         for row in rows
     ]
 

@@ -25,12 +25,26 @@ class MembershipStatus(enum.StrEnum):
     SUSPENDED = "suspended"
 
 
+class Color(enum.StrEnum):
+    """Shows people where they are. The website knows what each one looks like."""
+
+    GREEN = "green"
+    BLUE = "blue"
+    BERRY = "berry"
+    OCHRE = "ochre"
+    TEAL = "teal"
+    VIOLET = "violet"
+    RUST = "rust"
+    OLIVE = "olive"
+
+
 class Organization(Base):
     __tablename__ = "organizations"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(100))
     slug: Mapped[str] = mapped_column(String(120), unique=True)
+    color: Mapped[Color] = mapped_column(text_enum(Color))
     # The "organization ID" that people enter once to join, such as "ACME-7K3P-9QXM".
     join_code: Mapped[str] = mapped_column(String(20), unique=True)
     # Whether people without an invitation may ask to join with it.

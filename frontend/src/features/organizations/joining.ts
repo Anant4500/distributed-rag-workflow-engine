@@ -5,6 +5,7 @@ import { api, type Schema, unwrap } from '../../api/client'
 export type Invited = Schema<'InvitedResponse'>
 export type Invitation = Schema<'InvitationResponse'>
 export type Waiting = Schema<'WaitingResponse'>
+export type MyRequest = Schema<'JoinRequestResponse'>
 
 const MY_REQUESTS = ['join-requests']
 const JOINING_PATH = '/api/v1/organizations/{organization_id}/joining'
@@ -18,12 +19,12 @@ export const invitationLink = (secret: string) => `${window.location.origin}/inv
 // --- For people who join ------------------------------------------------------------------------
 
 /** What a link is for. Asked only once, because each time counts. */
-export function useInvitation(secret: string) {
+export function useInvitation(secret: string, enabled: boolean) {
   return useQuery({
     queryKey: ['invitation', secret],
     queryFn: async () =>
       unwrap(await api.POST('/api/v1/invitations/look-up', { body: { secret } })),
-    enabled: secret !== '',
+    enabled,
     retry: false,
     staleTime: Infinity,
   })

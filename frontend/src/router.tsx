@@ -1,51 +1,58 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter } from 'react-router'
 
-import { Layout } from './components/Layout'
 import { RequireAuth } from './features/auth/RequireAuth'
+import { Frame } from './features/frame/Frame'
+import { RequireOrganization } from './features/organizations/RequireOrganization'
 import { AccountPage } from './pages/AccountPage'
 import { AnalyticsPage } from './pages/AnalyticsPage'
 import { AuthPage } from './pages/AuthPage'
 import { ChatPage } from './pages/ChatPage'
+import { CrashPage } from './pages/CrashPage'
 import { DocumentsPage } from './pages/DocumentsPage'
-import { HomePage } from './pages/HomePage'
 import { InvitationPage } from './pages/InvitationPage'
 import { MembersPage } from './pages/MembersPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { OrganizationLayout } from './pages/OrganizationLayout'
 import { OrganizationsPage } from './pages/OrganizationsPage'
+import { OverviewPage } from './pages/OverviewPage'
+import { StartPage } from './pages/StartPage'
 import { StatusPage } from './pages/StatusPage'
 import { WorkflowsPage } from './pages/WorkflowsPage'
 
 export const router = createBrowserRouter([
   {
-    element: <Layout />,
+    errorElement: <CrashPage />,
     children: [
-      { path: '/status', element: <StatusPage /> },
+      { path: '/', element: <StartPage /> },
       // The keys make React reset the form when switching between the two pages.
       { path: '/login', element: <AuthPage key="login" mode="login" /> },
       { path: '/register', element: <AuthPage key="register" mode="register" /> },
       { path: '/invitation', element: <InvitationPage /> },
       {
-        element: <RequireAuth />,
+        element: <Frame />,
         children: [
-          { index: true, element: <HomePage /> },
-          { path: '/account', element: <AccountPage /> },
-          { path: '/organizations', element: <OrganizationsPage /> },
+          { path: '/status', element: <StatusPage /> },
           {
-            path: '/organizations/:organizationId',
-            element: <OrganizationLayout />,
+            element: <RequireAuth />,
             children: [
-              { index: true, element: <Navigate to="documents" replace /> },
-              { path: 'documents', element: <DocumentsPage /> },
-              { path: 'chat/:conversationId?', element: <ChatPage /> },
-              { path: 'workflows/:runId?', element: <WorkflowsPage /> },
-              { path: 'members', element: <MembersPage /> },
-              { path: 'analytics', element: <AnalyticsPage /> },
+              { path: '/account', element: <AccountPage /> },
+              { path: '/organizations', element: <OrganizationsPage /> },
+              {
+                path: '/organizations/:organizationId',
+                element: <RequireOrganization />,
+                children: [
+                  { index: true, element: <OverviewPage /> },
+                  { path: 'documents/:documentId?', element: <DocumentsPage /> },
+                  { path: 'chat/:conversationId?', element: <ChatPage /> },
+                  { path: 'workflows/:runId?', element: <WorkflowsPage /> },
+                  { path: 'members/invite?', element: <MembersPage /> },
+                  { path: 'analytics', element: <AnalyticsPage /> },
+                ],
+              },
             ],
           },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ])

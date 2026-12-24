@@ -13,6 +13,7 @@ out a role as high as their own. An organization always keeps at least one owner
 import re
 import secrets
 import uuid
+from collections import Counter
 from datetime import UTC, datetime
 
 from sqlalchemy import delete, func, select, update
@@ -22,6 +23,7 @@ from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.db.session import set_tenant_context
 from app.models import (
     AuditLog,
+    Color,
     Invitation,
     JoinRequest,
     JoinRequestStatus,
@@ -56,14 +58,25 @@ def _make_slug(name: str) -> str:
     return f"{base}-{secrets.token_hex(4)}"
 
 
+def _choose_color(db: Session, user_id: uuid.UUID) -> Color:
+    """The color that this person sees least so far, so that they can tell organizations apart."""
+    used = Counter(organization.color for organization, _role in list_organizations(db, user_id))
+    return min(Color, key=lambda color: used[color])  # the first one, if there are several
+
+
 def create_organization(db: Session, user_id: uuid.UUID, name: str) -> tuple[Organization, Role]:
     """Create an organization and make its creator the owner, in one transaction."""
-    organization = Organization(
-        id=uuid.uuid4(), name=name, slug=_make_slug(name), join_code=new_join_code(name)
-    )
+    organization_id = uuid.uuid4()
     # Safe without a membership check: this ID was generated just now, so nobody's data has it.
-    set_tenant_context(db, user_id=user_id, organization_id=organization.id)
-    context = OrgContext(organization.id, user_id, Role.OWNER)
+    set_tenant_context(db, user_id=user_id, organization_id=organization_id)
+    context = OrgContext(organization_id, user_id, Role.OWNER)
+    organization = Organization(
+        id=organization_id,
+        name=name,
+        slug=_make_slug(name),
+        color=_choose_color(db, user_id),
+        join_code=new_join_code(name),
+    )
     db.add(organization)
     db.flush()
     db.add(Membership(organization_id=organization.id, user_id=user_id, role=Role.OWNER))
@@ -86,6 +99,15 @@ def get_organization(db: Session, context: OrgContext) -> Organization:
     organization = db.get(Organization, context.organization_id)
     if organization is None:
         raise NotFoundError("organization_not_found", "Organization not found.")
+    return organization
+
+
+def change_color(db: Session, context: OrgContext, color: Color) -> Organization:
+    organization = get_organization(db, context)
+    if organization.color != color:
+        organization.color = color
+        record_audit(db, context, "organization.color_changed", "organization", organization.id)
+        db.commit()
     return organization
 
 

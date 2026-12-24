@@ -36,6 +36,7 @@ WHO_MAY = {
     "GET /api/v1/organizations": SIGNED_IN,
     "POST /api/v1/organizations": SIGNED_IN,
     f"GET {ORG}": MEMBER,
+    f"PATCH {ORG}": OWNER,
     f"GET {ORG}/members": MEMBER,
     f"GET {ORG}/joining": ADMIN,
     f"PATCH {ORG}/joining": OWNER,

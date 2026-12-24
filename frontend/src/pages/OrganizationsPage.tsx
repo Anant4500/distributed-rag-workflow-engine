@@ -1,156 +1,210 @@
-import { Link, useNavigate } from 'react-router'
+import { type ReactNode, useState } from 'react'
 
-import { Button, Card, ErrorNote, SuccessNote, TextField } from '../components/ui'
-import { useMyRequestActions, useMyRequests } from '../features/organizations/joining'
-import { useCreateOrganization, useOrganizations } from '../features/organizations/queries'
+import { buttonLook } from '../components/buttonLook'
+import { Columns, SidePanel } from '../components/Columns'
+import { Problem } from '../components/fields'
+import { Icon } from '../components/Icon'
+import { Sheet } from '../components/Modal'
+import { useIsWide } from '../components/useIsWide'
+import { useAuth } from '../features/auth/AuthContext'
+import { Page } from '../features/frame/Page'
+import { PART } from '../features/organizations/headings'
+import { type MyRequest, useMyRequests } from '../features/organizations/joining'
+import { CreateForm, JoinForm } from '../features/organizations/JoinOrCreate'
+import { RequestList, WaitingCard } from '../features/organizations/MyRequests'
+import { OrganizationCard } from '../features/organizations/OrganizationCard'
+import { type Organization, useOrganizations } from '../features/organizations/queries'
+
+const JOIN_NOTE = 'You get the ID from the organization. An owner or admin then accepts or rejects you.'
+const CREATE_NOTE = 'You become its owner. It gets its own ID and its own color.'
 
 export function OrganizationsPage() {
-  const { data: requests } = useMyRequests()
-  const isWaiting = requests?.some((request) => request.status === 'waiting') ?? false
+  const { data: requests = [], isPending } = useMyRequests()
+  const isWaiting = requests.some((request) => request.status === 'waiting')
   // While somebody waits, the organization can appear here at any moment.
-  const { data: organizations, error, isPending } = useOrganizations(isWaiting ? 15_000 : false)
+  const { data: organizations, error } = useOrganizations(isWaiting ? 15_000 : false)
 
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Your organizations</h1>
-      <Card>
-        {isPending && <p className="text-sm text-slate-500">Loading…</p>}
-        {error && <ErrorNote>{error.message}</ErrorNote>}
-        {organizations?.length === 0 && (
-          <p className="text-sm text-slate-600">
-            You're not in an organization yet. If you have an invitation link, open it. Otherwise,
-            join with an organization ID or create a new organization below.
-          </p>
+  if (organizations?.length) {
+    return <YourOrganizations organizations={organizations} requests={requests} />
+  }
+  if (!organizations || isPending) {
+    return (
+      <Page title="Your organizations" phoneTitle="Organizations">
+        {error ? (
+          <Problem>{error.message}</Problem>
+        ) : (
+          <p className="appears-late text-quiet">Loading…</p>
         )}
-        <ul className="divide-y divide-slate-100">
-          {organizations?.map((organization) => (
-            <li key={organization.id} className="flex items-center justify-between py-3 text-sm">
-              <Link
-                to={`/organizations/${organization.id}`}
-                className="font-medium text-blue-700 hover:underline"
-              >
-                {organization.name}
-              </Link>
-              <span className="text-slate-500">{organization.my_role}</span>
+      </Page>
+    )
+  }
+  return <Welcome requests={requests} />
+}
+
+function YourOrganizations({
+  organizations,
+  requests,
+}: {
+  organizations: Organization[]
+  requests: MyRequest[]
+}) {
+  const isWide = useIsWide()
+  const [open, setOpen] = useState<'join' | 'create' | null>(null) // on a smaller screen
+  const note = (text: string) => (
+    <p className="mt-3 text-[0.84rem] leading-normal text-pretty text-quiet">{text}</p>
+  )
+  const join = (
+    <>
+      <JoinForm />
+      {note(JOIN_NOTE)}
+    </>
+  )
+  const create = (
+    <>
+      <CreateForm hasLabel look={isWide ? 'light' : 'main'} />
+      {note(CREATE_NOTE)}
+    </>
+  )
+  return (
+    <Page title="Your organizations" phoneTitle="Organizations">
+      <Columns
+        side={
+          isWide && (
+            <SidePanel label="Another organization">
+              <section>
+                <h2 className={`mb-3.5 ${PART}`}>Join an organization</h2>
+                {join}
+              </section>
+              <section className="mt-6.5 border-t border-brand/20 pt-6">
+                <h2 className={`mb-3.5 ${PART}`}>Create a new one</h2>
+                {create}
+              </section>
+            </SidePanel>
+          )
+        }
+      >
+        <ul aria-label="Your organizations" className="grid gap-3 md:grid-cols-2 md:gap-4">
+          {organizations.map((organization) => (
+            <li key={organization.id} className="grid min-w-0">
+              <OrganizationCard organization={organization} />
             </li>
           ))}
         </ul>
-      </Card>
-      <JoinCard />
-      <CreateCard />
-    </div>
+        {!isWide && (
+          <div className="mt-4.5 grid grid-cols-2 gap-2.5 md:max-w-120">
+            <button type="button" onClick={() => setOpen('join')} className={buttonLook('main')}>
+              Join another
+            </button>
+            <button type="button" onClick={() => setOpen('create')} className={buttonLook('light')}>
+              Create one
+            </button>
+          </div>
+        )}
+        <div className="mt-8.5 empty:hidden">
+          {requests.length > 0 && <RequestList requests={requests} />}
+        </div>
+      </Columns>
+      {!isWide && open === 'join' && (
+        <Sheet title="Join an organization" onClose={() => setOpen(null)}>
+          {join}
+        </Sheet>
+      )}
+      {!isWide && open === 'create' && (
+        <Sheet title="Create an organization" onClose={() => setOpen(null)}>
+          {create}
+        </Sheet>
+      )}
+    </Page>
   )
 }
 
-/** Asking to join without an invitation, and what became of earlier requests. */
-function JoinCard() {
-  const { data: requests } = useMyRequests()
-  const { ask, takeBack } = useMyRequestActions()
-  const error = ask.error ?? takeBack.error
-  // Only until somebody decides, which can happen while this page is open.
-  const asked = requests?.find(({ id, status }) => id === ask.data?.id && status === 'waiting')
-
+/** For people who are in no organization yet. */
+function Welcome({ requests }: { requests: MyRequest[] }) {
+  const { user } = useAuth()
+  const waiting = requests.filter((request) => request.status === 'waiting')
+  const rejected = requests.filter((request) => request.status !== 'waiting')
+  const isWaiting = waiting.length > 0
   return (
-    <Card>
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const form = event.currentTarget
-          takeBack.reset()
-          ask.mutate(String(new FormData(form).get('code')), { onSuccess: () => form.reset() })
-        }}
+    <Page phoneTitle="Organizations">
+      <div
+        className={`mx-auto max-w-190 lg:pb-8 ${isWaiting ? 'lg:pt-[12dvh]' : 'lg:pt-[min(28dvh,16rem)]'}`}
       >
-        <div className="min-w-56 grow">
-          <TextField
-            label="Join with an organization ID"
-            name="code"
-            placeholder="ACME-7K3P-9QXM"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={60}
-            required
-          />
+        <h1 className="font-display text-[1.875rem] leading-[1.12] font-bold tracking-[-0.02em] wrap-anywhere lg:text-[2.625rem]">
+          Welcome{user?.name && `, ${user.name}`}
+        </h1>
+        <p className="mt-1.5 mb-5 text-[0.94rem] text-pretty text-quiet lg:mt-2.25 lg:mb-7.5 lg:text-[1.06rem]">
+          {isWaiting
+            ? 'Somebody has to accept you first.'
+            : 'You are not in an organization yet. Join the one you work for, or create your own.'}
+        </p>
+        {isWaiting && (
+          <div className="mb-8 space-y-4">
+            {waiting.map((request) => (
+              <WaitingCard key={request.id} request={request} />
+            ))}
+          </div>
+        )}
+        <div className="grid gap-3.5 md:grid-cols-2 md:gap-4.5">
+          <Choice
+            icon="members"
+            title={isWaiting ? 'Join another one' : 'Join an organization'}
+            text="Enter the ID that you got from it. An owner or admin then decides."
+            isDark
+          >
+            <JoinForm isDark />
+          </Choice>
+          <Choice
+            icon="organizations"
+            title="Create an organization"
+            text="You become its owner. You can add documents and invite people right away."
+          >
+            <CreateForm hasLabel={false} look="main" />
+          </Choice>
         </div>
-        <Button type="submit" disabled={ask.isPending}>
-          Ask to join
-        </Button>
-      </form>
-      <p className="mt-2 text-xs text-slate-500">
-        You get the ID from the organization. An owner or admin then accepts or rejects you.
-      </p>
-      <div className="mt-3 space-y-3 empty:hidden">
-        {error && <ErrorNote>{error.message}</ErrorNote>}
-        {asked && (
-          <SuccessNote>
-            You asked to join {asked.organization_name}. Please wait for the decision.
-          </SuccessNote>
+        <p className="mt-5.5 flex gap-3 text-[0.92rem] text-pretty text-quiet">
+          <Icon name="mail" className="mt-px size-5 shrink-0 text-brand" />
+          <span>
+            <strong>Did you get an invitation link?</strong> Open it instead. Then nobody has to
+            approve you.
+          </span>
+        </p>
+        {rejected.length > 0 && (
+          <div className="mt-8.5">
+            <RequestList requests={rejected} />
+          </div>
         )}
       </div>
-      {!!requests?.length && (
-        <ul aria-label="Your requests" className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
-          {requests.map((request) => (
-            <li key={request.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-              <span className="min-w-0 grow break-words">{request.organization_name}</span>
-              {request.status === 'waiting' ? (
-                <>
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
-                    Waiting for approval
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Take back the request for ${request.organization_name}`}
-                    className="text-red-700 hover:underline disabled:opacity-50"
-                    disabled={takeBack.isPending}
-                    onClick={() => {
-                      ask.reset()
-                      takeBack.mutate(request.id)
-                    }}
-                  >
-                    Take back
-                  </button>
-                </>
-              ) : (
-                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800">
-                  Rejected
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    </Page>
   )
 }
 
-function CreateCard() {
-  const create = useCreateOrganization()
-  const navigate = useNavigate()
+function Choice({
+  icon,
+  title,
+  text,
+  isDark = false,
+  children,
+}: {
+  icon: 'members' | 'organizations'
+  title: string
+  text: string
+  isDark?: boolean
+  children: ReactNode
+}) {
   return (
-    <Card>
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const name = String(new FormData(event.currentTarget).get('name'))
-          create.mutate(name, {
-            onSuccess: (organization) => void navigate(`/organizations/${organization.id}`),
-          })
-        }}
+    <section
+      data-panel
+      data-dark={isDark || undefined}
+      className={`flex flex-col rounded-[1.375rem] px-4.5 pt-4.75 pb-5 md:px-6 md:pt-6 md:pb-6.5 ${isDark ? 'bg-brand text-white' : 'bg-brand-tint'}`}
+    >
+      <Icon name={icon} className={`mb-3 size-7.5 max-md:hidden ${isDark ? '' : 'text-brand'}`} />
+      <h2 className="font-display text-xl leading-tight font-bold md:text-[1.375rem]">{title}</h2>
+      <p
+        className={`mt-1 mb-4 grow text-[0.92rem] text-pretty ${isDark ? 'text-white/90' : 'text-quiet'}`}
       >
-        <div className="min-w-56 grow">
-          <TextField label="New organization" name="name" minLength={2} maxLength={100} required />
-        </div>
-        <Button type="submit" disabled={create.isPending}>
-          Create
-        </Button>
-      </form>
-      {create.error && (
-        <div className="mt-3">
-          <ErrorNote>{create.error.message}</ErrorNote>
-        </div>
-      )}
-    </Card>
+        {text}
+      </p>
+      {children}
+    </section>
   )
 }

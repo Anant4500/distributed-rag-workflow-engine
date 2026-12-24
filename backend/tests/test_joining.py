@@ -127,6 +127,7 @@ def _ask(user, code: str):
 def _my_requests(user) -> list[tuple[str, str]]:
     response = user.http.get("/api/v1/join-requests")
     assert response.status_code == 200
+    assert all(r["organization_color"] == "green" for r in response.json())  # of the first one
     return [(r["organization_name"], r["status"]) for r in response.json()]
 
 
@@ -161,6 +162,7 @@ class TestInvitation:
 
         preview = _look_up(app, secret).json()
         assert preview["organization_name"] == "Acme Corp"
+        assert preview["organization_color"] == "green"
         assert (preview["email"], preview["role"]) == ("erin@example.com", "member")
         assert preview["has_account"] is False
 

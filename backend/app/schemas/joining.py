@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.models import JoinRequestStatus, Role
+from app.models import Color, JoinRequestStatus, Role
 from app.schemas.names import PersonName
 
 # Longer than any real one, so that spaces and dashes do not matter.
@@ -78,6 +78,7 @@ class InvitationLookUp(BaseModel):
 
 class InvitationPreview(BaseModel):
     organization_name: str
+    organization_color: Color
     email: str
     role: Role
     has_account: bool
@@ -105,5 +106,6 @@ class JoinRequestCreate(BaseModel):
 class JoinRequestResponse(BaseModel):
     id: uuid.UUID
     organization_name: str
+    organization_color: Color
     status: JoinRequestStatus
     created_at: datetime
