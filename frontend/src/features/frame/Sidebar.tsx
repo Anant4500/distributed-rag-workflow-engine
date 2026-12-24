@@ -220,7 +220,7 @@ function MenuItem({
   )
 }
 
-/** The app cannot send emails, so this is how owners and admins notice that somebody wants to join. */
+/** Nobody gets an email about this, so it is how owners and admins notice that somebody wants to join. */
 function WaitingCount({ organizationId }: { organizationId: string }) {
   const { data: people } = useWaiting(organizationId)
   if (!people?.length) return null

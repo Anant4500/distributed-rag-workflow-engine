@@ -340,4 +340,15 @@ test.describe('inviting by email', () => {
     await line('kim').getByRole('button', { name: 'Send an email to kim@example.com' }).click()
     await expect(page.getByRole('alert')).toHaveText('Please copy a new link instead.')
   })
+
+  test('people who ask to join have confirmed their address', async ({ page }) => {
+    await withMembers(page, 'owner', { waiting: [waiting('eva', 'Eva')] })
+    await page.goto(PAGE)
+    // Without emails, nobody can prove an address. Then the page must not say that they did.
+    await expect(page.getByText('The app cannot check who an email address belongs to')).toBeVisible()
+    await answer(page, `GET ${API}/joining`, 200, { organization_code: 'LARK-7K3P-9QXM', is_open: true, can_send_emails: true })
+    await page.reload()
+    await expect(page.getByText('have confirmed their email address')).toBeVisible()
+    await expect(page.getByText('The app cannot check')).toHaveCount(0)
+  })
 })
