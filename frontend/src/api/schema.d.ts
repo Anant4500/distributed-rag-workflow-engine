@@ -234,7 +234,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Organization
+         * @description Change its color, which everybody in it sees.
+         */
+        patch: operations["update_organization_api_v1_organizations__organization_id__patch"];
         trace?: never;
     };
     "/api/v1/organizations/{organization_id}/ai-info": {
@@ -1327,6 +1331,10 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** OrganizationUpdate */
+        OrganizationUpdate: {
+            color: components["schemas"]["Color"];
+        };
         /**
          * Outcomes
          * @description What came out of the questions. Each question counts once, whatever happened to it.
@@ -2065,6 +2073,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_organization_api_v1_organizations__organization_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

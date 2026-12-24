@@ -102,6 +102,15 @@ def get_organization(db: Session, context: OrgContext) -> Organization:
     return organization
 
 
+def change_color(db: Session, context: OrgContext, color: Color) -> Organization:
+    organization = get_organization(db, context)
+    if organization.color != color:
+        organization.color = color
+        record_audit(db, context, "organization.color_changed", "organization", organization.id)
+        db.commit()
+    return organization
+
+
 def list_members(db: Session, context: OrgContext) -> list[tuple[Membership, User]]:
     rows = db.execute(
         select(Membership, User)

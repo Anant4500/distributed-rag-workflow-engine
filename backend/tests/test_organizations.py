@@ -47,6 +47,26 @@ def test_new_organizations_get_a_color_that_their_owner_sees_least(new_user) -> 
     assert set(colors) == set(Color)
 
 
+def test_only_owners_change_the_color(team, owner_engine) -> None:
+    org, owner, admin, member, outsider = team
+    url = f"/api/v1/organizations/{org}"
+    before = member.http.get(url).json()["color"]
+    refused = [person.http.patch(url, json={"color": "teal"}) for person in (admin, member)]
+    assert [response.status_code for response in refused] == [403, 403]
+    assert outsider.http.patch(url, json={"color": "teal"}).status_code == 404  # as if unknown
+    assert owner.http.patch(url, json={"color": "#ff0000"}).status_code == 422
+    assert member.http.get(url).json()["color"] == before != "teal"
+
+    for _ in range(2):  # the second time, nothing changes
+        response = owner.http.patch(url, json={"color": "teal"})
+        assert response.status_code == 200
+        assert response.json()["color"] == "teal"
+    assert member.http.get(url).json()["color"] == "teal"
+    query = "SELECT actor_id FROM audit_logs WHERE action = 'organization.color_changed'"
+    with owner_engine.connect() as connection:
+        assert [str(actor) for actor in connection.scalars(text(query))] == [str(owner.id)]
+
+
 def test_member_cannot_perform_admin_actions(team) -> None:
     org, _owner, admin, member, outsider = team
     assert member.add_member(org, outsider.email).status_code == 403

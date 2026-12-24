@@ -11,6 +11,10 @@ class OrganizationCreate(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
 
 
+class OrganizationUpdate(BaseModel):
+    color: Color
+
+
 class OrganizationResponse(BaseModel):
     id: uuid.UUID
     name: str
