@@ -31,6 +31,7 @@ from app.security.dependencies import (
     AdminContext,
     AppSettings,
     ClientAddress,
+    ConfirmedUser,
     CurrentUser,
     DbSession,
     OwnerContext,
@@ -107,7 +108,7 @@ def accept_invitation(
 @router.post("/join-requests", status_code=status.HTTP_201_CREATED)
 def request_to_join(
     body: JoinRequestCreate,
-    user: CurrentUser,
+    user: ConfirmedUser,
     db: DbSession,
     limits: RequestLimits,
     address: ClientAddress,

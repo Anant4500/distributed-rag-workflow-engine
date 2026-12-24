@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field
 
 from app.schemas.names import PersonName
 
@@ -46,11 +46,11 @@ class UserUpdate(BaseModel):
 
 
 class UserResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: uuid.UUID
     email: str
     name: str | None  # None for people who registered before there were names
+    # Until then, they cannot ask to join or create an organization.
+    must_confirm_email: bool
     created_at: datetime
 
 

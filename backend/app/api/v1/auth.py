@@ -40,6 +40,16 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE, include_in_schema=False)]
 
 
+def user_response(user: User) -> UserResponse:
+    return UserResponse(
+        id=user.id,
+        email=user.email,
+        name=user.name,
+        must_confirm_email=account_links.must_confirm(user),
+        created_at=user.created_at,
+    )
+
+
 def session_response(
     response: Response, settings: Settings, user: User, refresh_token: str
 ) -> SessionResponse:
@@ -56,7 +66,7 @@ def session_response(
     return SessionResponse(
         access_token=create_access_token(settings, user.id),
         expires_in=settings.access_token_minutes * 60,
-        user=UserResponse.model_validate(user),
+        user=user_response(user),
     )
 
 
@@ -152,6 +162,30 @@ def reset_password(
     user = account_links.reset_password(db, body.secret, body.new_password)
     limits.allow_sign_in_again(user.email, address)
     return AccountLinkResponse(email=user.email)
+
+
+@router.post("/email/send-link", status_code=status.HTTP_204_NO_CONTENT)
+def send_confirmation(
+    user: CurrentUser, db: DbSession, limits: RequestLimits, address: ClientAddress
+) -> None:
+    """Get the link to confirm your address again. The old one stops working."""
+    account_links.assert_can_send()
+    limits.account_email("confirm", user.email, address)
+    account_links.send_confirmation(db, user)
+
+
+@router.post("/email/confirm")
+def confirm_email(
+    body: AccountLinkLookUp,
+    user: CurrentUser,
+    db: DbSession,
+    limits: RequestLimits,
+    address: ClientAddress,
+) -> UserResponse:
+    """Confirm your address with the link from the email, while you are signed in."""
+    limits.account_link(address)
+    account_links.confirm_address(db, user, body.secret)
+    return user_response(user)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

@@ -28,6 +28,7 @@ from app.core.errors import (
 from app.db.session import set_tenant_context
 from app.models import (
     Color,
+    EmailKind,
     Invitation,
     JoinRequest,
     JoinRequestStatus,
@@ -40,6 +41,7 @@ from app.models import (
 from app.security.dependencies import OrgContext
 from app.security.passwords import hash_password
 from app.security.tokens import hash_secret, new_secret
+from app.services.emails import queue_email, send_soon
 from app.services.join_codes import new_join_code, read_join_code
 from app.services.organizations import (
     admit,
@@ -303,13 +305,22 @@ def _check_code(db: Session, found: OpenInvitation, typed: str) -> None:
     )
 
 
-def _accept(db: Session, found: OpenInvitation, user: User) -> Organization:
+def _accept(
+    db: Session, found: OpenInvitation, user: User, *, is_new: bool = False
+) -> Organization:
     organization, invitation = found.organization, found.invitation
     set_tenant_context(db, user_id=user.id, organization_id=organization.id)
+    queued = None
+    if invitation.sent_by_email:
+        # Only their mailbox got this link, so nothing is left to confirm.
+        user.email_confirmed_at = user.email_confirmed_at or datetime.now(UTC)
+    elif is_new:
+        queued = queue_email(db, EmailKind.CONFIRM_ADDRESS, user.email, user_id=user.id)
     context = OrgContext(organization.id, user.id, invitation.role)
     record_audit(db, context, f"invitation.accepted:{invitation.role}", "invitation", invitation.id)
     admit(db, context, user, invitation.role)  # also deletes the invitation
     db.commit()
+    send_soon(queued)
     return organization
 
 
@@ -334,7 +345,7 @@ def register_with_invitation(
         raise ConflictError(
             "email_taken", "There is an account with this email already. Please sign in first."
         ) from exc
-    _accept(db, found, user)
+    _accept(db, found, user, is_new=True)
     logger.info("user registered with an invitation", extra={"user_id": user.id})
     return user
 

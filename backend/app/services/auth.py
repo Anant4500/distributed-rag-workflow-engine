@@ -23,6 +23,7 @@ from app.core.errors import (
     UnauthorizedError,
     UnprocessableError,
 )
+from app.db.session import set_tenant_context
 from app.models import Email, EmailKind, RefreshToken, User
 from app.security.passwords import hash_password, verify_password
 from app.security.tokens import hash_secret, new_secret
@@ -34,15 +35,21 @@ REUSE_LEEWAY = timedelta(seconds=10)
 
 
 def register_user(db: Session, name: str, email: str, password: str) -> User:
-    user = User(name=name, email=email.lower(), password_hash=hash_password(password))
+    user = User(
+        id=uuid.uuid4(), name=name, email=email.lower(), password_hash=hash_password(password)
+    )
     db.add(user)
     try:
         # Rely on the UNIQUE constraint: a "check first, then insert" could race.
-        db.commit()
+        db.flush()
     except IntegrityError as exc:
         db.rollback()
         raise ConflictError("email_taken", "An account with this email already exists.") from exc
+    set_tenant_context(db, user_id=user.id, organization_id=None)
+    queued = queue_email(db, EmailKind.CONFIRM_ADDRESS, user.email, user_id=user.id)
+    db.commit()
     logger.info("user registered", extra={"user_id": user.id})
+    send_soon(queued)
     return user
 
 

@@ -1,4 +1,5 @@
-"""What people do with a link from an email about their account: choose a new password.
+"""What people do with a link from an email about their account: choose a new password, or confirm
+that the address is theirs.
 
 The link proves one thing: whoever has it can read the mailbox of this address. See ADR 0017.
 """
@@ -9,7 +10,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError, NotFoundError
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.db.session import get_sessionmaker, set_tenant_context
 from app.models import AccountLink, EmailKind, LinkPurpose, User
 from app.security.tokens import hash_secret
@@ -64,6 +65,54 @@ def reset_password(db: Session, secret: str, new: str) -> User:
     logger.info("password reset", extra={"user_id": user.id})
     send_soon(queued)
     return user
+
+
+# --- Confirming an address ------------------------------------------------------------------------
+
+
+def must_confirm(user: User) -> bool:
+    """Until then, people can sign in, but not ask to join, create an organization or invite.
+
+    If the app sends no emails, nobody could confirm anything, so nobody has to.
+    """
+    return can_send() and user.email_confirmed_at is None
+
+
+def assert_confirmed(user: User) -> None:
+    if must_confirm(user):
+        raise ForbiddenError(
+            "email_not_confirmed",
+            "Please confirm your email address first, with the link that we sent to you.",
+        )
+
+
+def send_confirmation(db: Session, user: User) -> None:
+    """Send the link again."""
+    if user.email_confirmed_at is not None:
+        raise ConflictError("already_confirmed", "Your email address is confirmed already.")
+    queued = queue_email(db, EmailKind.CONFIRM_ADDRESS, user.email, user_id=user.id)
+    db.commit()
+    send_soon(queued)
+
+
+def confirm_address(db: Session, user: User, secret: str) -> None:
+    """Needs the link AND the account.
+
+    With the link alone, somebody could register with the address of another person and wait: that
+    person gets the email, clicks, and confirms an account whose password they do not know.
+    """
+    if user.email_confirmed_at is not None:
+        return  # an old link, opened again
+    link, owner = _find(db, secret, LinkPurpose.CONFIRM_ADDRESS, lock=True)
+    if owner.id != user.id:
+        raise ForbiddenError(
+            "wrong_account",
+            "This link belongs to another account. Please sign in with that one.",
+        )
+    db.delete(link)
+    user.email_confirmed_at = datetime.now(UTC)
+    db.commit()
+    logger.info("address confirmed", extra={"user_id": user.id})
 
 
 # --- Links ----------------------------------------------------------------------------------------

@@ -28,6 +28,8 @@ WHO_MAY = {
     # Whoever has the secret of a link may do these two.
     "POST /api/v1/auth/password/link": ANYBODY,
     "POST /api/v1/auth/password/reset": ANYBODY,
+    "POST /api/v1/auth/email/send-link": SIGNED_IN,
+    "POST /api/v1/auth/email/confirm": SIGNED_IN,
     "GET /api/v1/users/me": SIGNED_IN,
     "PATCH /api/v1/users/me": SIGNED_IN,
     # Whoever has the secret of a link may do these two.

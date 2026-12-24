@@ -219,6 +219,117 @@ class TestForgotPassword:
         assert NEW not in str(notice)
 
 
+def _confirm(user, secret: str):
+    return user.http.post(f"{AUTH}/email/confirm", json={"secret": secret})
+
+
+def _must_confirm(user) -> bool:
+    return user.http.get("/api/v1/users/me").json()["must_confirm_email"]
+
+
+class TestConfirmingAnAddress:
+    @pytest.fixture
+    def nina(self, new_user, mailbox):
+        """Registered a moment ago. Returns her and the secret from the email."""
+        user = new_user("nina")
+        (message,) = mailbox.deliver()
+        assert (message["To"], message["Subject"]) == (
+            user.email,
+            "Confirm your email address for Evidoc",
+        )
+        return user, secret_in(message)
+
+    def test_the_whole_way(self, nina) -> None:
+        user, secret = nina
+        assert _must_confirm(user)
+        organization = {"name": "Harbor Labs"}
+        refused = user.http.post("/api/v1/organizations", json=organization)
+        assert (refused.status_code, refused.json()["code"]) == (403, "email_not_confirmed")
+        asked = user.http.post(
+            "/api/v1/join-requests", json={"organization_code": "ACME-7K3P-9QXM"}
+        )
+        assert (asked.status_code, asked.json()["code"]) == (403, "email_not_confirmed")
+
+        confirmed = _confirm(user, secret)
+        assert confirmed.status_code == 200
+        assert confirmed.json()["must_confirm_email"] is False
+        assert not _must_confirm(user)
+        assert user.http.post("/api/v1/organizations", json=organization).status_code == 201
+
+    def test_a_link_opened_twice_is_fine(self, nina) -> None:
+        user, secret = nina
+        assert _confirm(user, secret).status_code == 200
+        assert _confirm(user, secret).status_code == 200
+
+    def test_a_stranger_who_used_my_address_gains_nothing(self, nina, new_user, mailbox) -> None:
+        """Somebody registers with Sara's address. She gets the email and opens the link, but she is
+        not signed in to that account, so it stays unconfirmed."""
+        stranger, secret = nina
+        sara = new_user("sara")
+        assert (
+            TestClient(create_app())
+            .post(f"{AUTH}/email/confirm", json={"secret": secret})
+            .status_code
+            == 401
+        )
+        refused = _confirm(sara, secret)
+        assert (refused.status_code, refused.json()["code"]) == (403, "wrong_account")
+        assert "nina" not in refused.text
+        assert _must_confirm(stranger)
+        assert _must_confirm(sara)
+
+    def test_the_real_owner_can_take_the_account(self, nina, visitor, mailbox) -> None:
+        """Whoever reads the mailbox chooses a new password, and the stranger is signed out."""
+        stranger, _secret = nina
+        assert _forget(visitor, stranger.email).status_code == 204
+        (message,) = mailbox.deliver()
+        assert _reset(visitor, secret_in(message)).status_code == 200
+        assert _sign_in(visitor, stranger.email, PASSWORD) == 401
+        assert stranger.http.post(f"{AUTH}/refresh").status_code == 401
+
+    def test_send_it_again(self, nina, mailbox) -> None:
+        user, old = nina
+        assert user.http.post(f"{AUTH}/email/send-link").status_code == 204
+        (message,) = mailbox.deliver()
+        assert _confirm(user, old).json()["code"] == "link_not_found"
+        assert _confirm(user, secret_in(message)).status_code == 200
+        again = user.http.post(f"{AUTH}/email/send-link")
+        assert (again.status_code, again.json()["code"]) == (409, "already_confirmed")
+
+    def test_confirmed_meanwhile(self, nina, mailbox) -> None:
+        """Asked for a second link, and then used the first one."""
+        user, secret = nina
+        assert user.http.post(f"{AUTH}/email/send-link").status_code == 204
+        assert _confirm(user, secret).status_code == 200
+        assert mailbox.deliver() == []
+
+    def test_a_password_link_confirms_nothing(self, nina, visitor, mailbox) -> None:
+        user, _secret = nina
+        _forget(visitor, user.email)
+        (message,) = mailbox.deliver()
+        assert _confirm(user, secret_in(message)).json()["code"] == "link_not_found"
+
+    def test_it_expires_after_a_day(self, nina, sql) -> None:
+        user, secret = nina
+        (left,) = sql("SELECT expires_at - now() AS time FROM account_links")
+        assert 23.9 * 3600 < left["time"].total_seconds() <= 24 * 3600
+        sql("UPDATE account_links SET expires_at = now()")
+        assert _confirm(user, secret).json()["code"] == "link_expired"
+        assert _must_confirm(user)
+
+    def test_without_emails_nobody_has_to_confirm(self, nina, monkeypatch) -> None:
+        user, _secret = nina
+        monkeypatch.setattr(get_settings(), "email_delivery", "off")
+        assert not _must_confirm(user)
+        assert user.http.post("/api/v1/organizations", json={"name": "Labs"}).status_code == 201
+
+    def test_everything_else_works_before(self, nina) -> None:
+        user, _secret = nina
+        assert _sign_in(user.http, user.email, PASSWORD) == 200
+        assert user.http.patch("/api/v1/users/me", json={"name": "Nina N."}).status_code == 200
+        assert user.http.get("/api/v1/organizations").json() == []
+
+
 class TestLimits:
     @pytest.fixture(autouse=True)
     def limited(self, alice, monkeypatch):
