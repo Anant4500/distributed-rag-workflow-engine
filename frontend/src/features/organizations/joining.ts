@@ -18,12 +18,12 @@ export const invitationLink = (secret: string) => `${window.location.origin}/inv
 // --- For people who join ------------------------------------------------------------------------
 
 /** What a link is for. Asked only once, because each time counts. */
-export function useInvitation(secret: string) {
+export function useInvitation(secret: string, enabled: boolean) {
   return useQuery({
     queryKey: ['invitation', secret],
     queryFn: async () =>
       unwrap(await api.POST('/api/v1/invitations/look-up', { body: { secret } })),
-    enabled: secret !== '',
+    enabled,
     retry: false,
     staleTime: Infinity,
   })

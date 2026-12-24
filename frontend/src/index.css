@@ -12,6 +12,8 @@
   --color-brand-tint: var(--brand-tint);
   --color-ink: #24202b;
   --color-quiet: #5f5a66;
+  --color-danger: #b3261e;
+  --color-danger-tint: #fdeceb;
 }
 
 /*
@@ -70,25 +72,55 @@ body {
   background-color: var(--color-slate-50);
 }
 
-/* A white area that grows out of the white page below it, with round inner corners at its feet. */
+/* Edge has its own button to show a password, next to ours. */
+::-ms-reveal {
+  display: none;
+}
+
+/*
+ * What is selected joins the white page: `joins-below` grows out of the page below it, `joins-right`
+ * out of the page next to it. `--join` is the size of the round corners, also of the inner ones.
+ */
 @utility joins-below {
+  --size: var(--join, 1.875rem);
   position: relative;
-  border-radius: 1.875rem 1.875rem 0 0;
+  border-radius: var(--size) var(--size) 0 0;
   &::before,
   &::after {
     content: '';
     position: absolute;
     bottom: 0;
-    width: 1.875rem;
-    height: 1.875rem;
+    width: var(--size);
+    height: var(--size);
   }
   &::before {
     right: 100%;
-    background: radial-gradient(circle at 0 0, transparent 1.84rem, white 1.875rem);
+    background: radial-gradient(circle at 0 0, transparent calc(var(--size) - 0.5px), white var(--size));
   }
   &::after {
     left: 100%;
-    background: radial-gradient(circle at 100% 0, transparent 1.84rem, white 1.875rem);
+    background: radial-gradient(circle at 100% 0, transparent calc(var(--size) - 0.5px), white var(--size));
+  }
+}
+@utility joins-right {
+  --size: var(--join, 0.8rem);
+  position: relative;
+  border-radius: var(--size) 0 0 var(--size);
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: var(--size);
+    height: var(--size);
+  }
+  &::before {
+    bottom: 100%;
+    background: radial-gradient(circle at 0 0, transparent calc(var(--size) - 0.5px), white var(--size));
+  }
+  &::after {
+    top: 100%;
+    background: radial-gradient(circle at 0 100%, transparent calc(var(--size) - 0.5px), white var(--size));
   }
 }
 

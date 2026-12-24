@@ -1,19 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
-import { Link, Navigate, useLocation } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 
-import { Button, Card, ErrorNote, TextField } from '../components/ui'
+import { Field, MainButton, NewPassword, PasswordField, Problem } from '../components/fields'
 import { useAuth } from '../features/auth/AuthContext'
-import { NewPasswordField } from '../features/auth/NewPasswordField'
+import { Entrance, EntranceTabs, SideTitle } from '../features/auth/Entrance'
 
-const COPY = {
-  login: { title: 'Sign in', other: 'Create an account', otherPath: '/register' },
-  register: {
-    title: 'Create your account',
-    other: 'I already have an account',
-    otherPath: '/login',
-  },
-}
-
+/** "Sign in" and "Create account", which differ in one field and a few words. */
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const auth = useAuth()
   const location = useLocation()
@@ -29,7 +21,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         : auth.login(credentials)
     },
   })
-  const { title, other, otherPath } = COPY[mode]
 
   if (auth.status === 'signed-in') {
     // `from` is set by RequireAuth: return to the page the user first asked for.
@@ -37,52 +28,71 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <div className="mx-auto max-w-sm">
-      <Card>
-        <h1 className="mb-4 text-xl font-semibold">{title}</h1>
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            submit.mutate(new FormData(event.currentTarget))
-          }}
-        >
-          {isRegister && (
-            <TextField label="Your name" name="name" autoComplete="name" maxLength={100} required />
-          )}
-          <TextField
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            defaultValue={location.state?.email}
-            required
-          />
-          {isRegister ? (
-            <NewPasswordField label="Password" name="password" />
-          ) : (
-            <TextField
-              label="Password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              maxLength={128}
-              required
-            />
-          )}
-          {submit.error && <ErrorNote>{submit.error.message}</ErrorNote>}
-          <Button type="submit" disabled={submit.isPending} className="w-full">
-            {submit.isPending ? 'Please wait…' : title}
-          </Button>
-        </form>
-        <Link
-          to={otherPath}
-          state={location.state}
-          className="mt-4 block text-center text-sm text-blue-700 hover:underline"
-        >
-          {other}
-        </Link>
-      </Card>
-    </div>
+    <Entrance
+      color="berry"
+      side={
+        <>
+          <div className="mt-7 mb-5.5 lg:mt-21 lg:mb-11">
+            <SideTitle>
+              Ask your <br className="max-lg:hidden" />
+              documents<span className="lg:hidden">. Get answers you can check.</span>
+            </SideTitle>
+            <p className="mt-3.5 hidden text-[1.06rem] text-white/95 lg:block">
+              Get answers you can check.
+            </p>
+          </div>
+          <EntranceTabs state={location.state} />
+        </>
+      }
+      note={{
+        icon: 'shield',
+        text: 'Nobody sees the documents of another organization. Every request is checked.',
+      }}
+    >
+      <h1 className="font-display text-[2.1rem] leading-tight font-bold tracking-[-0.018em] max-lg:sr-only">
+        {isRegister ? 'Create your account' : 'Sign in'}
+      </h1>
+      <p className="mb-6 text-quiet lg:mt-1 lg:mb-7">
+        {isRegister
+          ? 'After that, you join an organization or create one.'
+          : 'You only need your email and password.'}
+      </p>
+      <form
+        className="space-y-4.5"
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit.mutate(new FormData(event.currentTarget))
+        }}
+      >
+        {isRegister && (
+          <Field label="Your name" name="name" autoComplete="name" maxLength={100} required />
+        )}
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          defaultValue={location.state?.email}
+          required
+        />
+        {isRegister ? (
+          <NewPassword label="Password" name="password" />
+        ) : (
+          <PasswordField label="Password" name="password" autoComplete="current-password" />
+        )}
+        {submit.error && <Problem>{submit.error.message}</Problem>}
+        <div className="pt-2">
+          <MainButton type="submit" disabled={submit.isPending}>
+            {submit.isPending ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
+          </MainButton>
+        </div>
+      </form>
+      {isRegister && (
+        <p className="mt-5 text-[0.94rem] text-pretty text-quiet">
+          <strong className="text-brand">Did you get an invitation link?</strong> Open it instead.
+          Then nobody has to approve you.
+        </p>
+      )}
+    </Entrance>
   )
 }

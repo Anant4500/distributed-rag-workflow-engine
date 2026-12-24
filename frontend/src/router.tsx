@@ -18,14 +18,14 @@ import { WorkflowsPage } from './pages/WorkflowsPage'
 
 export const router = createBrowserRouter([
   { path: '/', element: <StartPage /> },
+  // The keys make React reset the form when switching between the two pages.
+  { path: '/login', element: <AuthPage key="login" mode="login" /> },
+  { path: '/register', element: <AuthPage key="register" mode="register" /> },
+  { path: '/invitation', element: <InvitationPage /> },
   {
     element: <Layout />,
     children: [
       { path: '/status', element: <StatusPage /> },
-      // The keys make React reset the form when switching between the two pages.
-      { path: '/login', element: <AuthPage key="login" mode="login" /> },
-      { path: '/register', element: <AuthPage key="register" mode="register" /> },
-      { path: '/invitation', element: <InvitationPage /> },
       {
         element: <RequireAuth />,
         children: [

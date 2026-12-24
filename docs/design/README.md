@@ -17,6 +17,9 @@ and documents) was chosen after that. People, organization IDs and most numbers 
 |---|---|
 | Name of the app | `frontend/src/brand.ts` |
 | Colors | `frontend/src/index.css`, names in `frontend/src/colors.ts` |
+| Color of an organization | `organizations.color` in the database. A new one gets the color that its owner sees least (`backend/app/services/organizations.py`) |
+| Frame of the pages before the app | `frontend/src/features/auth/Entrance.tsx`: sign in, create account, invitation |
+| Fields and buttons | `frontend/src/components/fields.tsx` |
 | Fonts | Bricolage Grotesque for headings, Onest for everything else. Both are free (SIL Open Font License) and come from our own address |
 
 A test checks that text is easy to read in every color (`frontend/e2e/colors.spec.ts`).

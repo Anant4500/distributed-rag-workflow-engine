@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { APP_NAME } from '../src/brand.ts'
-import { signedIn, visitor } from './api.ts'
+import { organization, signedIn, tooWide, visitor } from './api.ts'
 
 const HEADLINE = 'Ask your documents. Get answers you can check.'
 
@@ -66,15 +66,12 @@ test('the page is never wider than the screen', async ({ page }) => {
   await page.goto('/')
   for (const width of [320, 390, 768, 1024, 1280, 1920]) {
     await page.setViewportSize({ width, height: 800 })
-    const tooWide = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(tooWide, `at ${width} pixels`).toBe(0)
+    expect(await tooWide(page), `at ${width} pixels`).toBe(0)
   }
 })
 
 test('people who are signed in go straight to their organization', async ({ page }) => {
-  await signedIn(page, [{ id: 'o1', name: 'Acme Corp' }])
+  await signedIn(page, [organization('o1', 'Acme Corp')])
   await page.goto('/')
   await expect(page).toHaveURL('/organizations/o1/documents')
 })
@@ -90,7 +87,7 @@ test('a slow server does not keep visitors waiting', async ({ page }) => {
 
 test('people who are signed in get to their organization once the server is back', async ({ page }) => {
   await page.clock.install()
-  await signedIn(page, [{ id: 'o1', name: 'Acme Corp' }])
+  await signedIn(page, [organization('o1', 'Acme Corp')])
   let isAway = true
   await page.route('**/api/v1/auth/refresh', (route) => (isAway ? route.fulfill({ status: 502 }) : route.fallback()))
   await page.goto('/')

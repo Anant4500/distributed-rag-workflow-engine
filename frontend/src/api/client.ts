@@ -26,8 +26,19 @@ export function errorMessage(error: unknown): string {
   return 'Something went wrong. Please try again.'
 }
 
+/** What the server answered. `code` says which problem it was, such as "invitation_locked". */
+export class ApiError extends Error {
+  readonly code: string
+
+  constructor(body: unknown) {
+    super(errorMessage(body))
+    const hasCode = typeof body === 'object' && body !== null && 'code' in body
+    this.code = hasCode ? String(body.code) : ''
+  }
+}
+
 /** Return the data of a successful call, or throw an Error with a readable message. */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
-  if (!result.response.ok) throw new Error(errorMessage(result.error))
+  if (!result.response.ok) throw new ApiError(result.error)
   return result.data as T
 }
