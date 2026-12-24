@@ -41,7 +41,8 @@ export function Entrance({
           </p>
         )}
       </header>
-      <main className="grid grow grid-cols-1 px-5 py-7 lg:place-items-center lg:px-10">
+      {/* It covers the last pixel of the side. Otherwise some zoom levels show a line between the two. */}
+      <main className="relative -mt-px grid grow grid-cols-1 bg-white px-5 py-7 lg:mt-0 lg:-ml-px lg:place-items-center lg:px-10">
         <div className="w-full max-w-107 max-lg:mx-auto">{children}</div>
       </main>
     </div>

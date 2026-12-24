@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, type Schema, unwrap } from '../../api/client'
+import { useAuth } from '../auth/AuthContext'
 
 export type Member = Schema<'MemberResponse'>
 export type Role = Schema<'Role'>
+export type Organization = Schema<'OrganizationResponse'>
 
 const ORGANIZATIONS = ['organizations']
 const MEMBERS_PATH = '/api/v1/organizations/{organization_id}/members'
@@ -11,7 +13,9 @@ const MEMBER_PATH = '/api/v1/organizations/{organization_id}/members/{user_id}'
 
 /** `refetchInterval` in milliseconds, for a page where a new one can appear at any moment. */
 export function useOrganizations(refetchInterval: number | false = false) {
+  const { status } = useAuth()
   return useQuery({
+    enabled: status === 'signed-in',
     queryKey: ORGANIZATIONS,
     queryFn: async () => unwrap(await api.GET('/api/v1/organizations')),
     refetchInterval,

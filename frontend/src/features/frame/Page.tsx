@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react'
+
+import { Icon } from '../../components/Icon'
+import { useFillsScreen } from '../../components/useFillsScreen'
+import { useFrame } from './context'
+
+/** One page inside the frame: its title at the top, and the content below. */
+export function Page({
+  title,
+  phoneTitle = title,
+  children,
+}: {
+  /** Without a title, the page has its own heading in the content. */
+  title?: string
+  /** A phone also shows the name of the organization, so there can be less space. */
+  phoneTitle?: string
+  children: ReactNode
+}) {
+  const { name, openMenu } = useFrame()
+  const fillsScreen = useFillsScreen()
+  const Title = title ? 'h1' : 'p'
+  return (
+    <>
+      <header
+        className={`sticky top-0 z-10 flex h-19 shrink-0 items-center gap-2 bg-brand px-4 text-white lg:static lg:bg-white lg:pr-7.5 lg:pl-11 lg:text-ink ${title ? '' : 'lg:hidden'}`}
+      >
+        <button
+          type="button"
+          aria-label="Open the menu"
+          onClick={openMenu}
+          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white lg:hidden"
+        >
+          <Icon name="menu" />
+        </button>
+        <div className="min-w-0">
+          <p className="truncate font-display text-lg leading-tight font-bold lg:hidden">{name}</p>
+          <Title className="truncate text-[0.8rem] text-white/95 lg:font-display lg:text-[1.75rem] lg:leading-normal lg:font-bold lg:tracking-[-0.015em] lg:text-ink">
+            <span className="lg:hidden">{phoneTitle}</span>
+            <span className="max-lg:hidden">{title}</span>
+          </Title>
+        </div>
+      </header>
+      <div
+        className={`px-4.5 pt-5.5 pb-8 lg:pt-1 lg:pr-7.5 lg:pb-7.5 lg:pl-11 ${fillsScreen ? 'md:flex md:min-h-0 md:grow md:flex-col' : ''}`}
+      >
+        {children}
+      </div>
+    </>
+  )
+}

@@ -21,6 +21,9 @@ const ICONS = {
   documents: (
     <path d="M13.5 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V8zM13.5 3v5h5M9 13h6M9 16.5h4" />
   ),
+  leave: (
+    <path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14M10 12h10M16.5 8.5L20 12l-3.5 3.5" />
+  ),
   mail: (
     <>
       <rect x="3.5" y="5.5" width="17" height="13" rx="1.8" />
@@ -33,8 +36,21 @@ const ICONS = {
       <path d="M3 19.5c.4-3.4 2.8-5.3 6-5.3s5.6 1.9 6 5.3M15.5 5a3.2 3.2 0 0 1 0 6.2M17.5 14.7c2 .6 3.3 2.3 3.5 4.8" />
     </>
   ),
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  organizations: (
+    <path d="M4 20V6.5A1.5 1.5 0 0 1 5.5 5h6A1.5 1.5 0 0 1 13 6.5V20M13 10h5.5a1.5 1.5 0 0 1 1.5 1.5V20M2.5 20h19M7.5 9h2M7.5 12.5h2M7.5 16h2M16 14h1M16 17h1" />
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   shield: <path d="M12 3l7 2.5v6c0 4.5-3 7.7-7 9.5-4-1.8-7-5-7-9.5v-6z" />,
+  status: <path d="M3 12h4l2.5-6 4.5 12 2.5-6H21" />,
+  workflows: (
+    <>
+      <rect x="3" y="4" width="6" height="5" rx="1.3" />
+      <rect x="15" y="9.5" width="6" height="5" rx="1.3" />
+      <rect x="3" y="15" width="6" height="5" rx="1.3" />
+      <path d="M9 6.5h2.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9M12.5 12H15" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof ICONS

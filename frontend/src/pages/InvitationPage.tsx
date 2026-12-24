@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError, type Schema } from '../api/client'
 import { Field, MainButton, NewPassword, Problem } from '../components/fields'
 import { Icon } from '../components/Icon'
+import { initial } from '../components/initial'
 import { useAuth } from '../features/auth/AuthContext'
 import { Entrance, JOINED, SideTitle } from '../features/auth/Entrance'
 import { useAcceptInvitation, useInvitation } from '../features/organizations/joining'
@@ -56,7 +57,7 @@ function Invitation({ secret }: { secret: string }) {
             aria-hidden="true"
             className="mt-6 grid size-13 place-items-center rounded-[0.94rem] bg-white font-display text-2xl font-bold text-brand lg:mt-22 lg:size-18.5 lg:rounded-[1.3rem] lg:text-[2.1rem]"
           >
-            {[...name][0]}
+            {initial(name)}
           </span>
           <div className="mt-3.5 mb-6 lg:mt-6.5 lg:mb-9">
             <SideTitle>{name} invites you</SideTitle>

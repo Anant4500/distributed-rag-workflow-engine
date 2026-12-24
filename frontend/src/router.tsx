@@ -1,7 +1,9 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 
-import { Layout } from './components/Layout'
 import { RequireAuth } from './features/auth/RequireAuth'
+import { Frame } from './features/frame/Frame'
+import { Page } from './features/frame/Page'
+import { RequireOrganization } from './features/organizations/RequireOrganization'
 import { AccountPage } from './pages/AccountPage'
 import { AnalyticsPage } from './pages/AnalyticsPage'
 import { AuthPage } from './pages/AuthPage'
@@ -10,7 +12,6 @@ import { DocumentsPage } from './pages/DocumentsPage'
 import { InvitationPage } from './pages/InvitationPage'
 import { MembersPage } from './pages/MembersPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { OrganizationLayout } from './pages/OrganizationLayout'
 import { OrganizationsPage } from './pages/OrganizationsPage'
 import { StartPage } from './pages/StartPage'
 import { StatusPage } from './pages/StatusPage'
@@ -23,24 +24,80 @@ export const router = createBrowserRouter([
   { path: '/register', element: <AuthPage key="register" mode="register" /> },
   { path: '/invitation', element: <InvitationPage /> },
   {
-    element: <Layout />,
+    element: <Frame />,
     children: [
-      { path: '/status', element: <StatusPage /> },
+      {
+        path: '/status',
+        element: (
+          <Page title="Status">
+            <StatusPage />
+          </Page>
+        ),
+      },
       {
         element: <RequireAuth />,
         children: [
-          { path: '/account', element: <AccountPage /> },
-          { path: '/organizations', element: <OrganizationsPage /> },
+          {
+            path: '/account',
+            element: (
+              <Page title="Your account">
+                <AccountPage />
+              </Page>
+            ),
+          },
+          {
+            path: '/organizations',
+            element: (
+              <Page title="Your organizations" phoneTitle="Organizations">
+                <OrganizationsPage />
+              </Page>
+            ),
+          },
           {
             path: '/organizations/:organizationId',
-            element: <OrganizationLayout />,
+            element: <RequireOrganization />,
             children: [
               { index: true, element: <Navigate to="documents" replace /> },
-              { path: 'documents', element: <DocumentsPage /> },
-              { path: 'chat/:conversationId?', element: <ChatPage /> },
-              { path: 'workflows/:runId?', element: <WorkflowsPage /> },
-              { path: 'members', element: <MembersPage /> },
-              { path: 'analytics', element: <AnalyticsPage /> },
+              {
+                path: 'documents',
+                element: (
+                  <Page title="Documents">
+                    <DocumentsPage />
+                  </Page>
+                ),
+              },
+              {
+                path: 'chat/:conversationId?',
+                element: (
+                  <Page title="Chat">
+                    <ChatPage />
+                  </Page>
+                ),
+              },
+              {
+                path: 'workflows/:runId?',
+                element: (
+                  <Page title="Workflows">
+                    <WorkflowsPage />
+                  </Page>
+                ),
+              },
+              {
+                path: 'members',
+                element: (
+                  <Page title="Members">
+                    <MembersPage />
+                  </Page>
+                ),
+              },
+              {
+                path: 'analytics',
+                element: (
+                  <Page title="Analytics">
+                    <AnalyticsPage />
+                  </Page>
+                ),
+              },
             ],
           },
         ],

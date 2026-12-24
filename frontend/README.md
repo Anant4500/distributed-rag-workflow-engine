@@ -21,7 +21,7 @@ src/
   api/          client.ts (typed fetch client), openapi.json + schema.d.ts (generated, committed)
   brand.ts      the name of the app
   colors.ts     the colors that an organization can have (values in index.css)
-  components/   shared UI (Layout, Logo, Icon)
+  components/   shared UI (Logo, Icon, fields)
   features/     one folder per feature: data hooks + components (system/ = status card)
   pages/        route-level screens
   router.tsx    route table

@@ -1,0 +1,32 @@
+import { Outlet, useParams } from 'react-router'
+
+import { Problem } from '../../components/fields'
+import { NotFoundPage } from '../../pages/NotFoundPage'
+import { Page } from '../frame/Page'
+import { useOrganizations } from './queries'
+
+/**
+ * Shows the pages of an organization to its members. The server checks every request itself. This
+ * only avoids a page full of errors.
+ */
+export function RequireOrganization() {
+  const { organizationId } = useParams()
+  const { data: organizations, error, isFetching } = useOrganizations()
+  if (organizations?.some((organization) => organization.id === organizationId)) return <Outlet />
+  // Somebody who has just joined may still have the old list.
+  if (isFetching) {
+    return (
+      <Page>
+        <p className="appears-late text-quiet">Loading…</p>
+      </Page>
+    )
+  }
+  if (error) {
+    return (
+      <Page title="Something went wrong">
+        <Problem>{error.message}</Problem>
+      </Page>
+    )
+  }
+  return <NotFoundPage />
+}

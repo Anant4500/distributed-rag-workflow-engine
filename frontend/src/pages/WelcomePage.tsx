@@ -12,10 +12,13 @@ export function WelcomePage() {
       <WelcomeHeader />
       <main>
         <Hero example={example} onChoose={setExample} />
-        <HowItWorks />
-        <Workflows />
-        <Separation />
-        <Ending />
+        {/* It covers the last pixel above. Otherwise some zoom levels show a line below the example. */}
+        <div className="relative -mt-px bg-white">
+          <HowItWorks />
+          <Workflows />
+          <Separation />
+          <Ending />
+        </div>
       </main>
     </div>
   )

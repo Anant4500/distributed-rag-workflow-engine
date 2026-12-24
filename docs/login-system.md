@@ -83,7 +83,7 @@ For people whom the owner did not think of.
 1. The person registers with name, email and password.
 2. They enter the organization ID.
 3. They see "Waiting for approval". Until then they see no documents, chats or members.
-4. Owners and admins see a number on the Members tab. There they see the name and email, and accept or reject, also many people at once.
+4. Owners and admins see a number next to Members in the menu. There they see the name and email, and accept or reject, also many people at once.
 
 People who join like this always start as ordinary **members**. They can take their request back while it is waiting. After a rejection, they can ask again one day later.
 
@@ -97,7 +97,7 @@ The owner can **switch this way off**. Then only invitations work.
 The organization ID is not needed any more. The protection comes from something else: **with each request, the app looks up whether the person is still a member.** So somebody who is removed loses access at once, even if they know the ID and
 are signed in.
 
-**Changing the password** is on the account page, behind the own name at the top. It needs the old password, and signs out all other browsers and devices.
+**Changing the password** is on the account page, behind the round button at the bottom left of the menu. It needs the old password, and signs out all other browsers and devices.
 
 ## Who may do what
 

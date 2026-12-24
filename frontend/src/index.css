@@ -68,8 +68,9 @@
   --brand-tint: #f2f5e5;
 }
 
-body {
-  background-color: var(--color-slate-50);
+/* The page behind an open menu stays where it is. */
+html:has(dialog:modal) {
+  overflow: hidden;
 }
 
 /* Edge has its own button to show a password, next to ours. */
@@ -121,6 +122,16 @@ body {
   &::after {
     top: 100%;
     background: radial-gradient(circle at 0 100%, transparent calc(var(--size) - 0.5px), white var(--size));
+  }
+}
+
+/* The menu of a phone comes from the left. */
+@utility slides-in {
+  animation: slides-in 0.2s ease-out;
+}
+@keyframes slides-in {
+  from {
+    translate: -100%;
   }
 }
 

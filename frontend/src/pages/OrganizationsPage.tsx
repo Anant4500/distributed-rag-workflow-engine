@@ -12,7 +12,6 @@ export function OrganizationsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Your organizations</h1>
       <Card>
         {isPending && <p className="text-sm text-slate-500">Loading…</p>}
         {error && <ErrorNote>{error.message}</ErrorNote>}
