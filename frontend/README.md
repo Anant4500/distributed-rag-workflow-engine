@@ -8,6 +8,7 @@ npm run dev        # http://127.0.0.1:5173 (proxies /api, /health, /ready to the
 npm run lint       # oxlint
 npm run typecheck  # tsc -b
 npm run build      # production build into dist/
+npm test           # tests of dist/ in a real browser (Playwright, uses Edge or Chrome)
 npm run gen:api    # regenerate src/api/schema.d.ts from src/api/openapi.json
 ```
 
@@ -18,12 +19,17 @@ Or run it in Docker with the rest of the stack: `docker compose up` (from the re
 ```
 src/
   api/          client.ts (typed fetch client), openapi.json + schema.d.ts (generated, committed)
-  components/   shared UI (Layout)
+  brand.ts      the name of the app
+  colors.ts     the colors that an organization can have (values in index.css)
+  components/   shared UI (Layout, Logo, Icon)
   features/     one folder per feature: data hooks + components (system/ = status card)
   pages/        route-level screens
   router.tsx    route table
   main.tsx      app bootstrap (QueryClient + Router)
+e2e/            browser tests, which answer the requests to the API themselves
 ```
+
+The look of all pages is in [docs/design](../docs/design/README.md).
 
 ## Keeping API types in sync
 

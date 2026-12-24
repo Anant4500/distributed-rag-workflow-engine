@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router'
 
+import { APP_NAME } from '../brand'
 import { useAuth } from '../features/auth/AuthContext'
 import { OrgSwitcher } from '../features/organizations/OrgSwitcher'
 import { useFillsScreen } from './useFillsScreen'
@@ -18,7 +19,7 @@ export function Layout() {
     >
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-6 py-3 text-sm">
-          <span className="text-base font-semibold">RAG Engine</span>
+          <span className="text-base font-semibold">{APP_NAME}</span>
           {signedIn && <OrgSwitcher />}
           <nav className="flex grow gap-4">
             {signedIn && (

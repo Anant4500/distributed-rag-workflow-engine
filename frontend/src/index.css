@@ -1,8 +1,103 @@
 @import 'tailwindcss';
+/* The fonts come from our own address, so no visitor's data goes to another company. */
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/onest/index.css';
+
+/* `inline` makes classes such as `bg-brand` follow the closest `data-color` around them. */
+@theme inline {
+  --font-sans: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Onest Variable', ui-sans-serif, sans-serif;
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-tint: var(--brand-tint);
+  --color-ink: #24202b;
+  --color-quiet: #5f5a66;
+}
+
+/*
+ * Every organization has a color: everything inside `data-color="green"` uses it. Slate is for pages
+ * that belong to no organization. White text is easy to read on `brand` and `brand-deep`, and
+ * `brand` on `brand-tint` (e2e/colors.spec.ts).
+ */
+:root,
+[data-color='slate'] {
+  --brand: #3b4454;
+  --brand-deep: #282f3b;
+  --brand-tint: #eff1f5;
+}
+[data-color='green'] {
+  --brand: #1d6b48;
+  --brand-deep: #124a31;
+  --brand-tint: #e9f4ee;
+}
+[data-color='blue'] {
+  --brand: #2358a6;
+  --brand-deep: #173e78;
+  --brand-tint: #eaf1fb;
+}
+[data-color='berry'] {
+  --brand: #7d2350;
+  --brand-deep: #5f173b;
+  --brand-tint: #f8edf2;
+}
+[data-color='ochre'] {
+  --brand: #96600f;
+  --brand-deep: #6d4509;
+  --brand-tint: #faf2e4;
+}
+[data-color='teal'] {
+  --brand: #0f6a73;
+  --brand-deep: #0a4a51;
+  --brand-tint: #e6f3f4;
+}
+[data-color='violet'] {
+  --brand: #5b3fa0;
+  --brand-deep: #422d78;
+  --brand-tint: #f1edfa;
+}
+[data-color='rust'] {
+  --brand: #ad4418;
+  --brand-deep: #7f300e;
+  --brand-tint: #fcf1eb;
+}
+[data-color='olive'] {
+  --brand: #5a681c;
+  --brand-deep: #414c12;
+  --brand-tint: #f2f5e5;
+}
 
 body {
   background-color: var(--color-slate-50);
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
+}
+
+/* A white area that grows out of the white page below it, with round inner corners at its feet. */
+@utility joins-below {
+  position: relative;
+  border-radius: 1.875rem 1.875rem 0 0;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+  &::before {
+    right: 100%;
+    background: radial-gradient(circle at 0 0, transparent 1.84rem, white 1.875rem);
+  }
+  &::after {
+    left: 100%;
+    background: radial-gradient(circle at 100% 0, transparent 1.84rem, white 1.875rem);
+  }
+}
+
+/* Appears only if it is still there after a moment, so that quick changes do not flicker. */
+@utility appears-late {
+  animation: appears-late 0.2s 0.4s backwards;
+}
+@keyframes appears-late {
+  from {
+    opacity: 0;
+  }
 }

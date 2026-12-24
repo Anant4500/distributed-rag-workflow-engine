@@ -7,16 +7,17 @@ import { AnalyticsPage } from './pages/AnalyticsPage'
 import { AuthPage } from './pages/AuthPage'
 import { ChatPage } from './pages/ChatPage'
 import { DocumentsPage } from './pages/DocumentsPage'
-import { HomePage } from './pages/HomePage'
 import { InvitationPage } from './pages/InvitationPage'
 import { MembersPage } from './pages/MembersPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OrganizationLayout } from './pages/OrganizationLayout'
 import { OrganizationsPage } from './pages/OrganizationsPage'
+import { StartPage } from './pages/StartPage'
 import { StatusPage } from './pages/StatusPage'
 import { WorkflowsPage } from './pages/WorkflowsPage'
 
 export const router = createBrowserRouter([
+  { path: '/', element: <StartPage /> },
   {
     element: <Layout />,
     children: [
@@ -28,7 +29,6 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
-          { index: true, element: <HomePage /> },
           { path: '/account', element: <AccountPage /> },
           { path: '/organizations', element: <OrganizationsPage /> },
           {
