@@ -23,9 +23,10 @@ from app.core.errors import (
     UnauthorizedError,
     UnprocessableError,
 )
-from app.models import RefreshToken, User
+from app.models import Email, EmailKind, RefreshToken, User
 from app.security.passwords import hash_password, verify_password
 from app.security.tokens import hash_secret, new_secret
+from app.services.emails import queue_email, send_soon
 
 logger = logging.getLogger(__name__)
 
@@ -63,14 +64,24 @@ def change_password(db: Session, user: User, current: str, new: str) -> None:
         raise ForbiddenError("wrong_password", "The current password is not right.")
     if new == current:
         raise UnprocessableError("same_password", "Please choose a different password.")
+    queued = set_password(db, user, new)
+    db.commit()
+    logger.info("password changed", extra={"user_id": user.id})
+    send_soon(queued)
+
+
+def set_password(db: Session, user: User, new: str) -> Email | None:
+    """In the caller's transaction, which must have the context of this person. All sessions end.
+
+    Returns the email that tells them. If it was somebody else, they learn it from that.
+    """
     user.password_hash = hash_password(new)
     db.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=datetime.now(UTC))
     )
-    db.commit()
-    logger.info("password changed", extra={"user_id": user.id})
+    return queue_email(db, EmailKind.PASSWORD_CHANGED, user.email, user_id=user.id)
 
 
 def _issue(db: Session, settings: Settings, user_id: uuid.UUID, family_id: uuid.UUID) -> str:

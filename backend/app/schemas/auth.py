@@ -24,6 +24,23 @@ class PasswordChange(BaseModel):
     new_password: str = Field(min_length=12, max_length=128)
 
 
+class PasswordForgotten(BaseModel):
+    email: EmailStr
+
+
+class AccountLinkLookUp(BaseModel):
+    secret: str = Field(min_length=1, max_length=200)  # the part behind the "#"
+
+
+class PasswordReset(BaseModel):
+    secret: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=12, max_length=128)
+
+
+class AccountLinkResponse(BaseModel):
+    email: str
+
+
 class UserUpdate(BaseModel):
     name: PersonName
 

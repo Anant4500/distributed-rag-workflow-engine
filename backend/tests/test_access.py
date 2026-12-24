@@ -24,6 +24,10 @@ WHO_MAY = {
     "POST /api/v1/auth/refresh": ANYBODY,
     "POST /api/v1/auth/logout": ANYBODY,
     "POST /api/v1/auth/password": SIGNED_IN,
+    "POST /api/v1/auth/password/forgot": ANYBODY,
+    # Whoever has the secret of a link may do these two.
+    "POST /api/v1/auth/password/link": ANYBODY,
+    "POST /api/v1/auth/password/reset": ANYBODY,
     "GET /api/v1/users/me": SIGNED_IN,
     "PATCH /api/v1/users/me": SIGNED_IN,
     # Whoever has the secret of a link may do these two.
