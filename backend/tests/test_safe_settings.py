@@ -27,8 +27,18 @@ def production(monkeypatch):
     return change
 
 
+EMAILS = {
+    "email_delivery": "smtp",
+    "website_url": "https://app.example.com",
+    "smtp_security": "starttls",
+    "email_from": "Evidoc <no-reply@example.com>",
+}
+
+
 def test_safe_settings_are_accepted(production) -> None:
     production()
+    create_app()
+    production(**EMAILS)
     create_app()
     production(cors_origins=[])  # the website and the API have the same address
     create_app()
@@ -50,10 +60,14 @@ def test_safe_settings_are_accepted(production) -> None:
         ("db_app_password", SecretStr("change-me-app"), "DB_APP_PASSWORD"),
         ("s3_secret_key", SecretStr("change-me-minio-secret"), "S3_SECRET_KEY"),
         ("jwt_secret", SecretStr("change-me-jwt-secret" * 2), "JWT_SECRET"),
+        ("website_url", "http://localhost:5173", "WEBSITE_URL"),
+        ("website_url", "http://app.example.com", "WEBSITE_URL"),
+        ("smtp_security", "none", "SMTP_SECURITY"),
+        ("email_from", "Evidoc <no-reply@evidoc.test>", "EMAIL_FROM"),
     ],
 )
 def test_dangerous_settings_are_refused(production, name, value, problem) -> None:
-    production(**{name: value})
+    production(**EMAILS | {name: value})
     with pytest.raises(RuntimeError, match="Not safe for production") as refused:
         create_app()
     assert problem in str(refused.value)

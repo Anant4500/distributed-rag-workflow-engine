@@ -163,6 +163,16 @@ class RateLimiter:
             return False
         return True
 
+    def email(self, *, is_urgent: bool) -> Attempt:
+        """One more email of the whole app, because the free plans of mail services allow only a few
+        per day. The last ones are kept for people who cannot sign in: many invitations must not
+        stop them."""
+        settings = get_settings()
+        count = settings.emails_per_day
+        if not is_urgent:
+            count = max(1, count - settings.emails_kept_for_accounts)
+        return self.count("Too many emails.", Limit("email", "all", count, DAY))
+
     # --- How --------------------------------------------------------------------------------------
 
     def count(self, refusal: str, *limits: Limit) -> Attempt:

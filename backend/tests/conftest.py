@@ -5,6 +5,7 @@ because later tests create and delete data freely.
 """
 
 import os
+import re
 
 # Must run before anything imports app settings.
 os.environ["ENVIRONMENT"] = "test"
@@ -38,11 +39,19 @@ os.environ["ANSWER_CACHE"] = "off"
 os.environ["RATE_LIMITS"] = "off"
 # Never the development cache, which is in database 0.
 os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")[:-1] + "3"
+# Most tests are not about emails. Those that are switch them on, with a mailbox of their own.
+os.environ["EMAIL_DELIVERY"] = "off"
+for _name in ("SMTP_HOST", "SMTP_PORT", "SMTP_SECURITY", "EMAIL_FROM", "WEBSITE_URL"):
+    os.environ.pop(_name, None)
+os.environ["SMTP_HOST"] = "127.0.0.1"
+os.environ["SMTP_USERNAME"] = os.environ["SMTP_PASSWORD"] = ""
 os.environ["MAX_CHUNKS_PER_DOCUMENT"] = "20"
 os.environ["JWT_SECRET"] = "test-only-signing-key-" + "x" * 32
 
+import smtplib  # noqa: E402
 from collections.abc import Callable, Iterator  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
+from email.message import EmailMessage  # noqa: E402
 from pathlib import Path  # noqa: E402
 from uuid import UUID  # noqa: E402
 
@@ -56,6 +65,8 @@ from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.services.emails import send_email  # noqa: E402
+from app.services.rate_limits import get_rate_limiter  # noqa: E402
 from app.services.storage import create_s3_client, ensure_bucket  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -72,6 +83,19 @@ async def _only_this_computer(self, request: httpx.Request) -> httpx.Response:
 
 
 httpx.AsyncHTTPTransport.handle_async_request = _only_this_computer
+
+
+# The same for emails: whatever the settings say, a test reaches no mail server but its own.
+_connect_smtp = smtplib.SMTP.connect
+
+
+def _only_this_mail_server(self, host="localhost", port=0, *args, **kwargs):
+    if host not in ("127.0.0.1", "localhost"):
+        raise AssertionError(f"a test tried to contact the mail server {host}")
+    return _connect_smtp(self, host, port, *args, **kwargs)
+
+
+smtplib.SMTP.connect = _only_this_mail_server
 
 
 def alembic_config() -> Config:
@@ -131,6 +155,54 @@ def clean_db(owner_engine: Engine) -> None:
 
 
 PASSWORD = "correct-horse-battery"
+
+
+class Mailbox:
+    """Receives the emails of a test. It stands in for the worker AND for the mail server."""
+
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+        self.messages: list[EmailMessage] = []
+        self.error: Exception | None = None  # what the mail server answers
+
+    def send(self, message: EmailMessage) -> None:
+        if self.error:
+            raise self.error
+        self.messages.append(message)
+
+    def deliver(self) -> list[EmailMessage]:
+        """Do what the worker does with everything that is waiting. Returns the new emails."""
+        before = len(self.messages)
+        with self._engine.connect() as conn:
+            waiting = conn.execute(
+                text(
+                    "SELECT id, user_id, organization_id FROM emails WHERE status = 'queued' "
+                    "ORDER BY created_at, recipient"
+                )
+            ).all()
+        for row in waiting:
+            send_email(*row, mailer=self, limits=get_rate_limiter())
+        return self.messages[before:]
+
+
+def link_in(message: EmailMessage) -> str:
+    """The address behind the button. It must be the same in the text and in the HTML."""
+    plain = message.get_body(("plain",)).get_content()
+    html = message.get_body(("html",)).get_content()
+    (link,) = re.findall(r"https?://\S+", plain)
+    assert f'href="{link}"' in html
+    return link
+
+
+def secret_in(message: EmailMessage) -> str:
+    return link_in(message).partition("#")[2]
+
+
+@pytest.fixture
+def mailbox(owner_engine: Engine, clean_db: None, monkeypatch) -> Mailbox:
+    """Switches emails on for this test."""
+    monkeypatch.setattr(get_settings(), "email_delivery", "smtp")
+    return Mailbox(owner_engine)
 
 
 @dataclass

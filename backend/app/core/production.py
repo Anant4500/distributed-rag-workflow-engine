@@ -29,6 +29,13 @@ def find_problems(settings: Settings) -> list[str]:
         problems.append(
             "S3_PUBLIC_ENDPOINT_URL must be an https:// address that browsers can reach."
         )
+    if settings.email_delivery == "smtp":
+        if not _is_public_https(settings.website_url):
+            problems.append("WEBSITE_URL must be the https:// address of the website.")
+        if settings.smtp_security == "none":
+            problems.append("SMTP_SECURITY must be starttls or tls: emails contain secret links.")
+        if settings.email_from.rstrip("> ").endswith(".test"):
+            problems.append("EMAIL_FROM is still the example value.")
     secrets = {
         "DB_APP_PASSWORD": settings.db_app_password,
         "S3_SECRET_KEY": settings.s3_secret_key,
