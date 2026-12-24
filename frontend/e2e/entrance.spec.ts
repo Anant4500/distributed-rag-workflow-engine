@@ -60,6 +60,8 @@ test.describe('signing in', () => {
     await page.getByRole('link', { name: 'Create account' }).click()
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeAttached()
     await page.getByRole('link', { name: 'Sign in' }).click()
+    // Both pages have an email and a password. On a slow computer, the test would fill in the old one.
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeAttached()
     await page.getByLabel('Email').fill('nina@example.com')
     await page.getByLabel('Password', { exact: true }).fill('a few random words')
     await page.getByRole('button', { name: 'Sign in' }).click()
