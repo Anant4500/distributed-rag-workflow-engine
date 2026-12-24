@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.core.config import get_settings
-from app.core.redis_client import create_redis_client
 from app.main import create_app
 from app.services import account_links
 from tests.conftest import PASSWORD, secret_in
@@ -334,11 +333,8 @@ class TestConfirmingAnAddress:
 
 class TestLimits:
     @pytest.fixture(autouse=True)
-    def limited(self, alice, monkeypatch):
-        create_redis_client(get_settings()).flushdb()
-        monkeypatch.setattr(get_settings(), "rate_limits", "on")
-        yield
-        create_redis_client(get_settings()).flushdb()
+    def limited(self, alice, limits_on) -> None:
+        """Alice has registered already, and from here on the limits are on."""
 
     def test_a_mailbox_cannot_be_flooded(self, visitor, alice, mailbox) -> None:
         codes = [_forget(visitor, alice.email).status_code for _ in range(4)]

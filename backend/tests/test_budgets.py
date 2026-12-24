@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import ConflictError
-from app.core.redis_client import create_redis_client
 from app.llm import get_llm, get_second_llm
 from app.llm.fake import FakeProvider
 from app.models import Role
@@ -18,7 +17,7 @@ from app.services import ingestion
 from app.services.answer_cache import get_answer_cache
 from app.services.budgets import AI_BUDGET_MESSAGE, check_space_for, is_ai_budget_used_up
 from app.services.embeddings import get_embedder
-from app.services.rate_limits import DAY, Limit, get_rate_limiter
+from app.services.rate_limits import DAY, Limit
 from app.services.storage import DocumentStorage
 from app.workflows import runs
 from tests.fakes import SpyLLM, WordEmbedder
@@ -269,23 +268,14 @@ def test_each_organization_is_counted_alone_even_without_row_level_security(
 
 
 @pytest.fixture
-def app_budget(monkeypatch, budget):
+def app_budget(limits_on, budget):
     """The app's own count for each provider, which is in Redis."""
-    settings = get_settings()
-    assert settings.redis_url.endswith("/3"), "refusing to empty a Redis that is not for tests"
-    get_rate_limiter.cache_clear()
     budget(
-        rate_limits="on",
         limit_questions_per_minute=100,
         llm_requests_per_day=2,
         groq_requests_per_day=1,
     )
-    client = create_redis_client(settings)
-    keys = client.keys("limits:*")
-    if keys:
-        client.delete(*keys)
-    yield client
-    client.close()
+    return limits_on
 
 
 def test_all_organizations_share_one_number(tenants, use, add_document, app_budget) -> None:
