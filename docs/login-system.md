@@ -37,7 +37,7 @@ flowchart TD
 | **Organization ID** | A short code that belongs to one organization. Many people know it, so it is **not** a password. It can be replaced |
 | **Invitation link** | A personal link for one email address. Works once, for 7 days |
 | **Join request** | Somebody without an invitation asks to join, and waits for a decision |
-| **Owner, admin, member** | The roles in an organization. They exist already |
+| **Owner, admin, editor, member** | The roles in an organization |
 
 ## 1. Creating an organization
 
@@ -108,15 +108,20 @@ an account with this address. After each change of a password, the person gets a
 
 ## Who may do what
 
-| | Owner | Admin | Member |
-|---|---|---|---|
-| See the organization ID | Yes | Yes | No |
-| Replace the ID, switch joining by ID on or off | Yes | No | No |
-| Invite members, accept or reject requests | Yes | Yes | No |
-| Invite admins | Yes | No | No |
-| Renew or cancel an invitation for a member | Yes | Yes | No |
-| Renew or cancel an invitation for an admin | Yes | No | No |
-| Choose the color of the organization | Yes | No | No |
+| | Owner | Admin | Editor | Member |
+|---|---|---|---|---|
+| See the organization ID | Yes | Yes | No | No |
+| Replace the ID, switch joining by ID on or off | Yes | No | No | No |
+| Invite members, accept or reject requests | Yes | Yes | No | No |
+| Invite editors and admins, change roles | Yes | No | No | No |
+| Renew or cancel an invitation for a member | Yes | Yes | No | No |
+| Renew or cancel an invitation for an editor or admin | Yes | No | No | No |
+| Remove members and editors | Yes | Yes | No | No |
+| Choose the color of the organization | Yes | No | No | No |
+| Add and delete documents | Yes | Yes | Yes | No |
+| Ask questions, read documents, start workflows | Yes | Yes | Yes | Yes |
+
+Why there is a role for documents: [ADR 0018](decisions/0018-editor-role.md).
 
 ## What can go wrong, and what protects us
 
@@ -129,6 +134,7 @@ an account with this address. After each change of a password, the person gets a
 | A former employee remembers the ID | They could only send a request, which is rejected |
 | A removed admin has made a link for themselves before | Their open invitations are canceled when they are removed or lose the role |
 | An admin wants the link of another admin | Only owners can renew, cancel or replace an invitation for an admin |
+| A member uploads a wrong document, and it appears in everybody's answers | Only editors, admins and owners add documents. Only an owner decides who is an editor |
 | Somebody uses a link while signed in as somebody else | The link works only with the invited address. Trying does not use up any of the 5 tries |
 | Somebody registers with the address of a colleague | They cannot confirm it, and until then they cannot ask to join. The colleague can take over the account with "forgot password" |
 | Somebody gets the link of a colleague's email | A link for a password works once, for 30 minutes. The colleague gets an email about the change |

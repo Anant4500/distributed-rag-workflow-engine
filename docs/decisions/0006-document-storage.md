@@ -16,7 +16,7 @@
   60 seconds, and always served as an attachment so the browser never runs the content.
 - **Duplicates** (same SHA-256) are refused within an organization. Not across organizations, since
   that would reveal that another tenant has the file.
-- **Deleting:** admins and owners delete anything, members only their own uploads.
+- **Adding and deleting:** editors, admins and owners, since 2026-12-24 ([ADR 0018](0018-editor-role.md)). Before, every member could add documents and delete their own.
 
 ## Two systems, no shared transaction
 
