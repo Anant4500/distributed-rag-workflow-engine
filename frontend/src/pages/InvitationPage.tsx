@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { type ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { ApiError, type Schema } from '../api/client'
 import { Field, MainButton, NewPassword, Problem } from '../components/fields'
@@ -10,6 +10,7 @@ import { initial } from '../components/initial'
 import { usePageTitle } from '../components/usePageTitle'
 import { useAuth } from '../features/auth/AuthContext'
 import { Entrance, JOINED, SideTitle } from '../features/auth/Entrance'
+import { LinkProblem } from '../features/auth/LinkProblem'
 import { useAcceptInvitation, useInvitation } from '../features/organizations/joining'
 
 /** Opened from a personal link, whose secret is behind the "#". */
@@ -214,24 +215,8 @@ const BROKEN: Record<string, { title: string; text: string }> = {
   },
 }
 
-/** Nobody knows which organization it was, or must not learn it. So this page is slate grey. */
+/** Nobody knows which organization it was, or must not learn it. */
 function BrokenLink({ code, message = '' }: { code: string; message?: string }) {
   const { title, text } = BROKEN[code] ?? { title: 'This link could not be opened', text: message }
-  return (
-    <Entrance color="slate" side={<div className="h-5.5" />}>
-      <span className="mt-4 grid size-15.5 place-items-center rounded-[1.2rem] bg-brand-tint text-brand">
-        <Icon name="shield" className="size-7.5" />
-      </span>
-      <h1 className="mt-4.5 font-display text-[1.7rem] leading-tight font-bold tracking-[-0.018em] lg:text-[2.1rem]">
-        {title}
-      </h1>
-      <p className="mt-2 mb-7 text-pretty text-quiet">{text}</p>
-      <Link
-        to="/"
-        className="flex h-13.5 items-center justify-center rounded-[0.94rem] bg-brand-tint font-semibold text-brand hover:bg-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
-        Go to the start page
-      </Link>
-    </Entrance>
-  )
+  return <LinkProblem title={title}>{text}</LinkProblem>
 }

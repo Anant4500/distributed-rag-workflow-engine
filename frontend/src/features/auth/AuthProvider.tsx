@@ -59,6 +59,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(unwrap(await api.PATCH('/api/v1/users/me', { body: { name } })))
         await queryClient.invalidateQueries({ queryKey: ['organizations'] }) // lists of members
       },
+      confirmEmail: async (secret) =>
+        setUser(unwrap(await api.POST('/api/v1/auth/email/confirm', { body: { secret } }))),
+      reloadUser: async () => setUser(unwrap(await api.GET('/api/v1/users/me'))),
       logout: async () => {
         unwrap(await api.POST('/api/v1/auth/logout'))
         applySession(null)

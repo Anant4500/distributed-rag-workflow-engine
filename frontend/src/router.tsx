@@ -7,10 +7,13 @@ import { AccountPage } from './pages/AccountPage'
 import { AnalyticsPage } from './pages/AnalyticsPage'
 import { AuthPage } from './pages/AuthPage'
 import { ChatPage } from './pages/ChatPage'
+import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
 import { CrashPage } from './pages/CrashPage'
 import { DocumentsPage } from './pages/DocumentsPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { InvitationPage } from './pages/InvitationPage'
 import { MembersPage } from './pages/MembersPage'
+import { NewPasswordPage } from './pages/NewPasswordPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OrganizationsPage } from './pages/OrganizationsPage'
 import { OverviewPage } from './pages/OverviewPage'
@@ -27,6 +30,9 @@ export const router = createBrowserRouter([
       { path: '/login', element: <AuthPage key="login" mode="login" /> },
       { path: '/register', element: <AuthPage key="register" mode="register" /> },
       { path: '/invitation', element: <InvitationPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/new-password', element: <NewPasswordPage /> },
+      { path: '/confirm-email', element: <ConfirmEmailPage /> },
       {
         element: <Frame />,
         children: [

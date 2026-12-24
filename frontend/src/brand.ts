@@ -1,4 +1,5 @@
-/** The name that people see: evidence and documents. To rename the app, change it only here. */
+/** The name that people see: evidence and documents. To rename the app, change it here and
+ * in backend/app/services/email_texts.py. */
 export const APP_NAME = 'Evidoc'
 
 /** Who built it. Shown at the bottom of the start page. */

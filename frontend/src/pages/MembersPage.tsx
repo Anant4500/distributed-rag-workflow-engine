@@ -43,11 +43,17 @@ function Members({ organization }: { organization: Organization }) {
   // Kept here, so that new links are still there after a look at the list.
   const [created, setCreated] = useState<Invited[]>([])
 
-  const count = created.filter((invited) => invited.secret).length
-  const title = count ? `${count} new ${count === 1 ? 'link' : 'links'}` : 'Invite people'
+  const links = created.filter((invited) => invited.secret).length
+  const sent = created.filter((invited) => invited.sent_by_email).length
+  const count = links + sent
+  const title = sent
+    ? `${sent === 1 ? '1 person' : `${sent} people`} invited`
+    : links
+      ? `${links} new ${links === 1 ? 'link' : 'links'}`
+      : 'Invite people'
   const invite = created.length ? (
     <NewLinks
-      key={created.map((invited) => invited.secret).join()}
+      key={created.map(({ email, secret }) => secret ?? email).join()}
       organizationId={id}
       created={created}
       onDone={() => {
