@@ -9,6 +9,7 @@ import { Logo } from '../../components/Logo'
 import { useAuth } from '../auth/AuthContext'
 import { providerInfo } from '../chat/providers'
 import { useAIInfo } from '../chat/queries'
+import { ROLE_TEXTS } from '../organizations/headings'
 import { useWaiting } from '../organizations/joining'
 import { type Organization, useOrganizations } from '../organizations/queries'
 
@@ -84,14 +85,12 @@ function Rail({ currentId }: { currentId: string | undefined }) {
   )
 }
 
-const ROLES = { owner: 'You are the owner', admin: 'You are an admin', member: 'You are a member' }
-
 function OrganizationMenu({ organization }: { organization: Organization }) {
   const { id, name, my_role } = organization
   const isManager = my_role !== 'member'
   const page = (path: string) => `/organizations/${id}/${path}`
   return (
-    <Menu label={name} title={name} subtitle={ROLES[my_role]} bottom={<Mode organizationId={id} />}>
+    <Menu label={name} title={name} subtitle={ROLE_TEXTS[my_role]} bottom={<Mode organizationId={id} />}>
       <MenuItem to={`/organizations/${id}`} end icon="overview">
         Overview
       </MenuItem>

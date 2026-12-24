@@ -23,6 +23,8 @@ and documents) was chosen after that. People, organization IDs and most numbers 
 | Fields and buttons | `frontend/src/components/fields.tsx`, `buttonLook.ts`; at the top right of a page `features/frame/actions.tsx` |
 | Panel next to a page | `frontend/src/components/Columns.tsx` |
 | Questions before something is done | `frontend/src/components/Confirm.tsx` |
+| Colors of the chart | `frontend/src/features/analytics/OutcomesChart.tsx`. The red is brighter than in the pictures: next to green, ochre, rust and olive, color-blind people could not see the old one |
 | Fonts | Bricolage Grotesque for headings, Onest for everything else. Both are free (SIL Open Font License) and come from our own address |
 
-A test checks that text is easy to read in every color (`frontend/e2e/colors.spec.ts`).
+Tests check that text is easy to read in every color (`frontend/e2e/colors.spec.ts`), and that the parts of
+the chart can be told apart, also by color-blind people (`frontend/e2e/analytics.spec.ts`).

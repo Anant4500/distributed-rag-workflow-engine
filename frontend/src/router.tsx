@@ -46,14 +46,7 @@ export const router = createBrowserRouter([
               </Page>
             ),
           },
-          {
-            path: '/organizations',
-            element: (
-              <Page title="Your organizations" phoneTitle="Organizations">
-                <OrganizationsPage />
-              </Page>
-            ),
-          },
+          { path: '/organizations', element: <OrganizationsPage /> },
           {
             path: '/organizations/:organizationId',
             element: <RequireOrganization />,
@@ -63,14 +56,7 @@ export const router = createBrowserRouter([
               { path: 'chat/:conversationId?', element: <ChatPage /> },
               { path: 'workflows/:runId?', element: <WorkflowsPage /> },
               { path: 'members/invite?', element: <MembersPage /> },
-              {
-                path: 'analytics',
-                element: (
-                  <Page title="Analytics">
-                    <AnalyticsPage />
-                  </Page>
-                ),
-              },
+              { path: 'analytics', element: <AnalyticsPage /> },
             ],
           },
         ],

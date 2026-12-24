@@ -5,6 +5,7 @@ import { api, type Schema, unwrap } from '../../api/client'
 export type Invited = Schema<'InvitedResponse'>
 export type Invitation = Schema<'InvitationResponse'>
 export type Waiting = Schema<'WaitingResponse'>
+export type MyRequest = Schema<'JoinRequestResponse'>
 
 const MY_REQUESTS = ['join-requests']
 const JOINING_PATH = '/api/v1/organizations/{organization_id}/joining'
