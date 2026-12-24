@@ -21,7 +21,9 @@ export function People({ organization }: { organization: Organization }) {
   const navigate = useNavigate()
   const { data: members, error } = useMembers(organization.id)
   const { changeRole, remove } = useMemberActions(organization.id, (userId) => {
-    if (userId === user?.id) void navigate('/organizations')
+    // `flushSync`: at once. Otherwise the new list of organizations can be drawn before the new page, and a
+    // slow computer shows "could not be found" for a moment.
+    if (userId === user?.id) return navigate('/organizations', { flushSync: true })
   })
   const [leaving, setLeaving] = useState<Member | null>(null)
   const roles = manageableRoles(organization.my_role)
