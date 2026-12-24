@@ -10,6 +10,9 @@ test('a visitor learns what the app does and can create an account', async ({ pa
   await page.goto('/')
   await expect(page).toHaveTitle(APP_NAME)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEADLINE)
+  await expect(page.getByText('is a portfolio project')).toHaveText(
+    'Evidoc is a portfolio project by Anant Patil, not a commercial service.',
+  )
   await page.getByRole('main').getByRole('link', { name: 'Create account' }).first().click()
   await expect(page).toHaveURL('/register')
 })

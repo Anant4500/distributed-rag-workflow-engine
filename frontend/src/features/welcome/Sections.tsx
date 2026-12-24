@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { APP_NAME, SOURCE_CODE_URL } from '../../brand'
+import { APP_NAME, AUTHOR, SOURCE_CODE_URL } from '../../brand'
 import type { Color } from '../../colors'
 import { Icon, type IconName } from '../../components/Icon'
 import { CheckDrawing, SearchDrawing, SplitDrawing } from './drawings'
@@ -148,8 +148,9 @@ export function Ending() {
       </section>
       <footer className="flex flex-wrap justify-between gap-x-8 gap-y-2 py-8 text-[0.94rem] text-quiet lg:py-10">
         <p>
-          <strong className="font-semibold text-ink">{APP_NAME}</strong> is a portfolio project, not
-          a commercial service.
+          <strong className="font-semibold text-ink">{APP_NAME}</strong> is a portfolio project by{' '}
+          <strong className="font-semibold whitespace-nowrap text-ink">{AUTHOR}</strong>, not a
+          commercial service.
         </p>
         <a href={SOURCE_CODE_URL} className="underline-offset-4 hover:underline">
           See the code on GitHub
