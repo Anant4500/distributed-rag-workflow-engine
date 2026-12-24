@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Outlet, useLocation, useMatch } from 'react-router'
 
 import { APP_NAME } from '../../brand'
-import { useFillsScreen } from '../../components/useFillsScreen'
 import { useAuth } from '../auth/AuthContext'
 import { useOrganizations } from '../organizations/queries'
 import { FrameContext } from './context'
@@ -19,7 +18,6 @@ export function Frame() {
   const { data: organizations, isPending } = useOrganizations()
   const { organizationId } = useMatch('/organizations/:organizationId/*')?.params ?? {}
   const organization = organizations?.find((item) => item.id === organizationId)
-  const fillsScreen = useFillsScreen()
 
   // On a phone, the menu belongs to the page where it was opened. So it closes with every link.
   const { key } = useLocation()
@@ -42,9 +40,7 @@ export function Frame() {
           <Sidebar organization={organization} />
         </div>
         {/* It covers the last pixel of the menu. Otherwise some zoom levels show a line between the two. */}
-        <main
-          className={`relative min-w-0 bg-white lg:-ml-px ${fillsScreen ? 'md:flex md:h-dvh md:flex-col' : ''}`}
-        >
+        <main className="relative min-w-0 bg-white lg:-ml-px">
           <Outlet />
         </main>
         {menuOpenAt === key && (

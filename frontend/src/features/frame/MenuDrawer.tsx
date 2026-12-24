@@ -1,26 +1,14 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 
-/** The menu on a phone. It covers most of the page, and a tap next to it closes it. */
+import { Modal } from '../../components/Modal'
+
+/** The menu on a phone. It covers most of the page. */
 export function MenuDrawer({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-
-  // `showModal` keeps the keyboard inside the menu until it is closed, also with Escape.
-  useLayoutEffect(() => {
-    const element = dialog.current
-    element?.showModal()
-    return () => element?.close()
-  }, [])
-
   return (
-    <dialog
-      ref={dialog}
-      aria-label="Menu"
-      onCancel={onClose}
-      onClick={(event) => {
-        // The menu fills the dialog, so only a click outside of it hits the dialog itself.
-        if (event.target === event.currentTarget) onClose()
-      }}
-      className="h-dvh max-h-none w-86 max-w-[88vw] backdrop:bg-ink/55 motion-safe:slides-in"
+    <Modal
+      label="Menu"
+      onClose={onClose}
+      className="h-dvh max-h-none w-86 max-w-[88vw] motion-safe:slides-in"
     >
       {children}
       <button
@@ -30,6 +18,6 @@ export function MenuDrawer({ onClose, children }: { onClose: () => void; childre
       >
         Close the menu
       </button>
-    </dialog>
+    </Modal>
   )
 }

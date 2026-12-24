@@ -1,68 +1,182 @@
+import { Fragment, useEffect, useRef } from 'react'
+
 import type { Schema } from '../api/client'
 
 export type Citation = Schema<'CitationResponse'>
 
-const elementId = (owner: string, number: number) => `source-${owner}-${number}`
+type Piece = { text: string; sources: number[] }
 
-function open(owner: string, number: number) {
-  const source = document.getElementById(elementId(owner, number))
-  if (source instanceof HTMLDetailsElement) {
-    source.open = true
-    source.scrollIntoView({ block: 'nearest' })
+/** "Yes [1][2]. No." becomes "Yes." with the sources 1 and 2, and " No." without any. */
+function piecesOf(text: string, known: Set<number>): Piece[] {
+  const pieces: Piece[] = [{ text: '', sources: [] }]
+  for (const part of text.split(/(\[\d+\])/)) {
+    const number = Number(/^\[(\d+)\]$/.exec(part)?.[1])
+    const last = pieces[pieces.length - 1]!
+    if (!known.has(number)) {
+      if (!last.sources.length) {
+        last.text += part
+        continue
+      }
+      // Like a footnote, the number comes after the full stop.
+      const mark = /^[.,;:!?]*/.exec(part)![0]
+      last.text = last.text.trimEnd() + mark
+      pieces.push({ text: part.slice(mark.length), sources: [] })
+    } else if (pieces.length > 1 && !last.text.trim() && !last.sources.length) {
+      pieces.pop() // only a space between two sources
+      pieces[pieces.length - 1]!.sources.push(number)
+    } else {
+      last.sources.push(number)
+    }
   }
+  return pieces
+}
+
+type Block = { marker: string | null; text: string }
+
+/** Paragraphs, and the items of lists, whose marker is "-", "*", "•" or a number. */
+function blocksOf(text: string): Block[] {
+  return text.split(/\n{2,}/).flatMap((paragraph) => {
+    const blocks: Block[] = []
+    for (const line of paragraph.split('\n')) {
+      const item = /^\s*([-*•]|\d{1,2}[.)])\s+(.*)$/.exec(line)
+      const last = blocks.at(-1)
+      if (item) blocks.push({ marker: /\d/.test(item[1]!) ? item[1]! : '•', text: item[2]! })
+      else if (last) last.text += `\n${line}`
+      else blocks.push({ marker: null, text: line })
+    }
+    return blocks
+  })
 }
 
 /**
- * Text with sources such as [3], which open the passage in the `SourceList` of the same `owner`.
- * Always plain text: nothing that a model wrote is ever interpreted as HTML.
+ * An answer: sources such as [3] are small raised numbers that lead to the passage. Only lists and
+ * **bold** words are formatted. Nothing that a model wrote is ever interpreted as HTML.
  */
 export function CitedText({
   text,
-  owner,
   citations,
+  onShow,
 }: {
   text: string
-  owner: string
   citations: Citation[]
+  onShow: (number: number) => void
 }) {
-  const numbers = new Set(citations.map((citation) => citation.number))
+  const known = new Set(citations.map((citation) => citation.number))
+  // "**30 days [1]**" would tear the two stars apart.
+  const tidy = text.replace(/\*\*([^*\n]+?)((?:\s*\[\d+\])+)\*\*/g, '**$1**$2')
   return (
-    <p className="break-words whitespace-pre-wrap">
-      {text.split(/(\[\d+\])/).map((part, index) => {
-        const number = Number(/^\[(\d+)\]$/.exec(part)?.[1])
-        return numbers.has(number) ? (
-          <button
-            key={index}
-            type="button"
-            aria-label={`Show source ${number}`}
-            className="text-blue-700 hover:underline"
-            onClick={() => open(owner, number)}
-          >
-            {part}
-          </button>
+    <div className="space-y-[0.7em] wrap-anywhere whitespace-pre-wrap">
+      {blocksOf(tidy).map(({ marker, text }, index) => {
+        const content = piecesOf(text, known).map((piece, at) => (
+          <CitedPiece key={at} piece={piece} onShow={onShow} />
+        ))
+        return marker ? (
+          <div key={index} className="flex gap-[0.6em] [&+&]:mt-[0.35em]">
+            <span className="shrink-0 font-bold text-brand">{marker}</span>
+            <p className="min-w-0">{content}</p>
+          </div>
         ) : (
-          part
+          <p key={index}>{content}</p>
         )
       })}
-    </p>
+    </div>
   )
 }
 
-/** The passages that a text cites, closed until somebody wants to read them. */
-export function SourceList({ owner, citations }: { owner: string; citations: Citation[] }) {
-  return citations.map((citation) => (
-    <details
-      key={citation.number}
-      id={elementId(owner, citation.number)}
-      className="scroll-my-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
-    >
-      <summary className="cursor-pointer break-words text-slate-700">
-        [{citation.number}] {citation.filename ?? 'Deleted document'}
-        {citation.page_number !== null && `, page ${citation.page_number}`}
-      </summary>
-      <p className="mt-2 break-words whitespace-pre-wrap text-slate-600">
-        {citation.snippet ?? 'This passage is no longer available.'}
-      </p>
-    </details>
-  ))
+function CitedPiece({ piece, onShow }: { piece: Piece; onShow: (number: number) => void }) {
+  if (!piece.sources.length) return <Formatted text={piece.text} />
+  // A number must not begin a new line, so it stays with the last word.
+  const said = piece.text.trimEnd()
+  const lastWord = /[^\s*]{0,24}$/.exec(said)?.[0] ?? ''
+  return (
+    <>
+      <Formatted text={said.slice(0, said.length - lastWord.length)} />
+      <span className="whitespace-nowrap">
+        {lastWord}
+        <span className="relative -top-[0.42em] ml-0.5 text-[0.78em] leading-none font-bold text-brand">
+          {piece.sources.map((number, position) => (
+            <Fragment key={number}>
+              {position > 0 && ', '}
+              <button
+                type="button"
+                aria-label={`Show source ${number}`}
+                onClick={() => onShow(number)}
+                className="relative cursor-pointer rounded-xs after:absolute after:-inset-x-1 after:-inset-y-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                {number}
+              </button>
+            </Fragment>
+          ))}
+        </span>
+      </span>
+    </>
+  )
+}
+
+/** Every second part is one that stood between two stars. */
+const Formatted = ({ text }: { text: string }) =>
+  text
+    .split(/\*\*([^*\n]+)\*\*/)
+    .map((part, index) =>
+      index % 2 ? <strong key={index}>{part}</strong> : <Fragment key={index}>{part}</Fragment>,
+    )
+
+/** `shown` is the source that somebody has just chosen in the text. */
+export function SourceList({
+  citations,
+  shown,
+}: {
+  citations: Citation[]
+  shown?: { number: number } | undefined
+}) {
+  return (
+    <ol className="divide-y divide-brand/20">
+      {citations.map((citation) => (
+        <Source
+          key={citation.number}
+          citation={citation}
+          shown={shown?.number === citation.number ? shown : undefined}
+        />
+      ))}
+    </ol>
+  )
+}
+
+function Source({
+  citation: { number, filename, page_number, snippet },
+  shown,
+}: {
+  citation: Citation
+  shown: object | undefined
+}) {
+  const passage = useRef<HTMLDivElement>(null)
+  // Also scrolls to it, and lets a screen reader read it. Choosing it again gives a new object.
+  useEffect(() => {
+    if (shown) passage.current?.focus()
+  }, [shown])
+  return (
+    <li className="py-2.5 first:pt-0 last:pb-0">
+      <div
+        ref={passage}
+        tabIndex={-1}
+        className="-mx-3 rounded-xl px-3 py-2.5 transition-colors outline-none focus:bg-brand/10"
+      >
+        <h3 className="flex gap-3 text-[0.9rem] leading-normal font-semibold">
+          <span className="min-w-2.5 text-base leading-snug font-bold text-brand">
+            <span className="sr-only">Source </span>
+            {number}
+          </span>
+          <span className="min-w-0 wrap-anywhere">
+            {filename ?? 'Deleted document'}
+            {page_number !== null && `, page ${page_number}`}
+          </span>
+        </h3>
+        <div className="mt-1.5 space-y-2 text-[0.9rem] leading-relaxed wrap-anywhere whitespace-pre-wrap">
+          {(snippet ?? 'This passage is no longer available.').split(/\n{2,}/).map((text, index) => (
+            <p key={index}>{text}</p>
+          ))}
+        </div>
+      </div>
+    </li>
+  )
 }

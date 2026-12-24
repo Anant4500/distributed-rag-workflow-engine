@@ -238,12 +238,12 @@ function Mode({ organizationId }: { organizationId: string }) {
   const { data: info } = useAIInfo(organizationId)
   if (!info) return null
   const ids = [info.provider, info.second_provider].filter((id) => id !== null)
-  const names = [...new Set(ids.map((id) => providerInfo(id).name))].join(' and ')
+  const names = [...new Set(ids.map((id) => providerInfo(id).name))].join(' or ')
   return (
     <p className="flex items-center gap-2.75">
-      <Icon name="shield" className="size-5 shrink-0" />
+      <Icon name={info.is_external ? 'warning' : 'shield'} className="size-5 shrink-0" />
       {info.is_external
-        ? `Questions can go to ${names}, with passages from allowed documents.`
+        ? `AI mode. Questions are sent to ${names}.`
         : 'Test mode. Nothing leaves this server.'}
     </p>
   )

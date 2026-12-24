@@ -1,28 +1,29 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router'
 
-import { ErrorNote, IconButton } from '../../components/ui'
+import { Problem } from '../../components/fields'
+import { Icon, type IconName } from '../../components/Icon'
 import { type Conversation, useConversationActions, useConversations } from './queries'
 
-const row = (isActive: boolean) =>
-  `rounded-lg ${isActive ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100'}`
+// White on the colored area of a computer, and colored on the white one of a phone.
+const ROW =
+  'group flex items-center rounded-[0.69rem] pr-1.5 hover:bg-white focus-within:bg-white has-[[aria-current]]:bg-white has-[[aria-current]]:font-semibold in-[dialog]:hover:bg-brand-tint in-[dialog]:focus-within:bg-brand-tint in-[dialog]:has-[[aria-current]]:bg-brand-tint'
 
-const newChatLink = ({ isActive }: { isActive: boolean }) => `block px-3 py-2 ${row(isActive)}`
-
-/** Your chats in this organization. On a phone, the list is closed until you open it. */
+/** Your chats in this organization. Nobody else sees them. */
 export function ConversationList({
   organizationId,
   activeId,
+  onChoose,
 }: {
   organizationId: string
   activeId: string | undefined
+  onChoose: () => void
 }) {
   const navigate = useNavigate()
-  const { data: conversations } = useConversations(organizationId)
+  const { data: conversations, error: loadError } = useConversations(organizationId)
   const { rename, remove } = useConversationActions(organizationId)
-  const [isOpen, setIsOpen] = useState(false) // only matters on a phone
   const [editingId, setEditingId] = useState<string>()
-  const error = rename.error ?? remove.error
+  const error = loadError ?? rename.error ?? remove.error
   const isBusy = rename.isPending || remove.isPending
 
   function resetErrors() {
@@ -41,31 +42,10 @@ export function ConversationList({
   }
 
   return (
-    <nav
-      aria-label="Conversations"
-      className="space-y-1 text-sm md:overflow-y-auto md:overscroll-contain"
-    >
-      <NavLink
-        to={`/organizations/${organizationId}/chat`}
-        end
-        className={newChatLink}
-        onClick={() => setIsOpen(false)}
-      >
-        + New chat
-      </NavLink>
-      {conversations && conversations.length > 0 && (
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          aria-controls="conversation-list"
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-left md:hidden"
-          onClick={() => setIsOpen(!isOpen)}
-        >
-          {isOpen ? 'Hide your chats' : `Show your chats (${conversations.length})`}
-        </button>
-      )}
-      {error && <ErrorNote>{error.message}</ErrorNote>}
-      <ul id="conversation-list" className={`space-y-1 md:block ${isOpen ? '' : 'hidden'}`}>
+    <nav aria-label="All chats" className="-mx-2.5 space-y-2 text-[0.9rem]">
+      {error && <Problem>{error.message}</Problem>}
+      {conversations?.length === 0 && <p className="px-3 text-quiet">You have no chats here yet.</p>}
+      <ul>
         {conversations?.map((conversation) =>
           conversation.id === editingId ? (
             <li key={conversation.id}>
@@ -83,30 +63,27 @@ export function ConversationList({
               />
             </li>
           ) : (
-            <li
-              key={conversation.id}
-              className={`flex items-center pr-1 ${row(conversation.id === activeId)}`}
-            >
+            <li key={conversation.id} className={ROW}>
               <NavLink
                 to={`/organizations/${organizationId}/chat/${conversation.id}`}
                 title={conversation.title}
-                className="min-w-0 grow truncate py-2 pl-3"
-                onClick={() => setIsOpen(false)}
+                onClick={onChoose}
+                className="min-w-0 grow truncate rounded-[0.69rem] py-2.75 pl-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
               >
                 {conversation.title}
               </NavLink>
-              <IconButton
+              <RowButton
                 label={`Rename ${conversation.title}`}
-                path="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"
+                icon="pencil"
                 disabled={isBusy}
                 onClick={() => {
                   resetErrors()
                   setEditingId(conversation.id)
                 }}
               />
-              <IconButton
+              <RowButton
                 label={`Delete ${conversation.title}`}
-                path="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"
+                icon="trash"
                 disabled={isBusy}
                 onClick={() => removeConversation(conversation)}
               />
@@ -115,6 +92,32 @@ export function ConversationList({
         )}
       </ul>
     </nav>
+  )
+}
+
+/** A mouse sees it only in the row where it is. On a phone it is always there. */
+function RowButton({
+  label,
+  icon,
+  disabled,
+  onClick,
+}: {
+  label: string
+  icon: IconName
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-quiet group-hover:opacity-100 group-focus-within:opacity-100 group-has-[[aria-current]]:opacity-100 hover:bg-brand/10 hover:text-brand focus-visible:outline-2 focus-visible:outline-brand pointer-fine:opacity-0"
+    >
+      <Icon name={icon} className="size-4.5" />
+    </button>
   )
 }
 
@@ -129,16 +132,20 @@ function RenameForm({
   onSave: (title: string) => void
   onCancel: () => void
 }) {
+  const button =
+    'cursor-pointer rounded-sm font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
   return (
     <form
-      className="space-y-2 rounded-lg border border-slate-300 bg-white p-2"
+      className="rounded-[0.69rem] bg-white p-3 in-[dialog]:bg-brand-tint"
       onSubmit={(event) => {
         event.preventDefault()
         const next = String(new FormData(event.currentTarget).get('title')).trim()
         if (next) onSave(next)
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onCancel()
+        if (event.key !== 'Escape') return
+        event.preventDefault() // on a phone, it would also close the list
+        onCancel()
       }}
     >
       <input
@@ -149,13 +156,13 @@ function RenameForm({
         required
         autoFocus
         onFocus={(event) => event.target.select()}
-        className="w-full rounded border border-slate-300 px-2 py-1 focus:outline-2 focus:outline-blue-600"
+        className="h-10 w-full rounded-lg bg-brand-tint px-3 focus:outline-2 focus:outline-brand in-[dialog]:bg-white"
       />
-      <div className="flex gap-3">
-        <button type="submit" disabled={isBusy} className="text-blue-700 hover:underline">
+      <div className="mt-2.5 flex gap-4 px-0.5">
+        <button type="submit" disabled={isBusy} className={button}>
           Save
         </button>
-        <button type="button" className="text-slate-600 hover:underline" onClick={onCancel}>
+        <button type="button" className={button} onClick={onCancel}>
           Cancel
         </button>
       </div>

@@ -66,14 +66,7 @@ export const router = createBrowserRouter([
                   </Page>
                 ),
               },
-              {
-                path: 'chat/:conversationId?',
-                element: (
-                  <Page title="Chat">
-                    <ChatPage />
-                  </Page>
-                ),
-              },
+              { path: 'chat/:conversationId?', element: <ChatPage /> },
               {
                 path: 'workflows/:runId?',
                 element: (

@@ -100,7 +100,7 @@ test('says where questions go when an AI is connected', async ({ page }) => {
   })
   await page.goto('/organizations/o1/members')
   await openMenu(page)
-  await expect(visibleText(page, 'Questions can go to Google and Groq')).toBeVisible()
+  await expect(visibleText(page, 'AI mode. Questions are sent to Google or Groq.')).toBeVisible()
   await expect(visibleText(page, 'Test mode')).toHaveCount(0)
 })
 

@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { CitedText, SourceList } from '../../components/Sources'
 import { Card, ErrorNote, IconButton } from '../../components/ui'
 import { modelName } from '../chat/providers'
@@ -117,6 +119,7 @@ function StepRow({ step, type }: { step: Step; type: RunDetail['type'] }) {
 }
 
 function Result({ run }: { run: RunDetail }) {
+  const [shown, setShown] = useState<{ number: number }>()
   const writer = run.steps.findLast((step) => step.action === 'write')
   return (
     <Card>
@@ -124,7 +127,11 @@ function Result({ run }: { run: RunDetail }) {
         {run.sections.map((section, index) => (
           <section key={index} className="space-y-1">
             {section.heading && <h3 className="text-base font-semibold break-words">{section.heading}</h3>}
-            <CitedText text={section.text} owner={run.id} citations={run.citations} />
+            <CitedText
+              text={section.text}
+              citations={run.citations}
+              onShow={(number) => setShown({ number })}
+            />
           </section>
         ))}
         {run.notes.map((note, index) => (
@@ -139,7 +146,7 @@ function Result({ run }: { run: RunDetail }) {
               : `Written by ${modelName(writer.model ?? '')}. It can contain mistakes: please compare it with the sources.`}
           </p>
         )}
-        <SourceList owner={run.id} citations={run.citations} />
+        <SourceList citations={run.citations} shown={shown} />
       </div>
     </Card>
   )

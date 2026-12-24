@@ -18,9 +18,17 @@ const ICONS = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  compare: (
+    <>
+      <rect x="3.5" y="5" width="7" height="14" rx="1.3" />
+      <rect x="13.5" y="5" width="7" height="14" rx="1.3" />
+    </>
+  ),
   documents: (
     <path d="M13.5 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V8zM13.5 3v5h5M9 13h6M9 16.5h4" />
   ),
+  history: <path d="M4 6h16M4 12h16M4 18h10" />,
   leave: (
     <path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14M10 12h10M16.5 8.5L20 12l-3.5 3.5" />
   ),
@@ -37,12 +45,31 @@ const ICONS = {
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  nothing: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5L20 20M8.3 8.3l4.4 4.4M12.7 8.3l-4.4 4.4" />
+    </>
+  ),
   organizations: (
     <path d="M4 20V6.5A1.5 1.5 0 0 1 5.5 5h6A1.5 1.5 0 0 1 13 6.5V20M13 10h5.5a1.5 1.5 0 0 1 1.5 1.5V20M2.5 20h19M7.5 9h2M7.5 12.5h2M7.5 16h2M16 14h1M16 17h1" />
   ),
+  pencil: <path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  reason: (
+    <>
+      <circle cx="5.5" cy="18" r="2" />
+      <circle cx="12" cy="11" r="2" />
+      <circle cx="18.5" cy="5.5" r="2" />
+      <path d="M7 16.5l3.5-3.8M13.6 9.7l3.3-2.8" />
+    </>
+  ),
+  send: <path d="M12 19V5M6 11l6-6 6 6" />,
   shield: <path d="M12 3l7 2.5v6c0 4.5-3 7.7-7 9.5-4-1.8-7-5-7-9.5v-6z" />,
   status: <path d="M3 12h4l2.5-6 4.5 12 2.5-6H21" />,
+  summarize: <path d="M4 6h16M4 11h16M4 16h9" />,
+  trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />,
+  warning: <path d="M12 4l9 16H3zM12 10v4.5M12 17.3v.2" />,
   workflows: (
     <>
       <rect x="3" y="4" width="6" height="5" rx="1.3" />

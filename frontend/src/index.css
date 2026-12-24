@@ -14,6 +14,8 @@
   --color-quiet: #5f5a66;
   --color-danger: #b3261e;
   --color-danger-tint: #fdeceb;
+  --color-notice: #fff5d6;
+  --color-notice-ink: #4f3a05;
 }
 
 /*
@@ -125,6 +127,12 @@ html:has(dialog:modal) {
   }
 }
 
+/* A narrow scroll bar in the color of the organization. */
+@utility quiet-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--brand) 35%, transparent) transparent;
+}
+
 /* The menu of a phone comes from the left. */
 @utility slides-in {
   animation: slides-in 0.2s ease-out;
@@ -132,6 +140,16 @@ html:has(dialog:modal) {
 @keyframes slides-in {
   from {
     translate: -100%;
+  }
+}
+
+/* A sheet comes from below. */
+@utility slides-up {
+  animation: slides-up 0.2s ease-out;
+}
+@keyframes slides-up {
+  from {
+    translate: 0 100%;
   }
 }
 
