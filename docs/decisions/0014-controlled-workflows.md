@@ -88,7 +88,7 @@ document is too large for its free tier. A sweep every 30 seconds sends lost mes
 - In test mode, the workflows only quote passages.
 - `workflow_steps` shows owners and admins (through the database, not in the app) who started what kind of workflow and when, but not about what.
 - One more container needs up to 2 GB of memory.
-- The page has no automatic tests, like the rest of the frontend.
+- The page had no automatic tests at first. Since 2026-12-24, browser tests check it (`frontend/e2e/workflows.spec.ts`).
 
 ## Alternatives
 

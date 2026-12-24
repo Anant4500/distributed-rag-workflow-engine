@@ -19,6 +19,10 @@ export interface Auth {
   /** Signs out all other browsers, but not this one. */
   changePassword: (change: Schema<'PasswordChange'>) => Promise<void>
   updateName: (name: string) => Promise<void>
+  /** With the secret of the link from the email. */
+  confirmEmail: (secret: string) => Promise<void>
+  /** Look whether something has changed, for example in another tab. */
+  reloadUser: () => Promise<void>
   logout: () => Promise<void>
   retry: () => void
 }

@@ -1,6 +1,6 @@
 # Local development stack.  Usage:
 #   cp .env.example .env        # then edit the change-me values
-#   docker compose up --build   # postgres, redis, minio, migrate, api, both workers, frontend
+#   docker compose up --build   # postgres, redis, minio, mailpit, migrate, api, the workers, frontend
 #   docker compose run --rm tests
 #
 # All ports are bound to 127.0.0.1 so they are not reachable from other machines on your network.
@@ -52,6 +52,20 @@ x-ai-env: &ai-env
   LLM_REQUESTS_PER_DAY:
   GROQ_REQUESTS_PER_DAY:
 
+# Emails. By default they go to the test mailbox "mailpit", which passes nothing on:
+# http://127.0.0.1:8025. The password of a real mail service is only in the container that sends.
+x-email-env: &email-env
+  EMAIL_DELIVERY: ${EMAIL_DELIVERY:-smtp}
+  WEBSITE_URL: ${WEBSITE_URL:-http://localhost:5173}
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_SECURITY: ${SMTP_SECURITY:-none}
+  EMAIL_FROM: ${EMAIL_FROM:-Evidoc <no-reply@evidoc.test>}
+  # Only what is set in .env, as below.
+  EMAILS_PER_DAY:
+  EMAILS_KEPT_FOR_ACCOUNTS:
+  EMAILS_PER_ORGANIZATION_PER_DAY:
+
 # How often somebody may do something. Without a value here, only what is set in .env is passed on;
 # the defaults are in backend/app/core/config.py.
 x-limits-env: &limits-env
@@ -67,6 +81,9 @@ x-limits-env: &limits-env
   LIMIT_QUESTIONS_PER_DAY:
   LIMIT_UPLOADS_PER_HOUR:
   LIMIT_WORKFLOWS_PER_HOUR:
+  LIMIT_PASSWORD_EMAILS_PER_HOUR:
+  LIMIT_PASSWORD_EMAILS_PER_ADDRESS:
+  LIMIT_ACCOUNT_LINKS_PER_HOUR:
   MAX_DOCUMENTS_PER_ORGANIZATION:
   MAX_STORAGE_MB_PER_ORGANIZATION:
 
@@ -127,6 +144,17 @@ services:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
 
+  # A test mailbox: it accepts every email and sends none. Read them at http://127.0.0.1:8025.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    mem_limit: 256m
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_DISABLE_VERSION_CHECK: "true" # it contacts nobody
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
   # One-shot job: apply DB migrations and create the storage bucket, then exit.
   migrate:
     <<: *backend-image
@@ -144,7 +172,7 @@ services:
     <<: *backend-image
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--no-access-log"]
     environment:
-      <<: [*backend-env, *ai-env, *limits-env]
+      <<: [*backend-env, *ai-env, *email-env, *limits-env]
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env} # API only; the workers never need it
       # Signed download links are opened by the browser, which cannot resolve "minio".
       S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:9000
@@ -187,6 +215,24 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+
+  # Sends emails. Its own container, because only this one may know the password of the mail service,
+  # and because somebody who forgot their password should not wait for a document or a workflow.
+  email-worker:
+    <<: *backend-image
+    command: ["celery", "-A", "worker.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=1", "--queues=emails"]
+    restart: on-failure
+    mem_limit: 512m
+    environment:
+      <<: [*backend-env, *email-env]
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    volumes:
+      - ./backend:/app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      mailpit: { condition: service_started }
 
   # Vite dev server with hot reload: http://127.0.0.1:5173
   # node_modules lives in a named volume, not the bind mount, because the container needs Linux

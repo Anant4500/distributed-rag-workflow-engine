@@ -30,8 +30,12 @@ A test shows that a known attack fails. It does not prove that no attack is poss
 | Stolen passwords and keys | Only in `.env`, never in Git, the website or logs; passwords are stored as Argon2 hashes | `test_password_is_stored_as_an_argon2_hash`, `test_refresh_tokens_are_stored_hashed`, `test_gemini_fails_once_without_retrying_or_leaking`; the scan on GitHub |
 | Guessing passwords | 5 wrong ones in 15 minutes ([ADR 0015](decisions/0015-limits-and-safe-settings.md)) | `test_guessing_a_password`, `test_many_guesses_at_the_same_moment`, `test_an_invented_address_does_not_help` |
 | Joining without permission | An invitation link and the organization ID, or the approval of an owner or admin ([ADR 0016](decisions/0016-joining.md)) | `test_the_link_alone_is_not_enough`, `test_the_id_alone_is_not_enough`, `test_many_wrong_ids_at_the_same_moment`, `test_a_link_is_only_for_its_own_account`, `test_people_see_but_cannot_accept_their_own_request` |
+| Finding out who has an account | "Forgot password" always answers the same, before it looks for the account ([ADR 0017](decisions/0017-emails.md)) | `test_nobody_learns_who_has_an_account`, `test_the_answer_comes_first`, `test_a_mailbox_cannot_be_flooded` |
+| Stolen or guessed links in emails | They work once and for a short time, a newer one replaces them, and only the hash is stored | `test_a_link_works_once`, `test_it_expires`, `test_a_working_link_is_stored_nowhere`, `test_guessing_links` |
+| Using the address of somebody else | Without a confirmed address, nobody can ask to join or create an organization. Confirming needs the link and the account | `test_a_stranger_who_used_my_address_gains_nothing`, `test_the_real_owner_can_take_the_account`, `test_a_copied_link_proves_no_address` |
+| Unwanted emails in the name of the app | 50 per day and organization, only from confirmed people, and names cannot be links | `test_canceling_gives_nothing_back`, `test_only_with_a_confirmed_address`, `test_the_name_of_an_organization_is_no_way_to_send_links` |
 | Coming back after being removed | Open invitations end with the role of the person who made them | `test_a_removed_admin_cannot_come_back_with_an_old_link`, `test_links_end_with_the_right_to_invite` |
-| Expensive use | Request limits per person, budgets per organization, a number for the whole app | `test_questions`, `test_questions_use_up_the_budget`, `test_workflows_use_the_same_budget`, `test_all_organizations_share_one_number`, `test_number_of_documents` |
+| Expensive use | Request limits per person, budgets per organization, a number for the whole app, for AI requests and for emails | `test_questions`, `test_questions_use_up_the_budget`, `test_workflows_use_the_same_budget`, `test_all_organizations_share_one_number`, `test_number_of_documents` |
 | A worker fails | Tried again with growing pauses, never twice at once, and a visible error in the end ([ADR 0007](decisions/0007-async-ingestion.md)) | `test_temporary_failure_is_retried_with_growing_delay_then_gives_up`, `test_duplicate_delivery_changes_nothing` |
 | Outdated reused answers | Reused only while documents and consent are the same ([ADR 0010](decisions/0010-answer-cache.md)) | `test_no_reuse_after_a_change`, `test_document_changed_while_the_model_answers` |
 | Private text in logs | IDs, times and numbers only | `test_log_says_who_did_what_but_contains_no_text`, `test_redis_contains_no_names` |
@@ -56,9 +60,11 @@ With a real model, this was tried only once: Gemini ignored a false message from
 
 ## Not protected
 
-- **No email confirmation and no "forgot password".** Anybody can register with the address of somebody else.
+- **Whoever can read a mailbox can take over the account,** with "forgot password". A second factor would help and does not exist yet.
+- Creating an account tells whether an address has one already.
+- One person with much patience can use up the daily number of emails of a free plan. Then others wait until the next day.
 - After signing out, a stolen access token works for up to 15 minutes.
 - Uploaded files are not scanned for viruses. People who download one should be as careful as with any file.
 - A flood of requests from many computers must be stopped in front of the app.
 - Redis has no password. It is reachable only from the same computer, and later only from the private network.
-- Before going online: `FORWARDED_ALLOW_IPS` for the proxy, the headers of `frontend/vite.config.ts` for the website, and `ENVIRONMENT=production`.
+- Before going online: a real mail service with encryption, `FORWARDED_ALLOW_IPS` for the proxy, the headers of `frontend/vite.config.ts` for the website, and `ENVIRONMENT=production`.

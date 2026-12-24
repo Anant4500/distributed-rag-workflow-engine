@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Modal'
 import { useIsWide } from '../components/useIsWide'
 import { useAuth } from '../features/auth/AuthContext'
+import { ConfirmNotice } from '../features/auth/ConfirmNotice'
 import { Page } from '../features/frame/Page'
 import { PART } from '../features/organizations/headings'
 import { type MyRequest, useMyRequests } from '../features/organizations/joining'
@@ -49,6 +50,7 @@ function YourOrganizations({
   requests: MyRequest[]
 }) {
   const isWide = useIsWide()
+  const mustConfirm = useAuth().user?.must_confirm_email // the server refuses both until then
   const [open, setOpen] = useState<'join' | 'create' | null>(null) // on a smaller screen
   const note = (text: string) => (
     <p className="mt-3 text-[0.84rem] leading-normal text-pretty text-quiet">{text}</p>
@@ -71,14 +73,20 @@ function YourOrganizations({
         side={
           isWide && (
             <SidePanel label="Another organization">
-              <section>
-                <h2 className={`mb-3.5 ${PART}`}>Join an organization</h2>
-                {join}
-              </section>
-              <section className="mt-6.5 border-t border-brand/20 pt-6">
-                <h2 className={`mb-3.5 ${PART}`}>Create a new one</h2>
-                {create}
-              </section>
+              {mustConfirm ? (
+                <ConfirmNotice />
+              ) : (
+                <>
+                  <section>
+                    <h2 className={`mb-3.5 ${PART}`}>Join an organization</h2>
+                    {join}
+                  </section>
+                  <section className="mt-6.5 border-t border-brand/20 pt-6">
+                    <h2 className={`mb-3.5 ${PART}`}>Create a new one</h2>
+                    {create}
+                  </section>
+                </>
+              )}
             </SidePanel>
           )
         }
@@ -90,7 +98,12 @@ function YourOrganizations({
             </li>
           ))}
         </ul>
-        {!isWide && (
+        {!isWide && mustConfirm && (
+          <div className="mt-4.5 md:max-w-120">
+            <ConfirmNotice />
+          </div>
+        )}
+        {!isWide && !mustConfirm && (
           <div className="mt-4.5 grid grid-cols-2 gap-2.5 md:max-w-120">
             <button type="button" onClick={() => setOpen('join')} className={buttonLook('main')}>
               Join another
@@ -135,7 +148,9 @@ function Welcome({ requests }: { requests: MyRequest[] }) {
         <p className="mt-1.5 mb-5 text-[0.94rem] text-pretty text-quiet lg:mt-2.25 lg:mb-7.5 lg:text-[1.06rem]">
           {isWaiting
             ? 'Somebody has to accept you first.'
-            : 'You are not in an organization yet. Join the one you work for, or create your own.'}
+            : user?.must_confirm_email
+              ? 'One step is left before you can start.'
+              : 'You are not in an organization yet. Join the one you work for, or create your own.'}
         </p>
         {isWaiting && (
           <div className="mb-8 space-y-4">
@@ -144,23 +159,26 @@ function Welcome({ requests }: { requests: MyRequest[] }) {
             ))}
           </div>
         )}
-        <div className="grid gap-3.5 md:grid-cols-2 md:gap-4.5">
-          <Choice
-            icon="members"
-            title={isWaiting ? 'Join another one' : 'Join an organization'}
-            text="Enter the ID that you got from it. An owner or admin then decides."
-            isDark
-          >
-            <JoinForm isDark />
-          </Choice>
-          <Choice
-            icon="organizations"
-            title="Create an organization"
-            text="You become its owner. You can add documents and invite people right away."
-          >
-            <CreateForm hasLabel={false} look="main" />
-          </Choice>
-        </div>
+        <ConfirmNotice isLarge />
+        {!user?.must_confirm_email && (
+          <div className="grid gap-3.5 md:grid-cols-2 md:gap-4.5">
+            <Choice
+              icon="members"
+              title={isWaiting ? 'Join another one' : 'Join an organization'}
+              text="Enter the ID that you got from it. An owner or admin then decides."
+              isDark
+            >
+              <JoinForm isDark />
+            </Choice>
+            <Choice
+              icon="organizations"
+              title="Create an organization"
+              text="You become its owner. You can add documents and invite people right away."
+            >
+              <CreateForm hasLabel={false} look="main" />
+            </Choice>
+          </div>
+        )}
         <p className="mt-5.5 flex gap-3 text-[0.92rem] text-pretty text-quiet">
           <Icon name="mail" className="mt-px size-5 shrink-0 text-brand" />
           <span>

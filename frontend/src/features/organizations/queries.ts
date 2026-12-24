@@ -62,9 +62,12 @@ export function useMembers(organizationId: string) {
 
 /**
  * Change or remove a member. Refetches everything, as your own role may have changed. `onRemoved`
- * comes first, so that people who leave are not on a page that they may no longer see.
+ * comes first and is waited for, so that people who leave are not on a page that they may no longer see.
  */
-export function useMemberActions(organizationId: string, onRemoved: (userId: string) => void) {
+export function useMemberActions(
+  organizationId: string,
+  onRemoved: (userId: string) => void | Promise<void>,
+) {
   const queryClient = useQueryClient()
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: ORGANIZATIONS })
   const path = { organization_id: organizationId }
@@ -82,9 +85,9 @@ export function useMemberActions(organizationId: string, onRemoved: (userId: str
   const remove = useMutation({
     mutationFn: async (userId: string) =>
       unwrap(await api.DELETE(MEMBER_PATH, { params: { path: { ...path, user_id: userId } } })),
-    onSuccess: (_, userId) => {
-      onRemoved(userId)
-      return onSuccess()
+    onSuccess: async (_, userId) => {
+      await onRemoved(userId)
+      await onSuccess()
     },
   })
   return { changeRole, remove }

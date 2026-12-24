@@ -1,6 +1,7 @@
 # Login system: how people join an organization and sign in
 
-> **Status: built and tested on 2026-12-23.** This page says how it works. How it is built is in [ADR 0016](decisions/0016-joining.md).
+> **Status: built and tested on 2026-12-23, emails on 2026-12-24.** This page says how it works. How it is built is in [ADR 0016](decisions/0016-joining.md)
+> and, for emails, in [ADR 0017](decisions/0017-emails.md).
 
 ## In short
 
@@ -58,7 +59,7 @@ sequenceDiagram
     actor E as Employee
     O->>App: Enters the email addresses, also many at once
     App-->>O: One personal link for each address
-    O->>E: Sends the link, for example by email
+    App->>E: Sends the link by email (or the owner copies and sends it)
     O->>E: Sends the organization ID in another way, for example by phone
     E->>App: Opens the link
     App-->>E: Page with the email filled in
@@ -69,7 +70,8 @@ sequenceDiagram
 
 - **The email is fixed.** It is the one that the owner entered. So nobody can use the link for another address.
 - **No approval is needed,** because the owner has chosen this person already.
-- **Link and ID must be sent separately.** Together they are the proof: something personal (the link) and something from the company (the ID). If both are in the same message, whoever gets that message has both, and the ID protects nothing. So the text that the owner
+- **By email or by hand.** The app sends the links, up to 50 per day and organization. For everybody else, and if the owner prefers it, the page shows links to copy.
+- **Link and ID must be sent separately.** The ID is never in the email. Together they are the proof: something personal (the link) and something from the company (the ID). If both are in the same message, whoever gets that message has both, and the ID protects nothing. So the text that the owner
   copies contains only the links, and the page reminds them.
 
 If one of many addresses has a typing mistake, the page names it, and all others are invited.
@@ -81,9 +83,11 @@ If one of many addresses has a typing mistake, the page names it, and all others
 For people whom the owner did not think of.
 
 1. The person registers with name, email and password.
-2. They enter the organization ID.
-3. They see "Waiting for approval". Until then they see no documents, chats or members.
-4. Owners and admins see a number next to Members in the menu. There they see the name and email, and accept or reject, also many people at once.
+2. They confirm their address with a link that they get by email.
+3. They enter the organization ID.
+4. They see "Waiting for approval". Until then they see no documents, chats or members.
+5. Owners and admins see a number next to Members in the menu. There they see the name and email, and accept or reject, also many people at once.
+6. The person gets the decision by email.
 
 People who join like this always start as ordinary **members**. They can take their request back while it is waiting. After a rejection, they can ask again one day later.
 
@@ -98,6 +102,9 @@ The organization ID is not needed any more. The protection comes from something 
 are signed in.
 
 **Changing the password** is on the account page, behind the round button at the bottom left of the menu. It needs the old password, and signs out all other browsers and devices.
+
+**Forgot password:** below the field for the password. The person enters their address, gets a link that works once and for 30 minutes, and chooses a new password. All browsers and devices are signed out. The page never says whether there is
+an account with this address. After each change of a password, the person gets an email about it.
 
 ## Who may do what
 
@@ -123,6 +130,8 @@ are signed in.
 | A removed admin has made a link for themselves before | Their open invitations are canceled when they are removed or lose the role |
 | An admin wants the link of another admin | Only owners can renew, cancel or replace an invitation for an admin |
 | Somebody uses a link while signed in as somebody else | The link works only with the invited address. Trying does not use up any of the 5 tries |
+| Somebody registers with the address of a colleague | They cannot confirm it, and until then they cannot ask to join. The colleague can take over the account with "forgot password" |
+| Somebody gets the link of a colleague's email | A link for a password works once, for 30 minutes. The colleague gets an email about the change |
 | Somebody sends hundreds of requests | One open request per person and organization, one day of pause after a rejection, and limits as in [ADR 0015](decisions/0015-limits-and-safe-settings.md) |
 | "I never let this person in!" | The audit log keeps who invited, accepted, rejected or removed whom, and who replaced the ID |
 
@@ -139,9 +148,8 @@ If the ID is replaced, members notice nothing. Invitations that are still open n
 
 ## Not included yet
 
-- **The app cannot send emails.** The owner copies the links and sends them. Each link is shown only once, because the app keeps just its hash. A lost link is replaced by a new one.
-- **"Forgot password" and confirming an email address** need an email service as well. Without it, anybody can register with the address of somebody else. So before accepting a request, ask the person in another way whether it is really them.
+- **A real mail service.** On a developer's computer, all emails go to a test mailbox at http://127.0.0.1:8025. Going online needs an account at a mail service and an own domain.
+- **Changing the email address** of an account. With a typing mistake in it, people have to register again.
 - **People from before** have no name yet. They are shown with their email until they enter one on the account page.
 - **A second factor,** such as a code from the phone, is possible later.
 
-Sending emails, "forgot password" and a second factor fit better when the app goes online.

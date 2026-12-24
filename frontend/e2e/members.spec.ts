@@ -137,7 +137,7 @@ test('inviting people', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Create 4 links' }).click()
   await expect(page.getByRole('heading', { name: '2 new links' })).toBeVisible()
   expect(sent).toEqual([
-    { emails: ['eva@example.com', 'tom@example.com', 'ben@example.com', 'nobody'], role: 'admin' },
+    { emails: ['eva@example.com', 'tom@example.com', 'ben@example.com', 'nobody'], role: 'admin', send_by_email: false },
   ])
   await expect(page.getByText('“ben@example.com” is a member already.')).toBeVisible()
   await expect(page.getByText('“nobody” is not an email address.')).toBeVisible()
@@ -251,4 +251,104 @@ test('members fit every screen', async ({ page }) => {
       expect(await tooWide(page), `${address} at ${width} pixels`).toBe(0)
     }
   }
+})
+
+test.describe('inviting by email', () => {
+  test('sends the links, and shows those that did not fit into the daily number', async ({ page }) => {
+    const open: object[] = []
+    await withMembers(page, 'owner', { open })
+    await answer(page, `GET ${API}/joining`, 200, { organization_code: 'LARK-7K3P-9QXM', is_open: true, can_send_emails: true })
+    const sent: unknown[] = []
+    await answer(page, `POST ${API}/invitations`, 201, (request: Request) => {
+      sent.push(request.postDataJSON())
+      open.push(invitation('eva', 'open', { email_status: 'queued' }))
+      return [
+        { email: 'eva@example.com', result: 'invited', secret: null, sent_by_email: true },
+        { email: 'tom@example.com', result: 'invited', secret: 'secret-of-tom', sent_by_email: false },
+        { email: 'nobody', result: 'not_an_email', secret: null, sent_by_email: false },
+      ]
+    })
+    await page.goto(`${PAGE}/invite`)
+    await expect(page.getByRole('button', { name: 'By email' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText('The ID is not in the email')).toBeVisible()
+    await page.getByLabel('Email addresses').fill('eva@example.com\ntom@example.com\nnobody')
+    await page.getByRole('button', { name: 'Invite 3 people' }).click()
+    expect(sent).toEqual([
+      { emails: ['eva@example.com', 'tom@example.com', 'nobody'], role: 'member', send_by_email: true },
+    ])
+    await expect(page.getByRole('heading', { name: '1 person invited' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Invited by email' })).toHaveText('eva@example.com')
+    await expect(page.getByRole('heading', { name: 'No more emails today' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'New links' })).toContainText('secret-of-tom')
+    await expect(page.getByText('“nobody” is not an email address.')).toBeVisible()
+    await expect(page.getByText('LARK-7K3P-9QXM').last()).toBeVisible()
+  })
+
+  test('is a choice', async ({ page }) => {
+    await withMembers(page)
+    await answer(page, `GET ${API}/joining`, 200, { organization_code: 'LARK-7K3P-9QXM', is_open: true, can_send_emails: true })
+    await answer(page, `POST ${API}/invitations`, 201, [])
+    await page.goto(`${PAGE}/invite`)
+    await page.getByRole('button', { name: 'I send it myself' }).click()
+    await expect(page.getByText('The ID is not in the email')).toBeHidden()
+    await page.getByLabel('Email addresses').fill('eva@example.com')
+    const sent = page.waitForRequest(`**/api/v1${API}/invitations`)
+    await page.getByRole('button', { name: 'Create the link' }).click()
+    expect((await sent).postDataJSON().send_by_email).toBe(false)
+  })
+
+  test('is not offered if the app cannot send emails', async ({ page }) => {
+    await withMembers(page, 'owner', { open: [invitation('eva', 'open')] })
+    await page.goto(PAGE)
+    await expect(page.getByRole('button', { name: 'New link for eva@example.com' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send an email to eva@example.com' })).toHaveCount(0)
+    await page.goto(`${PAGE}/invite`)
+    await expect(page.getByLabel('Email addresses')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'By email' })).toHaveCount(0)
+  })
+
+  test('the list says what became of each email', async ({ page }) => {
+    const open = [
+      invitation('eva', 'open', { email_status: 'queued' }),
+      invitation('tom', 'open', { email_status: 'sent' }),
+      invitation('max', 'open', { email_status: 'failed' }),
+      invitation('kim', 'open', { email_status: null }),
+    ]
+    await withMembers(page, 'owner', { open })
+    await answer(page, `GET ${API}/joining`, 200, { organization_code: 'LARK-7K3P-9QXM', is_open: true, can_send_emails: true })
+    await page.goto(PAGE)
+    const line = (id: string) =>
+      page.getByRole('list', { name: 'Open invitations' }).getByRole('listitem').filter({ hasText: `${id}@example.com` })
+    await expect(line('eva')).toContainText('Email on its way')
+    await expect(line('eva').getByRole('button', { name: /Send an email/ })).toHaveCount(0)
+    await expect(line('tom')).toContainText('Sent, until 30 Dec')
+    await expect(line('max')).toContainText('Email failed')
+    await expect(line('kim')).toContainText('Until 30 Dec')
+
+    // The page looks again by itself.
+    open[0] = invitation('eva', 'open', { email_status: 'sent' })
+    await expect(line('eva')).toContainText('Sent, until', { timeout: 8000 })
+
+    await answer(page, `POST ${API}/invitations/max/send`, 200, () => {
+      open[2] = invitation('max', 'open', { email_status: 'queued' })
+      return { email: 'max@example.com', result: 'invited', secret: null, sent_by_email: true }
+    })
+    await line('max').getByRole('button', { name: 'Send an email to max@example.com' }).click()
+    await expect(line('max')).toContainText('Email on its way')
+
+    await answer(page, `POST ${API}/invitations/kim/send`, 409, problem('too_many_emails', 'Please copy a new link instead.'))
+    await line('kim').getByRole('button', { name: 'Send an email to kim@example.com' }).click()
+    await expect(page.getByRole('alert')).toHaveText('Please copy a new link instead.')
+  })
+
+  test('people who ask to join have confirmed their address', async ({ page }) => {
+    await withMembers(page, 'owner', { waiting: [waiting('eva', 'Eva')] })
+    await page.goto(PAGE)
+    // Without emails, nobody can prove an address. Then the page must not say that they did.
+    await expect(page.getByText('The app cannot check who an email address belongs to')).toBeVisible()
+    await answer(page, `GET ${API}/joining`, 200, { organization_code: 'LARK-7K3P-9QXM', is_open: true, can_send_emails: true })
+    await page.reload()
+    await expect(page.getByText('have confirmed their email address')).toBeVisible()
+    await expect(page.getByText('The app cannot check')).toHaveCount(0)
+  })
 })

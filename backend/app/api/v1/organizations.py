@@ -18,6 +18,7 @@ from app.schemas.organizations import (
 )
 from app.security.dependencies import (
     AdminContext,
+    ConfirmedUser,
     CurrentUser,
     DbSession,
     MemberContext,
@@ -53,7 +54,7 @@ def _member(membership: Membership, user: User) -> MemberResponse:
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_organization(
-    body: OrganizationCreate, user: CurrentUser, db: DbSession, limits: RequestLimits
+    body: OrganizationCreate, user: ConfirmedUser, db: DbSession, limits: RequestLimits
 ) -> OrganizationResponse:
     """Create an organization. The creator becomes its owner."""
     limits.new_organization(user.id)

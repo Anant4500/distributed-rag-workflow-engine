@@ -5,6 +5,8 @@ Start it with:  celery -A worker.celery_app:celery_app worker --loglevel=INFO
 
 That worker processes documents and starts the sweeps. Workflows have their own queue: a second
 worker with `--queues=workflows` runs them, and only that one is given the AI provider's key.
+A third one with `--queues=emails` sends emails, and only that one has the password of the mail
+server.
 
 The worker imports the same `app.core.config` settings and, the same models and
 services as the API (see ADR 0001).
@@ -26,7 +28,12 @@ celery_app = Celery(
     "rag_engine",
     broker=settings.celery_broker_url,
     backend=settings.celery_result_backend,
-    include=["worker.tasks.system", "worker.tasks.ingestion", "worker.tasks.workflows"],
+    include=[
+        "worker.tasks.system",
+        "worker.tasks.ingestion",
+        "worker.tasks.workflows",
+        "worker.tasks.emails",
+    ],
 )
 
 celery_app.conf.update(
@@ -59,6 +66,11 @@ celery_app.conf.update(
         },
         "sweep-workflow-runs": {
             "task": "workflows.sweep",
+            "schedule": 30.0,
+            "options": {"expires": 25},
+        },
+        "sweep-emails": {
+            "task": "emails.sweep",
             "schedule": 30.0,
             "options": {"expires": 25},
         },

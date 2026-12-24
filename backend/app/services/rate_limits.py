@@ -94,12 +94,38 @@ class RateLimiter:
         AND an address together: with one for the account alone, anybody could lock out its owner.
         """
         settings = get_settings()
-        account = f"{email.lower()} {address}"
         return self.count(
             "Too many wrong sign-in attempts.",
-            Limit("sign-in-account", account, settings.limit_failed_sign_ins, QUARTER),
+            _wrong_passwords(email, address),
             Limit("sign-in-address", address, settings.limit_failed_sign_ins_per_address, QUARTER),
         )
+
+    def allow_sign_in_again(self, email: str, address: str) -> None:
+        """After somebody has chosen a new password with a link from their mailbox. Whoever forgot
+        the old one has often tried it five times, and the new one must work at once."""
+        if get_settings().rate_limits == "off":
+            return
+        try:
+            self._redis.delete(_wrong_passwords(email, address).key)
+        except redis.RedisError as exc:
+            _log_failure("allow", exc)
+
+    def account_email(self, kind: str, email: str, address: str) -> None:
+        """Asking for a link by email. Counted for every address that is typed, also for one without
+        an account, so that a refusal does not tell which ones exist."""
+        settings = get_settings()
+        per_address = settings.limit_password_emails_per_address
+        self.count(
+            "Too many emails.",
+            Limit(f"{kind}-email", email.lower(), settings.limit_password_emails_per_hour, HOUR),
+            Limit("email-address", address, per_address, HOUR),
+            Limit("email-address", address, 2 * per_address, DAY),
+        )
+
+    def account_link(self, address: str) -> None:
+        """Opening or using such a link."""
+        count = get_settings().limit_account_links_per_hour
+        self.count("Too many tries.", Limit("account-link", address, count, HOUR))
 
     def new_account(self, address: str) -> None:
         # Also counts attempts with a known email, because they tell whether it has an account.
@@ -163,6 +189,16 @@ class RateLimiter:
             return False
         return True
 
+    def email(self, *, is_urgent: bool) -> Attempt:
+        """One more email of the whole app, because the free plans of mail services allow only a few
+        per day. The last ones are kept for people who cannot sign in: many invitations must not
+        stop them."""
+        settings = get_settings()
+        count = settings.emails_per_day
+        if not is_urgent:
+            count = max(1, count - settings.emails_kept_for_accounts)
+        return self.count("Too many emails.", Limit("email", "all", count, DAY))
+
     # --- How --------------------------------------------------------------------------------------
 
     def count(self, refusal: str, *limits: Limit) -> Attempt:
@@ -196,6 +232,11 @@ class RateLimiter:
                 pipe.execute()
         except redis.RedisError as exc:
             _log_failure("forget", exc)
+
+
+def _wrong_passwords(email: str, address: str) -> Limit:
+    count = get_settings().limit_failed_sign_ins
+    return Limit("sign-in-account", f"{email.lower()} {address}", count, QUARTER)
 
 
 def _words(seconds: int) -> str:

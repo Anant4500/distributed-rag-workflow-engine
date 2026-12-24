@@ -71,6 +71,9 @@ export function useMyRequestActions() {
 
 const key = (organizationId: string, name: string) => ['organizations', organizationId, name]
 
+export const isOnItsWay = ({ email_status }: Invitation) =>
+  email_status === 'queued' || email_status === 'sending'
+
 export function useJoining(organizationId: string) {
   return useQuery({
     queryKey: key(organizationId, 'joining'),
@@ -88,6 +91,8 @@ export function useInvitations(organizationId: string) {
         await api.GET(INVITATIONS_PATH, { params: { path: { organization_id: organizationId } } }),
       ),
     retry: false,
+    // Look again from time to time, but only while an email is on its way.
+    refetchInterval: (query) => (query.state.data?.some(isOnItsWay) ? 4000 : false),
   })
 }
 
@@ -131,6 +136,13 @@ export function useJoiningActions(organizationId: string) {
       ),
     onSettled,
   })
+  const sendAgain = useMutation({
+    mutationFn: async (invitation_id: string) =>
+      unwrap(
+        await api.POST(`${INVITATION_PATH}/send`, { params: { path: { ...path, invitation_id } } }),
+      ),
+    onSettled,
+  })
   const cancel = useMutation({
     mutationFn: async (invitation_id: string) =>
       unwrap(await api.DELETE(INVITATION_PATH, { params: { path: { ...path, invitation_id } } })),
@@ -141,5 +153,5 @@ export function useJoiningActions(organizationId: string) {
       unwrap(await api.POST(`${REQUESTS_PATH}/decide`, { params: { path }, body })),
     onSettled,
   })
-  return { replaceId, setOpen, invite, renew, cancel, decide }
+  return { replaceId, setOpen, invite, renew, sendAgain, cancel, decide }
 }

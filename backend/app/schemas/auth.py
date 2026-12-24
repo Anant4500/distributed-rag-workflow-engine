@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field
 
 from app.schemas.names import PersonName
 
@@ -24,16 +24,33 @@ class PasswordChange(BaseModel):
     new_password: str = Field(min_length=12, max_length=128)
 
 
+class PasswordForgotten(BaseModel):
+    email: EmailStr
+
+
+class AccountLinkLookUp(BaseModel):
+    secret: str = Field(min_length=1, max_length=200)  # the part behind the "#"
+
+
+class PasswordReset(BaseModel):
+    secret: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=12, max_length=128)
+
+
+class AccountLinkResponse(BaseModel):
+    email: str
+
+
 class UserUpdate(BaseModel):
     name: PersonName
 
 
 class UserResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: uuid.UUID
     email: str
     name: str | None  # None for people who registered before there were names
+    # Until then, they cannot ask to join or create an organization.
+    must_confirm_email: bool
     created_at: datetime
 
 

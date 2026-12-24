@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/v1/auth/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Email
+         * @description Confirm your address with the link from the email, while you are signed in.
+         */
+        post: operations["confirm_email_api_v1_auth_email_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/send-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Confirmation
+         * @description Get the link to confirm your address again. The old one stops working.
+         */
+        post: operations["send_confirmation_api_v1_auth_email_send_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -52,6 +92,66 @@ export interface paths {
          * @description Choose a new password. You stay signed in here, and are signed out everywhere else.
          */
         post: operations["change_password_api_v1_auth_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot Password
+         * @description Get a link by email. The answer is always the same, and says nothing about the address.
+         */
+        post: operations["forgot_password_api_v1_auth_password_forgot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look Up Password Link
+         * @description Whether a link from an email still works, and for which account.
+         */
+        post: operations["look_up_password_link_api_v1_auth_password_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Choose a new password with a link. Everybody is signed out, and you sign in with it.
+         */
+        post: operations["reset_password_api_v1_auth_password_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -476,7 +576,8 @@ export interface paths {
         put?: never;
         /**
          * Invite
-         * @description Invite up to 500 people at once. Returns the secret of each link, which is shown only now.
+         * @description Invite up to 500 people at once. Returns the secret of each link, which is shown only now, or
+         *     sends the links by email.
          */
         post: operations["invite_api_v1_organizations__organization_id__invitations_post"];
         delete?: never;
@@ -516,6 +617,26 @@ export interface paths {
          * @description A new link for one that was lost, has expired or is locked. The old one stops working.
          */
         post: operations["renew_invitation_api_v1_organizations__organization_id__invitations__invitation_id__new_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Invitation
+         * @description The same, but the new link is sent by email.
+         */
+        post: operations["send_invitation_api_v1_organizations__organization_id__invitations__invitation_id__send_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -837,6 +958,16 @@ export interface components {
             /** Second Provider */
             second_provider: string | null;
         };
+        /** AccountLinkLookUp */
+        AccountLinkLookUp: {
+            /** Secret */
+            secret: string;
+        };
+        /** AccountLinkResponse */
+        AccountLinkResponse: {
+            /** Email */
+            email: string;
+        };
         /** AnalyticsResponse */
         AnalyticsResponse: {
             /** Days */
@@ -1057,6 +1188,11 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * EmailStatus
+         * @enum {string}
+         */
+        EmailStatus: "queued" | "sending" | "sent" | "failed";
         /** ErrorResponse */
         ErrorResponse: {
             /** Code */
@@ -1094,6 +1230,11 @@ export interface components {
              * @enum {string}
              */
             role: "admin" | "member";
+            /**
+             * Send By Email
+             * @default false
+             */
+            send_by_email: boolean;
         };
         /** InvitationLookUp */
         InvitationLookUp: {
@@ -1141,6 +1282,7 @@ export interface components {
             created_at: string;
             /** Email */
             email: string;
+            email_status: components["schemas"]["EmailStatus"] | null;
             /**
              * Expires At
              * Format: date-time
@@ -1162,7 +1304,8 @@ export interface components {
         };
         /**
          * InvitedResponse
-         * @description `secret` is shown only here and never again, because just its hash is stored.
+         * @description `secret` is shown only here and never again, because just its hash is stored. There is none
+         *     if the app sends the link.
          */
         InvitedResponse: {
             /** Email */
@@ -1174,6 +1317,8 @@ export interface components {
             result: "invited" | "already_member" | "already_invited" | "not_an_email";
             /** Secret */
             secret: string | null;
+            /** Sent By Email */
+            sent_by_email: boolean;
         };
         /**
          * JobStatus
@@ -1209,6 +1354,8 @@ export interface components {
         JoinRequestStatus: "waiting" | "accepted" | "rejected";
         /** JoiningResponse */
         JoiningResponse: {
+            /** Can Send Emails */
+            can_send_emails: boolean;
             /** Is Open */
             is_open: boolean;
             /** Organization Code */
@@ -1362,6 +1509,21 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PasswordForgotten */
+        PasswordForgotten: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
+        /** PasswordReset */
+        PasswordReset: {
+            /** New Password */
+            new_password: string;
+            /** Secret */
+            secret: string;
         };
         /**
          * ProcessingStats
@@ -1617,6 +1779,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Must Confirm Email */
+            must_confirm_email: boolean;
             /** Name */
             name: string | null;
         };
@@ -1656,6 +1820,66 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    confirm_email_api_v1_auth_email_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountLinkLookUp"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_confirmation_api_v1_auth_email_send_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -1736,6 +1960,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forgot_password_api_v1_auth_password_forgot_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordForgotten"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    look_up_password_link_api_v1_auth_password_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountLinkLookUp"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLinkResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_auth_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLinkResponse"];
                 };
             };
             /** @description Error with a stable `code` */
@@ -2756,6 +3077,38 @@ export interface operations {
         };
     };
     renew_invitation_api_v1_organizations__organization_id__invitations__invitation_id__new_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitedResponse"];
+                };
+            };
+            /** @description Error with a stable `code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_invitation_api_v1_organizations__organization_id__invitations__invitation_id__send_post: {
         parameters: {
             query?: never;
             header?: never;

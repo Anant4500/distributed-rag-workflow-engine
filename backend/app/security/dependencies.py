@@ -22,6 +22,7 @@ from app.core.errors import ForbiddenError, NotFoundError, UnauthorizedError
 from app.db.session import get_db, set_tenant_context
 from app.models import Membership, MembershipStatus, Role, User
 from app.security.tokens import read_access_token
+from app.services.account_links import assert_confirmed
 from app.services.rate_limits import RateLimiter, get_rate_limiter
 
 DbSession = Annotated[Session, Depends(get_db)]
@@ -77,6 +78,15 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_confirmed_user(user: CurrentUser) -> User:
+    """For what others notice: asking to join, and creating an organization that invites people."""
+    assert_confirmed(user)
+    return user
+
+
+ConfirmedUser = Annotated[User, Depends(get_confirmed_user)]
 
 
 def get_org_context(organization_id: UUID, user: CurrentUser, db: DbSession) -> OrgContext:

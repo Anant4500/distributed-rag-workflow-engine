@@ -20,11 +20,16 @@ def test_worker_uses_safe_serialisation_and_late_acks() -> None:
 
 
 def test_scheduled_tasks_exist_and_need_no_key() -> None:
-    """The sweeps start in the worker that has no AI key, so they must stay in its queue."""
+    """The sweeps start in the worker that has no keys, so they must stay in its queue."""
     schedule = celery_app.conf.beat_schedule.values()
-    assert {entry["task"] for entry in schedule} == {"ingestion.sweep", "workflows.sweep"}
+    assert {entry["task"] for entry in schedule} == {
+        "ingestion.sweep",
+        "workflows.sweep",
+        "emails.sweep",
+    }
     celery_app.loader.import_default_modules()
     for entry in schedule:
         assert entry["task"] in celery_app.tasks
         assert "queue" not in entry["options"]
     assert "workflows.run" in celery_app.tasks
+    assert "emails.send" in celery_app.tasks

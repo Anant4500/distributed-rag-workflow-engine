@@ -11,6 +11,7 @@ from app.models.chat import (
     UsageOutcome,
 )
 from app.models.document import Document, DocumentStatus
+from app.models.email import AccountLink, Email, EmailKind, EmailStatus, LinkPurpose
 from app.models.identity import RefreshToken, User
 from app.models.ingestion import DocumentChunk, IngestionJob, JobStatus
 from app.models.joining import Invitation, JoinRequest, JoinRequestStatus
@@ -25,6 +26,7 @@ from app.models.organization import (
 from app.models.workflow import StepAction, ToolName, WorkflowRun, WorkflowStep, WorkflowType
 
 __all__ = [
+    "AccountLink",
     "AuditLog",
     "Base",
     "CacheResult",
@@ -33,11 +35,15 @@ __all__ = [
     "Document",
     "DocumentChunk",
     "DocumentStatus",
+    "Email",
+    "EmailKind",
+    "EmailStatus",
     "IngestionJob",
     "Invitation",
     "JobStatus",
     "JoinRequest",
     "JoinRequestStatus",
+    "LinkPurpose",
     "Membership",
     "Message",
     "MessageRole",

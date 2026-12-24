@@ -1,6 +1,7 @@
 # Architecture overview
 
-> Living document. Updated at the end of each milestone. Current state: **M9 — Security**.
+> Living document. Updated at the end of each milestone. Current state: **M9 — Security**, and after
+> that the [login system](../login-system.md), a new design and [emails](../decisions/0017-emails.md).
 > Questions with citations (M4), search and its evaluation (M5) and Gemini (M5b) are complete. M6 added reused answers,
 > commands, a backup model and better passages. A reranker, automatic choosing between models and a second check of answers were
 > measured and are not used. M7 added the dashboard, M8 three workflows, M9 limits, budgets and [more attack tests](../security.md). Deployment is still open.
@@ -18,9 +19,10 @@
      + pgvector        |  db0 cache    private bucket "documents"
         ^              |  db1 broker
         |              v
-        |        Celery workers (backend/worker)       containers: worker (documents), workflow-worker
-        |              |
-        +--------------+  (same code, same DB role; only api and workflow-worker have the AI key)
+        |        Celery workers (backend/worker)       containers: worker (documents), workflow-worker,
+        |              |                                         email-worker -> mail server (locally: mailpit)
+        +--------------+  (same code, same DB role; only api and workflow-worker have the AI key,
+                           and only email-worker has the password of the mail server)
 ```
 
 | Container | Image | Purpose | Port (host, localhost only) |
@@ -30,12 +32,14 @@
 | `minio` | `cgr.dev/chainguard/minio` | S3-compatible private object storage | 9000 (API), 9001 (console) |
 | `migrate` | backend image | One-shot: `alembic upgrade head` + create bucket, then exits | — |
 | `api` | backend image | FastAPI via uvicorn | 8000 |
-| `worker` | backend image | Celery worker for uploaded documents, without any AI key; also starts the two 30-second sweeps | — |
+| `worker` | backend image | Celery worker for uploaded documents, without any AI key; also starts the three 30-second sweeps | — |
 | `workflow-worker` | backend image | Celery worker for workflows ([ADR 0014](../decisions/0014-controlled-workflows.md)) | — |
+| `email-worker` | backend image | Celery worker that sends emails ([ADR 0017](../decisions/0017-emails.md)) | — |
+| `mailpit` | `axllent/mailpit` | Test mailbox for development. It accepts every email and passes none on | 8025 (web page), 1025 (SMTP) |
 | `frontend` | `node:24-alpine` | Vite dev server; proxies `/api`, `/health`, `/ready` to `api` | 5173 |
 
 Startup order is enforced by Compose:
-`postgres, redis (healthy) + minio (started) → migrate (completed) → api, worker, workflow-worker`.
+`postgres, redis (healthy) + minio (started) → migrate (completed) → api, worker, workflow-worker, email-worker`.
 
 The official `minio/minio` image stopped being published in 2025, so we use Chainguard's build of
 MinIO (same server, rebuilt regularly, non-root, no shell). Because it has no shell or `mc`,
@@ -69,13 +73,14 @@ Details: [ADR 0004](../decisions/0004-authentication-tokens.md) (tokens) and
 
 | Table | Scope | Protected by RLS |
 |---|---|---|
-| `users`, `refresh_tokens` | Global identity | No (see ADR 0005) |
+| `users`, `refresh_tokens`, `account_links` | Global identity | No (see ADR 0005) |
+| `emails` | Tenant, or one person if it is about their account | Yes |
 | `organizations`, `memberships`, `audit_logs`, `documents`, `ingestion_jobs`, `document_chunks`, `usage_logs`, `workflow_steps`, `invitations` | Tenant | Yes |
 | `join_requests` | Tenant, and each person their own | Yes |
 | `conversations`, `messages`, `workflow_runs` | Tenant **and** user: private to the person who made them | Yes |
 
 People become members with an invitation link and the organization ID, or with the ID and the approval of an owner or admin:
-[Login system](../login-system.md), [ADR 0016](../decisions/0016-joining.md).
+[Login system](../login-system.md), [ADR 0016](../decisions/0016-joining.md). Before that, they confirm their email address.
 
 ## Uploading and downloading a document
 
@@ -128,6 +133,16 @@ page -> asks every second how far it is -> result with sources
 
 Summarize and compare read whole documents, a report searches several times. The steps are fixed in our code; the model only writes
 text: [ADR 0014](../decisions/0014-controlled-workflows.md).
+
+## Emails
+
+```
+request -> row in emails (no text, no link), in the same transaction -> queue "emails" -> email-worker
+email-worker -> claim -> make a new link, store its hash -> mail server -> "sent"
+mail server not reachable? again after about 30 s, 2, 8 and 32 min
+```
+
+"Forgot password", confirming an address, invitations and notices: [ADR 0017](../decisions/0017-emails.md).
 
 ## Dashboard
 

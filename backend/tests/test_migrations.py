@@ -111,6 +111,21 @@ def test_existing_organizations_get_an_id_and_people_stay(clean_db, owner_engine
         assert roles == [("admin", "active")] * 3
 
 
+def test_existing_accounts_count_as_confirmed(clean_db, owner_engine) -> None:
+    """Nobody could confirm an address before there were emails, so nobody may be locked out."""
+    command.downgrade(alembic_config(), "0011_colors")
+    try:
+        with owner_engine.begin() as conn:
+            conn.execute(
+                text("INSERT INTO users (id, email, password_hash) VALUES (:id, 'a@b.co', 'x')"),
+                {"id": uuid4()},
+            )
+    finally:
+        command.upgrade(alembic_config(), "head")
+    with owner_engine.connect() as conn:
+        assert conn.scalar(text("SELECT email_confirmed_at IS NOT NULL FROM users"))
+
+
 def test_existing_organizations_get_different_colors(clean_db, owner_engine) -> None:
     command.downgrade(alembic_config(), "0010_joining")
     try:

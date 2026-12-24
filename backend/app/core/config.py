@@ -134,6 +134,8 @@ class Settings(BaseSettings):
         "llm_output_price_per_million",
         "groq_input_price_per_million",
         "groq_output_price_per_million",
+        "smtp_username",
+        "smtp_password",
         mode="before",
     )
     @classmethod
@@ -147,6 +149,25 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15
     refresh_token_days: int = 14
 
+    # --- Emails (ADR 0017) ----------------------------------------------------
+    # "off": the app sends none, owners copy invitation links, and there is no "forgot password".
+    email_delivery: Literal["off", "smtp"] = "off"
+    # Links in emails lead here. Never taken from a request: whoever sends one could name their own
+    # website, and would then receive the links of other people.
+    website_url: str = "http://localhost:5173"
+    # By default, the test mailbox of docker-compose.yml, which passes nothing on.
+    smtp_host: str = "127.0.0.1"
+    smtp_port: int = Field(default=1025, ge=1, le=65535)
+    smtp_security: Literal["none", "starttls", "tls"] = "none"
+    # Only the worker that sends emails is given these two.
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    email_from: str = "Evidoc <no-reply@evidoc.test>"
+    # For the whole app, in any 24 hours. Choose a little less than the mail service allows.
+    emails_per_day: int = Field(default=90, ge=1)
+    emails_kept_for_accounts: int = Field(default=20, ge=0)  # of these, not for invitations
+    emails_per_organization_per_day: int = Field(default=50, ge=0)
+
     # --- Request limits (ADR 0015) --------------------------------------------
     # Small on purpose: this is a portfolio project on free plans. "off" is for automated tests.
     rate_limits: Literal["on", "off"] = "on"
@@ -156,6 +177,11 @@ class Settings(BaseSettings):
     # Per address. Higher, because all employees of a new office may join on the same day.
     limit_invitation_links_per_hour: int = Field(default=100, ge=1)
     limit_join_requests_per_address: int = Field(default=30, ge=1)  # per hour
+    # "Forgot password" and the link to confirm an address: per email address, and per internet
+    # address. Higher for opening the links, because a page looks up its link first.
+    limit_password_emails_per_hour: int = Field(default=3, ge=1)
+    limit_password_emails_per_address: int = Field(default=10, ge=1)  # per hour, 2 times per day
+    limit_account_links_per_hour: int = Field(default=30, ge=1)
     # All others are per person.
     limit_new_organizations_per_day: int = Field(default=5, ge=1)
     limit_join_requests_per_hour: int = Field(default=10, ge=1)  # wrong IDs count as well

@@ -12,7 +12,7 @@ import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -23,25 +23,34 @@ from app.core.errors import (
     UnauthorizedError,
     UnprocessableError,
 )
-from app.models import RefreshToken, User
+from app.db.session import set_tenant_context
+from app.models import Email, EmailKind, RefreshToken, User
 from app.security.passwords import hash_password, verify_password
 from app.security.tokens import hash_secret, new_secret
+from app.services.emails import queue_email, send_soon
 
 logger = logging.getLogger(__name__)
 
 REUSE_LEEWAY = timedelta(seconds=10)
+MAX_NOTICES_PER_DAY = 3
 
 
 def register_user(db: Session, name: str, email: str, password: str) -> User:
-    user = User(name=name, email=email.lower(), password_hash=hash_password(password))
+    user = User(
+        id=uuid.uuid4(), name=name, email=email.lower(), password_hash=hash_password(password)
+    )
     db.add(user)
     try:
         # Rely on the UNIQUE constraint: a "check first, then insert" could race.
-        db.commit()
+        db.flush()
     except IntegrityError as exc:
         db.rollback()
         raise ConflictError("email_taken", "An account with this email already exists.") from exc
+    set_tenant_context(db, user_id=user.id, organization_id=None)
+    queued = queue_email(db, EmailKind.CONFIRM_ADDRESS, user.email, user_id=user.id)
+    db.commit()
     logger.info("user registered", extra={"user_id": user.id})
+    send_soon(queued)
     return user
 
 
@@ -63,14 +72,35 @@ def change_password(db: Session, user: User, current: str, new: str) -> None:
         raise ForbiddenError("wrong_password", "The current password is not right.")
     if new == current:
         raise UnprocessableError("same_password", "Please choose a different password.")
+    queued = set_password(db, user, new)
+    db.commit()
+    logger.info("password changed", extra={"user_id": user.id})
+    send_soon(queued)
+
+
+def set_password(db: Session, user: User, new: str) -> Email | None:
+    """In the caller's transaction, which must have the context of this person. All sessions end.
+
+    Returns the email that tells them. If it was somebody else, they learn it from that.
+    """
     user.password_hash = hash_password(new)
     db.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=datetime.now(UTC))
     )
-    db.commit()
-    logger.info("password changed", extra={"user_id": user.id})
+    if user.email_confirmed_at is None:
+        return None  # the address may belong to somebody else, who must not be bothered
+    today = db.scalar(
+        select(func.count()).where(
+            Email.user_id == user.id,
+            Email.kind == EmailKind.PASSWORD_CHANGED,
+            Email.created_at > datetime.now(UTC) - timedelta(days=1),
+        )
+    )
+    if (today or 0) >= MAX_NOTICES_PER_DAY:
+        return None  # one person must not use up the emails of the whole app
+    return queue_email(db, EmailKind.PASSWORD_CHANGED, user.email, user_id=user.id)
 
 
 def _issue(db: Session, settings: Settings, user_id: uuid.UUID, family_id: uuid.UUID) -> str:

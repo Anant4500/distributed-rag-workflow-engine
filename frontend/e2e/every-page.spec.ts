@@ -63,9 +63,9 @@ async function wholeApp(page: Page, color: string) {
     user_id: `u${i + 1}`, name, email: `${name}@example.com`, role: i ? 'member' : 'owner', status: 'active', created_at: NOW,
   })))
   await get(`${ORG}/join-requests`, [{ id: 'j1', name: 'Tom', email: 'tom@example.com', created_at: NOW }])
-  const invitation = { email: 'eva@example.com', role: 'member', invited_by_email: null, can_manage: true, expires_at: NOW, created_at: NOW }
+  const invitation = { email: 'eva@example.com', role: 'member', invited_by_email: null, email_status: 'failed', can_manage: true, expires_at: NOW, created_at: NOW }
   await get(`${ORG}/invitations`, ['open', 'locked', 'expired'].map((state) => ({ ...invitation, id: state, state })))
-  await get(`${ORG}/joining`, { organization_code: 'ACME-7K3P-9QXM', is_open: true })
+  await get(`${ORG}/joining`, { organization_code: 'ACME-7K3P-9QXM', is_open: true, can_send_emails: true })
   const outcomes = { answered: 5, not_found: 2, failed: 1 }
   const times = { count: 5, median_ms: 1500, p95_ms: 8300 }
   const stats = {
@@ -201,11 +201,13 @@ test('all pages for visitors', async ({ page }) => {
   await status(page)
   const preview = { organization_name: 'Acme Corp', organization_color: 'ochre', email: 'sara@example.com', role: 'admin', has_account: false, expires_at: NOW }
   await answer(page, 'POST /invitations/look-up', 200, preview)
+  await answer(page, 'POST /auth/password/link', 200, { email: 'sara@example.com' })
   const titles = new Set<string>()
-  for (const address of ['/', '/login', '/register', '/status', '/nothing', '/invitation#x']) {
+  for (const address of ['/', '/login', '/register', '/status', '/nothing', '/invitation#x', '/forgot-password', '/new-password#x', '/confirm-email#x']) {
     await check(page, address, titles)
   }
-  await check(page, '/invitation', new Set()) // a link that is not complete, with the same title
+  // Links that are not complete, with the same title.
+  for (const address of ['/invitation', '/new-password', '/confirm-email']) await check(page, address, new Set())
 })
 
 // Yellow, orange and light green are the most difficult ones for text.
@@ -225,6 +227,8 @@ for (const color of ['berry', 'ochre', 'olive', 'rust']) {
     for (const address of ['/organizations', '/account', '/status', '/nothing']) await check(page, address, titles)
     await answer(page, 'GET /organizations', 200, [])
     await check(page, '/organizations', new Set())
+    await answer(page, 'POST /auth/refresh', 200, session('nina@example.com', 'Nina', true))
+    for (const address of ['/organizations', '/account', '/confirm-email#x']) await check(page, address, new Set())
   })
 }
 

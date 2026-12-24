@@ -6,11 +6,12 @@ import { Confirm } from '../../components/Confirm'
 import { dayOf } from '../../components/dates'
 import { Problem } from '../../components/fields'
 import { PART, people as peopleText } from './headings'
-import { useJoiningActions, useWaiting } from './joining'
+import { useJoining, useJoiningActions, useWaiting } from './joining'
 
 /** People who asked to join, for owners and admins. Hidden while nobody is waiting. */
 export function Waiting({ organizationId }: { organizationId: string }) {
   const { data: people, error } = useWaiting(organizationId)
+  const { data: joining } = useJoining(organizationId)
   const { decide } = useJoiningActions(organizationId)
   const [chosen, setChosen] = useState<string[]>([])
   const [isRejecting, setIsRejecting] = useState(false)
@@ -50,8 +51,9 @@ export function Waiting({ organizationId }: { organizationId: string }) {
         )}
       </div>
       <p className="mt-1 mb-1.5 text-[0.86rem] leading-normal text-pretty text-quiet">
-        They know the organization ID. The app cannot check who an email address belongs to, so
-        accept only people you expect.
+        {joining && !joining.can_send_emails
+          ? 'They know the organization ID. The app cannot check who an email address belongs to, so accept only people you expect.'
+          : 'They know the organization ID and have confirmed their email address. Accept only people you expect.'}
       </p>
       <ul>
         {people.map(({ id, name, email, created_at }) => (

@@ -23,6 +23,8 @@ class User(Base):
     # What others see. None for people who registered before there were names.
     name: Mapped[str | None] = mapped_column(String(100))
     password_hash: Mapped[str] = mapped_column(String(255))
+    # When it was proven that the address is theirs, with a link that only its mailbox got.
+    email_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_active: Mapped[bool] = mapped_column(server_default=true(), default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

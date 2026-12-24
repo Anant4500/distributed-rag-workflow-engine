@@ -3,12 +3,14 @@ import { useId, useState } from 'react'
 import { buttonLook } from '../../components/buttonLook'
 import { CopyButton, CopyIcon } from '../../components/CopyButton'
 import { Problem } from '../../components/fields'
+import { Icon } from '../../components/Icon'
+import { Segments } from '../../components/Segments'
 import { CodeBox } from './CodeBox'
 import { invitationLink, type Invited, useJoining, useJoiningActions } from './joining'
 
 const MOST = 500 // at once, the same as on the server
 
-/** Addresses for new links. `onCreated` gets the links, which the server shows only once. */
+/** Addresses for new invitations. `onCreated` gets the links to copy, which the server shows only once. */
 export function InviteForm({
   organizationId,
   isOwner,
@@ -19,16 +21,21 @@ export function InviteForm({
   onCreated: (created: Invited[]) => void
 }) {
   const { invite } = useJoiningActions(organizationId)
+  const { data: joining } = useJoining(organizationId)
   const [text, setText] = useState('')
+  const [way, setWay] = useState<'email' | 'copy'>('email')
   const [role, setRole] = useState<'member' | 'admin'>('member')
   const id = useId()
   const emails = [...new Set(text.split(/[\n,;]+/).map((entry) => entry.trim()))].filter(Boolean)
   const isTooMany = emails.length > MOST
+  const isByEmail = way === 'email' && !!joining?.can_send_emails
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault()
-        if (emails.length && !isTooMany) invite.mutate({ emails, role }, { onSuccess: onCreated })
+        if (emails.length && !isTooMany) {
+          invite.mutate({ emails, role, send_by_email: isByEmail }, { onSuccess: onCreated })
+        }
       }}
     >
       <label htmlFor={`${id}-emails`} className="mb-1.75 block text-[0.9rem] font-bold">
@@ -67,9 +74,25 @@ export function InviteForm({
           </div>
         </fieldset>
       )}
+      {joining?.can_send_emails && (
+        <div className="mt-4.5">
+          <p className="mb-1.75 text-[0.9rem] font-bold">How they get the link</p>
+          <Segments<'email' | 'copy'>
+            label="How they get the link"
+            options={[
+              { value: 'email', text: 'By email' },
+              { value: 'copy', text: 'I send it myself' },
+            ]}
+            value={way}
+            onChange={setWay}
+            className="in-data-panel:bg-white"
+          />
+        </div>
+      )}
       <p className="mt-3.5 text-sm leading-normal text-pretty text-ink/80">
         Each person gets a personal link. It works once, for 7 days, and only together with the
         organization ID.
+        {isByEmail && ' The ID is not in the email, so please send it in another way.'}
       </p>
       {(invite.error || isTooMany) && (
         <div className="mt-3.5">
@@ -83,9 +106,13 @@ export function InviteForm({
       >
         {invite.isPending
           ? 'Please wait…'
-          : emails.length > 1
-            ? `Create ${emails.length} links`
-            : 'Create the link'}
+          : isByEmail
+            ? emails.length > 1
+              ? `Invite ${emails.length} people`
+              : 'Send the invitation'
+            : emails.length > 1
+              ? `Create ${emails.length} links`
+              : 'Create the link'}
       </button>
     </form>
   )
@@ -97,7 +124,8 @@ const PROBLEMS: Record<Exclude<Invited['result'], 'invited'>, string> = {
   not_an_email: 'is not an email address',
 }
 
-/** The only place where new links can be copied, because the server keeps only their hashes. */
+/** Who gets an email, and the only place where the other links can be copied: the server keeps only
+ * their hashes. */
 export function NewLinks({
   organizationId,
   created,
@@ -111,20 +139,45 @@ export function NewLinks({
   const links = created.flatMap(({ email, secret }) =>
     secret ? [{ email, link: invitationLink(secret) }] : [],
   )
+  const sent = created.filter((invited) => invited.sent_by_email)
   const problems = created.flatMap(({ email, result }) =>
     result === 'invited' ? [] : [{ email, problem: PROBLEMS[result] }],
   )
   return (
     <>
+      {sent.length > 0 && (
+        <>
+          <p className="text-[0.92rem] leading-normal text-pretty text-ink/80">
+            The {sent.length === 1 ? 'email is' : 'emails are'} on the way. The list of open
+            invitations shows when {sent.length === 1 ? 'it was' : 'they were'} sent.
+          </p>
+          <ul aria-label="Invited by email" className="mt-2.5 mb-5">
+            {sent.map(({ email }) => (
+              <li
+                key={email}
+                className="flex items-center gap-3 border-b border-brand/15 py-2.5 text-[0.9rem]"
+              >
+                <Icon name="mail" className="size-5 shrink-0 text-brand" />
+                <strong className="min-w-0 truncate font-semibold">{email}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {links.length > 0 && sent.length > 0 && (
+        <h3 className="mb-2.5 text-[0.9rem] font-bold">
+          No more emails today: please send {links.length === 1 ? 'this link' : 'these links'}
+        </h3>
+      )}
       {links.length > 0 && (
         <>
           <p
             role="note"
             className="rounded-[0.875rem] bg-notice px-3.75 py-3.25 text-[0.86rem] leading-normal text-pretty text-notice-ink"
           >
-            <strong>Copy the {links.length === 1 ? 'link' : 'links'} now.</strong> They are not shown
-            again. Send each person their own link, and the organization ID in another way, for
-            example by phone.
+            <strong>Copy the {links.length === 1 ? 'link' : 'links'} now.</strong>{' '}
+            {links.length === 1 ? 'It is' : 'They are'} not shown again. Send each person their own
+            link, and the organization ID in another way, for example by phone.
           </p>
           <ul aria-label="New links" className="mt-2.5">
             {links.map(({ email, link }) => (
@@ -162,10 +215,15 @@ export function NewLinks({
           Done
         </button>
       </div>
-      {links.length > 0 && joining && (
+      {links.length + sent.length > 0 && joining && (
         <section className="mt-6 border-t border-brand/20 pt-5">
           <h3 className="mb-2.5 text-[0.9rem] font-bold">Send this separately</h3>
           <CodeBox code={joining.organization_code} />
+          {sent.length > 0 && (
+            <p className="mt-2.5 text-[0.84rem] leading-normal text-pretty text-quiet">
+              The link works only together with this ID. On purpose, the ID is not in the email.
+            </p>
+          )}
         </section>
       )}
     </>

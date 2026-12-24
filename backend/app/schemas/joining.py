@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.models import Color, JoinRequestStatus, Role
+from app.models import Color, EmailStatus, JoinRequestStatus, Role
 from app.schemas.names import PersonName
 
 # Longer than any real one, so that spaces and dashes do not matter.
@@ -20,6 +20,7 @@ Password = Annotated[str, StringConstraints(min_length=12, max_length=128)]
 class JoiningResponse(BaseModel):
     organization_code: str  # what people call the "organization ID"
     is_open: bool  # whether people without an invitation may ask to join with it
+    can_send_emails: bool  # whether the app can send invitation links itself
 
 
 class JoiningUpdate(BaseModel):
@@ -32,14 +33,17 @@ class InvitationCreate(BaseModel):
         list[Annotated[str, StringConstraints(max_length=400)]], Field(min_length=1, max_length=500)
     ]
     role: Literal[Role.ADMIN, Role.MEMBER] = Role.MEMBER
+    send_by_email: bool = False  # otherwise somebody copies the links
 
 
 class InvitedResponse(BaseModel):
-    """`secret` is shown only here and never again, because just its hash is stored."""
+    """`secret` is shown only here and never again, because just its hash is stored. There is none
+    if the app sends the link."""
 
     email: str
     result: Literal["invited", "already_member", "already_invited", "not_an_email"]
     secret: str | None
+    sent_by_email: bool
 
 
 class InvitationResponse(BaseModel):
@@ -48,6 +52,8 @@ class InvitationResponse(BaseModel):
     role: Role
     state: Literal["open", "expired", "locked"]
     invited_by_email: str | None
+    # What became of the email with the link. None if somebody copied the link instead.
+    email_status: EmailStatus | None
     can_manage: bool
     expires_at: datetime
     created_at: datetime

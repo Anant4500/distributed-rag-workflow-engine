@@ -21,6 +21,8 @@ everyone. And nothing stopped us from going online with settings that are only m
 | Opening or using invitation links | 100 per hour | internet address |
 | Asking to join, also with a wrong ID | 10 per hour, 30 per hour | person, internet address |
 | Inviting (each time for up to 500 people) | 30 per hour | person |
+| Emails with a link for an account ([ADR 0017](0017-emails.md)) | 3 per hour, 10 per hour and 20 per day | email address, internet address |
+| Opening or using such a link | 30 per hour | internet address |
 | Questions | 10 per minute, 100 per day | person, in all organizations together |
 | Uploads and processing again | 30 per hour | person |
 | Workflows | 10 per hour | person |
@@ -48,6 +50,7 @@ not need it.
 | Requests to real AI models | 300 per day and organization, chat and workflows together |
 | Requests of the whole app to Gemini, and to Groq | 400 and 90 in 24 hours, because all organizations share one key |
 | Documents | 500 per organization, 1 GB together |
+| Emails ([ADR 0017](0017-emails.md)) | 50 in 24 hours per organization, 90 for the whole app, of which 20 are kept for accounts |
 
 The budgets of an organization are counted in PostgreSQL, from rows that exist anyway (`usage_logs`, `workflow_steps`, `documents`). So they work without Redis, and the numbers are those of the dashboard. A question is
 not the same as a request: a reused answer, the test mode, or a question without fitting passages needs none, a workflow up to 8.
@@ -58,7 +61,7 @@ The budget is checked *before* the last check of "Allow external AI", so that co
 
 ### 3. Safe settings
 
-- With `ENVIRONMENT=production`, the API refuses to start if limits are off, if `CORS_ORIGINS` or the address for downloads is not a public `https://` address, or if a password is still the
+- With `ENVIRONMENT=production`, the API refuses to start if limits are off, if emails are sent without encryption, if `CORS_ORIGINS` or the address for downloads is not a public `https://` address, or if a password is still the
   example. It names all problems at once, and never a value.
 - Every answer has headers that forbid browsers to guess types, to show it inside a foreign page, or to keep a copy.
 - The finished website allows scripts, styles, pictures and requests only from its own address (Content Security Policy). Whatever serves it online must send the headers from

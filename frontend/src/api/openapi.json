@@ -72,6 +72,34 @@
         "title": "AIInfoResponse",
         "type": "object"
       },
+      "AccountLinkLookUp": {
+        "properties": {
+          "secret": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret"
+        ],
+        "title": "AccountLinkLookUp",
+        "type": "object"
+      },
+      "AccountLinkResponse": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "AccountLinkResponse",
+        "type": "object"
+      },
       "AnalyticsResponse": {
         "properties": {
           "days": {
@@ -684,6 +712,16 @@
         "title": "DownloadResponse",
         "type": "object"
       },
+      "EmailStatus": {
+        "enum": [
+          "queued",
+          "sending",
+          "sent",
+          "failed"
+        ],
+        "title": "EmailStatus",
+        "type": "string"
+      },
       "ErrorResponse": {
         "properties": {
           "code": {
@@ -771,6 +809,11 @@
             ],
             "title": "Role",
             "type": "string"
+          },
+          "send_by_email": {
+            "default": false,
+            "title": "Send By Email",
+            "type": "boolean"
           }
         },
         "required": [
@@ -883,6 +926,16 @@
             "title": "Email",
             "type": "string"
           },
+          "email_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "expires_at": {
             "format": "date-time",
             "title": "Expires At",
@@ -923,6 +976,7 @@
           "role",
           "state",
           "invited_by_email",
+          "email_status",
           "can_manage",
           "expires_at",
           "created_at"
@@ -931,7 +985,7 @@
         "type": "object"
       },
       "InvitedResponse": {
-        "description": "`secret` is shown only here and never again, because just its hash is stored.",
+        "description": "`secret` is shown only here and never again, because just its hash is stored. There is none\nif the app sends the link.",
         "properties": {
           "email": {
             "title": "Email",
@@ -957,12 +1011,17 @@
               }
             ],
             "title": "Secret"
+          },
+          "sent_by_email": {
+            "title": "Sent By Email",
+            "type": "boolean"
           }
         },
         "required": [
           "email",
           "result",
-          "secret"
+          "secret",
+          "sent_by_email"
         ],
         "title": "InvitedResponse",
         "type": "object"
@@ -1036,6 +1095,10 @@
       },
       "JoiningResponse": {
         "properties": {
+          "can_send_emails": {
+            "title": "Can Send Emails",
+            "type": "boolean"
+          },
           "is_open": {
             "title": "Is Open",
             "type": "boolean"
@@ -1047,7 +1110,8 @@
         },
         "required": [
           "organization_code",
-          "is_open"
+          "is_open",
+          "can_send_emails"
         ],
         "title": "JoiningResponse",
         "type": "object"
@@ -1389,6 +1453,42 @@
           "new_password"
         ],
         "title": "PasswordChange",
+        "type": "object"
+      },
+      "PasswordForgotten": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "PasswordForgotten",
+        "type": "object"
+      },
+      "PasswordReset": {
+        "properties": {
+          "new_password": {
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "New Password",
+            "type": "string"
+          },
+          "secret": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "new_password"
+        ],
+        "title": "PasswordReset",
         "type": "object"
       },
       "ProcessingStats": {
@@ -2149,6 +2249,10 @@
             "title": "Id",
             "type": "string"
           },
+          "must_confirm_email": {
+            "title": "Must Confirm Email",
+            "type": "boolean"
+          },
           "name": {
             "anyOf": [
               {
@@ -2165,6 +2269,7 @@
           "id",
           "email",
           "name",
+          "must_confirm_email",
           "created_at"
         ],
         "title": "UserResponse",
@@ -2246,6 +2351,83 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/auth/email/confirm": {
+      "post": {
+        "description": "Confirm your address with the link from the email, while you are signed in.",
+        "operationId": "confirm_email_api_v1_auth_email_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountLinkLookUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Email",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/email/send-link": {
+      "post": {
+        "description": "Get the link to confirm your address again. The old one stops working.",
+        "operationId": "send_confirmation_api_v1_auth_email_send_link_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Confirmation",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_api_v1_auth_login_post",
@@ -2353,6 +2535,125 @@
           }
         ],
         "summary": "Change Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password/forgot": {
+      "post": {
+        "description": "Get a link by email. The answer is always the same, and says nothing about the address.",
+        "operationId": "forgot_password_api_v1_auth_password_forgot_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordForgotten"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "summary": "Forgot Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password/link": {
+      "post": {
+        "description": "Whether a link from an email still works, and for which account.",
+        "operationId": "look_up_password_link_api_v1_auth_password_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountLinkLookUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountLinkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "summary": "Look Up Password Link",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password/reset": {
+      "post": {
+        "description": "Choose a new password with a link. Everybody is signed out, and you sign in with it.",
+        "operationId": "reset_password_api_v1_auth_password_reset_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordReset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountLinkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "summary": "Reset Password",
         "tags": [
           "auth"
         ]
@@ -3912,7 +4213,7 @@
         ]
       },
       "post": {
-        "description": "Invite up to 500 people at once. Returns the secret of each link, which is shown only now.",
+        "description": "Invite up to 500 people at once. Returns the secret of each link, which is shown only now, or\nsends the links by email.",
         "operationId": "invite_api_v1_organizations__organization_id__invitations_post",
         "parameters": [
           {
@@ -4078,6 +4379,65 @@
           }
         ],
         "summary": "Renew Invitation",
+        "tags": [
+          "joining"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/invitations/{invitation_id}/send": {
+      "post": {
+        "description": "The same, but the new link is sent by email.",
+        "operationId": "send_invitation_api_v1_organizations__organization_id__invitations__invitation_id__send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invitation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error with a stable `code`"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Invitation",
         "tags": [
           "joining"
         ]

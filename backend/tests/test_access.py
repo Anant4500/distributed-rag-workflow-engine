@@ -24,6 +24,12 @@ WHO_MAY = {
     "POST /api/v1/auth/refresh": ANYBODY,
     "POST /api/v1/auth/logout": ANYBODY,
     "POST /api/v1/auth/password": SIGNED_IN,
+    "POST /api/v1/auth/password/forgot": ANYBODY,
+    # Whoever has the secret of a link may do these two.
+    "POST /api/v1/auth/password/link": ANYBODY,
+    "POST /api/v1/auth/password/reset": ANYBODY,
+    "POST /api/v1/auth/email/send-link": SIGNED_IN,
+    "POST /api/v1/auth/email/confirm": SIGNED_IN,
     "GET /api/v1/users/me": SIGNED_IN,
     "PATCH /api/v1/users/me": SIGNED_IN,
     # Whoever has the secret of a link may do these two.
@@ -44,6 +50,7 @@ WHO_MAY = {
     f"GET {ORG}/invitations": ADMIN,
     f"POST {ORG}/invitations": ADMIN,
     f"POST {ORG}/invitations/{{invitation_id}}/new-link": ADMIN,
+    f"POST {ORG}/invitations/{{invitation_id}}/send": ADMIN,
     f"DELETE {ORG}/invitations/{{invitation_id}}": ADMIN,
     f"GET {ORG}/join-requests": ADMIN,
     f"POST {ORG}/join-requests/decide": ADMIN,

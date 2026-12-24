@@ -5,7 +5,14 @@ import { dayOf } from '../../components/dates'
 import { Problem } from '../../components/fields'
 import { useAuth } from '../auth/AuthContext'
 import { PART } from './headings'
-import { type Invitation, type Invited, useInvitations, useJoiningActions } from './joining'
+import {
+  type Invitation,
+  type Invited,
+  isOnItsWay,
+  useInvitations,
+  useJoining,
+  useJoiningActions,
+} from './joining'
 
 const LINK =
   'cursor-pointer rounded-sm text-sm font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60'
@@ -22,7 +29,8 @@ export function Invitations({
 }) {
   const { user } = useAuth()
   const { data: invitations, error } = useInvitations(organizationId)
-  const { renew, cancel } = useJoiningActions(organizationId)
+  const { data: joining } = useJoining(organizationId)
+  const { renew, sendAgain, cancel } = useJoiningActions(organizationId)
   const [canceling, setCanceling] = useState<Invitation | null>(null)
 
   if (error) return <Problem>{error.message}</Problem>
@@ -32,14 +40,16 @@ export function Invitations({
       <h2 className={`mb-1.5 ${PART}`}>
         {invitations.length} open {invitations.length === 1 ? 'invitation' : 'invitations'}
       </h2>
-      {renew.error && <Problem>{renew.error.message}</Problem>}
+      {(renew.error || sendAgain.error) && (
+        <Problem>{(renew.error ?? sendAgain.error)?.message}</Problem>
+      )}
       <ul aria-label="Open invitations">
         {invitations.map((invitation) => {
           const { id, email, role, invited_by_email: invitedBy, can_manage } = invitation
           return (
             <li
               key={id}
-              className="flex min-h-12.25 flex-wrap items-center gap-x-5.5 gap-y-1 border-b border-ink/8 py-2.5 last:border-0"
+              className="flex min-h-12.25 flex-wrap items-center gap-x-4 gap-y-1 border-b md:gap-x-5.5 border-ink/8 py-2.5 last:border-0"
             >
               <div className="min-w-0 grow text-[0.9rem] leading-[1.35] wrap-anywhere max-md:basis-full">
                 <strong className="font-semibold">{email}</strong>
@@ -53,11 +63,28 @@ export function Invitations({
               <State invitation={invitation} />
               {can_manage && (
                 <>
+                  {joining?.can_send_emails && !isOnItsWay(invitation) && (
+                    <button
+                      type="button"
+                      aria-label={`Send an email to ${email}`}
+                      disabled={sendAgain.isPending}
+                      onClick={() => {
+                        renew.reset()
+                        sendAgain.mutate(id)
+                      }}
+                      className={`text-brand ${LINK}`}
+                    >
+                      {invitation.email_status ? 'Email again' : 'Email'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     aria-label={`New link for ${email}`}
                     disabled={renew.isPending}
-                    onClick={() => renew.mutate(id, { onSuccess: onNewLink })}
+                    onClick={() => {
+                      sendAgain.reset()
+                      renew.mutate(id, { onSuccess: onNewLink })
+                    }}
                     className={`text-brand ${LINK}`}
                   >
                     New link
@@ -105,9 +132,20 @@ export function Invitations({
   )
 }
 
-function State({ invitation: { state, expires_at } }: { invitation: Invitation }) {
+function State({ invitation }: { invitation: Invitation }) {
+  const { state, expires_at, email_status } = invitation
+  if (isOnItsWay(invitation)) {
+    return <span className="text-sm text-quiet">Email on its way</span>
+  }
+  if (email_status === 'failed') {
+    return <strong className="text-sm font-semibold text-danger">Email failed</strong>
+  }
   if (state === 'open') {
-    return <span className="text-sm text-quiet">Until {dayOf(expires_at)}</span>
+    return (
+      <span className="text-sm text-quiet">
+        {email_status ? 'Sent, until' : 'Until'} {dayOf(expires_at)}
+      </span>
+    )
   }
   return (
     <strong className="text-sm font-semibold text-danger">

@@ -8,6 +8,7 @@ import { Field, NewPassword, PasswordField, Problem } from '../components/fields
 import { initial } from '../components/initial'
 import { useIsWide } from '../components/useIsWide'
 import { useAuth } from '../features/auth/AuthContext'
+import { ConfirmNotice } from '../features/auth/ConfirmNotice'
 import { Page } from '../features/frame/Page'
 import { PART, ROLES } from '../features/organizations/headings'
 import { useOrganizations } from '../features/organizations/queries'
@@ -32,6 +33,9 @@ export function AccountPage() {
           </div>
         )}
         <div className="xl:pt-3">
+          <div className="mb-8 max-w-115 empty:hidden">
+            <ConfirmNotice />
+          </div>
           <Name />
           <hr className="my-8 border-ink/10 lg:my-9" />
           <Password />

@@ -23,10 +23,10 @@ export const problem = (code: string, detail: string) => ({ code, detail })
 
 const NOW = '2026-12-24T08:00:00Z'
 
-export const session = (email = 'nina@example.com', name = 'Nina') => ({
+export const session = (email = 'nina@example.com', name = 'Nina', must_confirm_email = false) => ({
   access_token: 'test',
   token_type: 'bearer',
-  user: { id: 'u1', email, name, created_at: NOW },
+  user: { id: 'u1', email, name, must_confirm_email, created_at: NOW },
 })
 
 export const organization = (id: string, name: string, color = 'green', my_role = 'member') => ({

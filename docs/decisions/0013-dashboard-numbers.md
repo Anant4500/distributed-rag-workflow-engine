@@ -56,8 +56,8 @@ with a program for the common kinds of color blindness.
 - The time is measured inside the app, without network and login. The processing time of documents includes waiting for a worker.
 - One difference to UTC is used for the whole period: days before a change to or from summer time are one hour off.
 - In a small organization, an admin can sometimes guess who asked a question, although no name is shown.
-- The backend is covered by tests with values that were worked out by hand. The page has no automatic tests: the project has no test
-  tool for the frontend. It was compared by hand with queries that were written separately.
+- The backend is covered by tests with values that were worked out by hand. The page was compared by hand with queries that
+  were written separately. Since 2026-12-24, browser tests check it as well (`frontend/e2e/analytics.spec.ts`).
 
 ## Alternatives
 

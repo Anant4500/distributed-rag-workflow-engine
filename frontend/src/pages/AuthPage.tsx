@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
-import { Navigate, useLocation } from 'react-router'
+import { useRef } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
 import { Field, MainButton, NewPassword, PasswordField, Problem } from '../components/fields'
 import { APP_NAME } from '../brand'
@@ -12,6 +13,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const auth = useAuth()
   const location = useLocation()
   const isRegister = mode === 'register'
+  const form = useRef<HTMLFormElement>(null)
   usePageTitle(isRegister ? 'Create account' : 'Sign in', APP_NAME)
   const submit = useMutation({
     mutationFn: async (form: FormData) => {
@@ -61,6 +63,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           : 'You only need your email and password.'}
       </p>
       <form
+        ref={form}
         className="space-y-4.5"
         onSubmit={(event) => {
           event.preventDefault()
@@ -81,7 +84,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         {isRegister ? (
           <NewPassword label="Password" name="password" />
         ) : (
-          <PasswordField label="Password" name="password" autoComplete="current-password" />
+          <div>
+            <PasswordField label="Password" name="password" autoComplete="current-password" />
+            <ForgotLink typedEmail={() => String(new FormData(form.current!).get('email') ?? '')} />
+          </div>
         )}
         {submit.error && <Problem>{submit.error.message}</Problem>}
         <div className="pt-2">
@@ -97,5 +103,25 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </p>
       )}
     </Entrance>
+  )
+}
+
+/** Takes the address that was typed already to the next page. */
+function ForgotLink({ typedEmail }: { typedEmail: () => string }) {
+  const navigate = useNavigate()
+  return (
+    <p className="mt-2 text-right text-[0.9rem]">
+      <Link
+        to="/forgot-password"
+        onClick={(event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey) return // in another tab or window
+          event.preventDefault()
+          void navigate('/forgot-password', { state: { email: typedEmail() } })
+        }}
+        className="rounded-sm font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        Forgot your password?
+      </Link>
+    </p>
   )
 }

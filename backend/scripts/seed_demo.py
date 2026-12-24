@@ -9,6 +9,7 @@ Usage (from backend/):  uv run python scripts/seed_demo.py
 """
 
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -44,7 +45,9 @@ def main() -> None:
         emails |= {email for _, members in DEMO_ORGS.values() for email in members}
         for email in sorted(emails):
             if db.scalar(select(User.id).where(User.email == email)) is None:
-                register_user(db, email.split("@")[0].title(), email, DEMO_PASSWORD)
+                person = register_user(db, email.split("@")[0].title(), email, DEMO_PASSWORD)
+                person.email_confirmed_at = datetime.now(UTC)  # these mailboxes do not exist
+                db.commit()
                 print(f"created user {email}")
 
         for name, (owner_email, members) in DEMO_ORGS.items():
