@@ -194,6 +194,7 @@ class TestForgotPassword:
         sql("UPDATE users SET is_active = false")
         assert _reset(visitor, secret).status_code == 404
         assert _forget(visitor, alice.email).status_code == 204
+        assert sql("SELECT * FROM emails WHERE status = 'queued'") == []
         assert mailbox.deliver() == []
 
     def test_the_link_is_only_for_passwords(self, alice, visitor, link, sql) -> None:
