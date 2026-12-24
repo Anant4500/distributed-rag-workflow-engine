@@ -8,7 +8,7 @@
 
 ## Progress
 
-As of 2026-12-21. Everything not listed is still open, and nothing was cut.
+As of 2026-12-24. Everything not listed is still open, and nothing was cut.
 
 | Milestone | State |
 |---|---|
@@ -16,6 +16,11 @@ As of 2026-12-21. Everything not listed is still open, and nothing was cut.
 | M5 Hybrid retrieval, evaluation | Done (Week 6). Vector search stays the default, the reranker was rejected |
 | M5b Gemini | Done. Off by default |
 | M6 Reused answers, second model | Done (Week 7), see the M6 row below |
+| M7 Dashboard | Done (Week 8) |
+| M8 Controlled workflows | Done (Week 9) |
+| M9 Security | Done (Week 10): [risks and tests](security.md) |
+| Not in the plan | [Login system](login-system.md), a [new design](design/README.md) with the name Evidoc and browser tests, and [emails](decisions/0017-emails.md) |
+| M10 Deployment, M11 Docs | Open |
 
 ---
 

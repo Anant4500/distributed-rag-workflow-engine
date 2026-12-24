@@ -15,11 +15,11 @@ and documents) was chosen after that. People, organization IDs and most numbers 
 
 | What | Where |
 |---|---|
-| Name of the app | `frontend/src/brand.ts` |
+| Name of the app | `frontend/src/brand.ts`, and `backend/app/services/email_texts.py` for emails |
 | Colors | `frontend/src/index.css`, names in `frontend/src/colors.ts` |
 | Color of an organization | `organizations.color` in the database. A new one gets the color that its owner sees least (`backend/app/services/organizations.py`). Owners can change it on the Members page |
 | Frame with the colored menu | `frontend/src/features/frame`. Every page in it is a `<Page>` with a title (`frontend/src/router.tsx`) |
-| Frame of the pages before the app | `frontend/src/features/auth/Entrance.tsx`: sign in, create account, invitation |
+| Frame of the pages before the app | `frontend/src/features/auth/Entrance.tsx`: sign in, create account, invitation, forgot password, new password, confirm the address |
 | Fields and buttons | `frontend/src/components/fields.tsx`, `buttonLook.ts`; at the top right of a page `features/frame/actions.tsx` |
 | Panel next to a page | `frontend/src/components/Columns.tsx` |
 | Questions before something is done | `frontend/src/components/Confirm.tsx` |
@@ -34,6 +34,8 @@ and documents) was chosen after that. People, organization IDs and most numbers 
   text was hard to read on the lighter ones.
 - **On a phone, "Remove" and "Leave"** are below the email address. In the picture they were missing.
 - **The choice of the color** is on the Members page. It was in no picture.
+- **Forgot password, new password and confirming the address** came later, so there are no pictures of them. They use the frame of "Sign in".
+- **Emails** have the name and the colors of the website (`backend/app/services/email_texts.py`). A test compares them.
 - **Enter sends a question** on a computer, and Shift+Enter begins a new line.
 
 ## Tests

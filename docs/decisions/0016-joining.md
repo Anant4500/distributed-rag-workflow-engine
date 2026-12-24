@@ -38,12 +38,12 @@ an invitation for another admin.
 
 ## Consequences
 
-- The app cannot send emails. The owner sends the links, and owners and admins see a number on the Members tab when somebody is waiting.
-- **Nobody checks who an email address belongs to.** Somebody can register with the address of a colleague and ask to join. The page says so. With an invitation this does not help them, because they do not have the link.
-- If somebody has registered with the address of an invited person before, the invited person cannot use the link, because they do not know that password. This needs "forgot password" by email.
+- Owners and admins see a number next to Members in the menu when somebody is waiting.
+- **Changed on 2026-12-24 by [ADR 0017](0017-emails.md):** the app can send the links itself, people confirm their email address before they ask to join, and there is "forgot password". So somebody who has registered with the
+  address of an invited person does not block them any more. With `EMAIL_DELIVERY=off`, it is as before: nobody checks who an address belongs to.
 - After a password change, other devices can work for up to 15 minutes, until their access token ends ([ADR 0004](0004-authentication-tokens.md)).
 - Whoever has the link *and* the ID gets in. If both are sent in one message, the ID protects nothing. The page reminds the owner, but cannot check it.
-- The owner sees each link only once. A lost one is replaced by a new one.
+- The owner sees each link only once, and never one that the app has sent. A lost one is replaced by a new one.
 
 ## Alternatives
 
