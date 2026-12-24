@@ -32,7 +32,7 @@ class InvitationCreate(BaseModel):
     emails: Annotated[
         list[Annotated[str, StringConstraints(max_length=400)]], Field(min_length=1, max_length=500)
     ]
-    role: Literal[Role.ADMIN, Role.MEMBER] = Role.MEMBER
+    role: Literal[Role.ADMIN, Role.EDITOR, Role.MEMBER] = Role.MEMBER
     send_by_email: bool = False  # otherwise somebody copies the links
 
 

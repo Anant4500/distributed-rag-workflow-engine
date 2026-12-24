@@ -40,7 +40,7 @@ from app.security.dependencies import (
 from app.services import auth as auth_service
 from app.services import joining as service
 from app.services.emails import can_send
-from app.services.organizations import get_organization, may_manage
+from app.services.organizations import get_organization, may_give
 
 router = APIRouter(tags=["joining"])
 ORGANIZATION = "/organizations/{organization_id}"
@@ -169,7 +169,7 @@ def list_invitations(context: AdminContext, db: DbSession) -> list[InvitationRes
             state=service.state(invitation),
             invited_by_email=invited_by,
             email_status=email_status,
-            can_manage=may_manage(context, invitation.role),
+            can_manage=may_give(context, invitation.role),
             expires_at=invitation.expires_at,
             created_at=invitation.created_at,
         )

@@ -63,7 +63,7 @@ the S3 API answers. In AWS this is replaced by a private S3 bucket.
    of the organization in the URL. No membership: 404.
 3. The verified organization is stored in a transaction-local PostgreSQL setting, and row-level
    security limits every query to it.
-4. `require_role` checks owner > admin > member for protected actions.
+4. `require_role` checks owner > admin > editor > member for protected actions ([ADR 0018](../decisions/0018-editor-role.md)).
 5. Actions that cost something (questions, uploads, workflows, ...) are counted per person in Redis. Without
    signing in, wrong passwords and new accounts are counted per internet address. Above a limit: 429.
 6. Before a request to a real AI model, the budget of the organization is counted in PostgreSQL.

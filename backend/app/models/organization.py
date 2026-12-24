@@ -11,13 +11,17 @@ from app.models.base import Base, text_enum
 
 
 class Role(enum.StrEnum):
-    OWNER = "owner"
-    ADMIN = "admin"
-    MEMBER = "member"
+    """Each one may do what the one below may, and a little more. Compare them with `rank` and never
+    with `is not Role.MEMBER`: that would let a new role in everywhere."""
+
+    OWNER = "owner"  # decides everything
+    ADMIN = "admin"  # also manages people, and what external AI may read
+    EDITOR = "editor"  # also manages documents
+    MEMBER = "member"  # uses the documents
 
     @property
     def rank(self) -> int:
-        return {"member": 1, "admin": 2, "owner": 3}[self.value]
+        return {"member": 1, "editor": 2, "admin": 3, "owner": 4}[self.value]
 
 
 class MembershipStatus(enum.StrEnum):

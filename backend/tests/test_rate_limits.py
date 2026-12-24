@@ -11,12 +11,11 @@ from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
 from app.core.errors import TooManyRequestsError
-from app.core.redis_client import create_redis_client
 from app.llm import get_llm
 from app.security.dependencies import get_client_address
 from app.services import ingestion
 from app.services.embeddings import get_embedder
-from app.services.rate_limits import DAY, Limit, RateLimiter, _words, get_rate_limiter
+from app.services.rate_limits import DAY, Limit, RateLimiter, _words
 from tests.conftest import PASSWORD
 from tests.fakes import SpyLLM, WordEmbedder
 
@@ -76,16 +75,8 @@ def test_everything_goes_on_without_redis(monkeypatch, caplog) -> None:
 
 
 @pytest.fixture
-def client(monkeypatch):
-    settings = get_settings()
-    assert settings.redis_url.endswith("/3"), "refusing to empty a Redis that is not for tests"
-    monkeypatch.setattr(settings, "rate_limits", "on")
-    client = create_redis_client(settings)
-    keys = client.keys("limits:*")
-    if keys:
-        client.delete(*keys)
-    yield client
-    client.close()
+def client(limits_on):
+    return limits_on
 
 
 @pytest.fixture
@@ -182,7 +173,6 @@ def limited(tenants, client, monkeypatch, bucket):
     monkeypatch.setattr(ingestion, "send_job", lambda *message: None)
     app = tenants.alice.http.app
     app.dependency_overrides.update({get_llm: SpyLLM, get_embedder: WordEmbedder})
-    get_rate_limiter.cache_clear()
     yield tenants
     app.dependency_overrides.clear()
 

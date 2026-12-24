@@ -152,12 +152,24 @@ test('a new organization shows its first steps', async ({ page }) => {
   await expect(page).toHaveURL(`${HOME}/documents`)
 })
 
-test('the first steps of a member', async ({ page }) => {
-  await overview(page, { isNew: true, role: 'member' })
+test('the first steps of an editor, who does not invite people', async ({ page }) => {
+  await overview(page, { isNew: true, role: 'editor' })
   await page.goto(HOME)
   await expect(page.getByRole('heading', { name: 'Begin in two steps' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Upload your first documents' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Invite your people' })).toHaveCount(0)
   await expect(page.getByText('Your organization ID')).toHaveCount(0)
-  await expect(page.getByText('Invite your people')).toHaveCount(0)
+})
+
+test('members wait for the first documents', async ({ page }) => {
+  await overview(page, { isNew: true, role: 'member' })
+  await page.goto(HOME)
+  await expect(page.getByRole('heading', { name: 'There are no documents yet' })).toBeVisible()
+  await expect(page.getByText('Editors, admins and owners add the documents')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Upload your first documents' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /upload|drop|choose/i })).toHaveCount(0)
+  await page.getByRole('link', { name: 'See whom you can ask' }).click()
+  await expect(page).toHaveURL('/organizations/o1/members')
 })
 
 test('the overview fits every screen', async ({ page }) => {

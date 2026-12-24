@@ -57,6 +57,7 @@ from uuid import UUID  # noqa: E402
 
 import httpx  # noqa: E402
 import pytest  # noqa: E402
+import redis  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -64,6 +65,7 @@ from sqlalchemy import Engine, create_engine, text  # noqa: E402
 from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
+from app.core.redis_client import create_redis_client  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.services.emails import send_email  # noqa: E402
 from app.services.rate_limits import get_rate_limiter  # noqa: E402
@@ -196,6 +198,31 @@ def link_in(message: EmailMessage) -> str:
 
 def secret_in(message: EmailMessage) -> str:
     return link_in(message).partition("#")[2]
+
+
+@pytest.fixture
+def limits_on(monkeypatch) -> Iterator[redis.Redis]:
+    """Switches the request limits on for this test, and forgets what others have counted.
+
+    The app gives up on Redis after a quarter of a second, and then limits nothing. That is right
+    for people, but a busy computer would make tests fail by chance. So here it waits longer.
+    """
+    settings = get_settings()
+    assert settings.redis_url.endswith("/3"), "refusing to empty a Redis that is not for tests"
+    monkeypatch.setattr(settings, "rate_limits", "on")
+    monkeypatch.setattr(settings, "answer_cache_timeout_seconds", 10)
+    get_rate_limiter.cache_clear()  # it has the old waiting time
+    client = create_redis_client(settings)
+
+    def forget() -> None:
+        if keys := client.keys("limits:*"):
+            client.delete(*keys)
+
+    forget()
+    yield client
+    forget()
+    client.close()
+    get_rate_limiter.cache_clear()
 
 
 @pytest.fixture

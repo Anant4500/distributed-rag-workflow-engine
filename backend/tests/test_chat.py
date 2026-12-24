@@ -162,16 +162,16 @@ def test_local_model_may_use_every_document(tenants, use_llm, add_document) -> N
 
 
 def test_only_owners_and_admins_change_consent(new_user, add_document) -> None:
-    owner, admin, member = new_user("owner"), new_user("admin"), new_user("member")
+    owner, admin, editor = new_user("owner"), new_user("admin"), new_user("editor")
     org = owner.create_org("Acme")
     owner.add_member(org, admin.email, "admin")
-    owner.add_member(org, member.email)
-    own_upload = add_document(member, org)
+    owner.add_member(org, editor.email, "editor")
+    own_upload = add_document(editor, org)
 
     for allowed in (True, False):
-        refused = _set_consent(member, own_upload, allowed)  # even for the member's own document
+        refused = _set_consent(editor, own_upload, allowed)  # even for the editor's own document
         assert (refused.status_code, refused.json()["code"]) == (403, "insufficient_role")
-    assert member.http.get(own_upload).json()["external_ai_allowed"] is False
+    assert editor.http.get(own_upload).json()["external_ai_allowed"] is False
     assert _set_consent(admin, own_upload, True).json()["external_ai_allowed"] is True
     assert _set_consent(owner, own_upload, False).json()["external_ai_allowed"] is False
 
@@ -631,15 +631,17 @@ def test_gemini_failure_is_never_an_answer(
 
 @pytest.fixture
 def team(new_user, add_document):
-    """One organization with every role, and a document uploaded by the plain member."""
+    """One organization with every role, and a document uploaded by the editor."""
     people = {role: new_user(role.value) for role in Role}
     org = people[Role.OWNER].create_org("Acme")
-    for role in (Role.ADMIN, Role.MEMBER):
+    for role in (Role.ADMIN, Role.EDITOR, Role.MEMBER):
         people[Role.OWNER].add_member(org, people[role].email, role.value)
-    return people, org, add_document(people[Role.MEMBER], org)
+    return people, org, add_document(people[Role.EDITOR], org)
 
 
-def test_route_refuses_members_before_the_service_runs(team, monkeypatch) -> None:
+# An editor manages documents, but what leaves the server is for owners and admins to decide.
+@pytest.mark.parametrize("low", [Role.MEMBER, Role.EDITOR])
+def test_route_refuses_members_before_the_service_runs(team, monkeypatch, low) -> None:
     people, _, url = team
     reached = []
 
@@ -649,9 +651,9 @@ def test_route_refuses_members_before_the_service_runs(team, monkeypatch) -> Non
 
     monkeypatch.setattr(documents, "set_external_ai", service_without_checks)
     for allowed in (True, False):
-        refused = _set_consent(people[Role.MEMBER], url, allowed)
+        refused = _set_consent(people[low], url, allowed)
         assert (refused.status_code, refused.json()["code"]) == (403, "insufficient_role")
-    anonymous = TestClient(people[Role.MEMBER].http.app)
+    anonymous = TestClient(people[low].http.app)
     assert anonymous.put(f"{url}/external-ai", json={"allowed": True}).status_code == 401
     assert reached == []
 
@@ -674,13 +676,15 @@ def test_service_refuses_members_without_the_route(team, sql) -> None:
         audits = sql("SELECT id FROM audit_logs WHERE action LIKE '%external_ai%'")
         return row["external_ai_allowed"], len(audits)
 
-    with pytest.raises(ForbiddenError):
-        change(Role.MEMBER, True)
+    for low in (Role.MEMBER, Role.EDITOR):
+        with pytest.raises(ForbiddenError):
+            change(low, True)
     assert state() == (False, 0)
     change(Role.ADMIN, True)
     assert state() == (True, 1)
-    with pytest.raises(ForbiddenError):  # a member cannot withdraw it either
-        change(Role.MEMBER, False)
+    for low in (Role.MEMBER, Role.EDITOR):  # they cannot withdraw it either
+        with pytest.raises(ForbiddenError):
+            change(low, False)
     assert state() == (True, 1)
     change(Role.OWNER, False)
     assert state() == (False, 2)

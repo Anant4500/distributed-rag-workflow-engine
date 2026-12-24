@@ -805,6 +805,7 @@
             "default": "member",
             "enum": [
               "admin",
+              "editor",
               "member"
             ],
             "title": "Role",
@@ -1704,9 +1705,11 @@
         "type": "object"
       },
       "Role": {
+        "description": "Each one may do what the one below may, and a little more. Compare them with `rank` and never\nwith `is not Role.MEMBER`: that would let a new role in everywhere.",
         "enum": [
           "owner",
           "admin",
+          "editor",
           "member"
         ],
         "title": "Role",
@@ -3751,7 +3754,7 @@
         ]
       },
       "post": {
-        "description": "Upload one PDF or TXT file. It is processed in the background; see its `status`.",
+        "description": "Upload one PDF or TXT file: editors, admins and owners. It is processed in the background,\nsee its `status`.",
         "operationId": "upload_document_api_v1_organizations__organization_id__documents_post",
         "parameters": [
           {
@@ -3810,7 +3813,7 @@
     },
     "/api/v1/organizations/{organization_id}/documents/{document_id}": {
       "delete": {
-        "description": "Delete a document permanently: admins and owners, or the member who uploaded it.",
+        "description": "Delete a document permanently: editors, admins and owners.",
         "operationId": "delete_document_api_v1_organizations__organization_id__documents__document_id__delete",
         "parameters": [
           {
@@ -4046,7 +4049,7 @@
     },
     "/api/v1/organizations/{organization_id}/documents/{document_id}/retry": {
       "post": {
-        "description": "Process a failed or outdated document again: admins, owners, or the uploading member.",
+        "description": "Process a failed or outdated document again: editors, admins and owners.",
         "operationId": "retry_document_api_v1_organizations__organization_id__documents__document_id__retry_post",
         "parameters": [
           {

@@ -457,7 +457,8 @@ export interface paths {
         put?: never;
         /**
          * Upload Document
-         * @description Upload one PDF or TXT file. It is processed in the background; see its `status`.
+         * @description Upload one PDF or TXT file: editors, admins and owners. It is processed in the background,
+         *     see its `status`.
          */
         post: operations["upload_document_api_v1_organizations__organization_id__documents_post"];
         delete?: never;
@@ -479,7 +480,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Document
-         * @description Delete a document permanently: admins and owners, or the member who uploaded it.
+         * @description Delete a document permanently: editors, admins and owners.
          */
         delete: operations["delete_document_api_v1_organizations__organization_id__documents__document_id__delete"];
         options?: never;
@@ -538,7 +539,7 @@ export interface paths {
         put?: never;
         /**
          * Retry Document
-         * @description Process a failed or outdated document again: admins, owners, or the uploading member.
+         * @description Process a failed or outdated document again: editors, admins and owners.
          */
         post: operations["retry_document_api_v1_organizations__organization_id__documents__document_id__retry_post"];
         delete?: never;
@@ -1229,7 +1230,7 @@ export interface components {
              * @default member
              * @enum {string}
              */
-            role: "admin" | "member";
+            role: "admin" | "editor" | "member";
             /**
              * Send By Email
              * @default false
@@ -1605,9 +1606,11 @@ export interface components {
         };
         /**
          * Role
+         * @description Each one may do what the one below may, and a little more. Compare them with `rank` and never
+         *     with `is not Role.MEMBER`: that would let a new role in everywhere.
          * @enum {string}
          */
-        Role: "owner" | "admin" | "member";
+        Role: "owner" | "admin" | "editor" | "member";
         /** RunDetailResponse */
         RunDetailResponse: {
             /** Citations */

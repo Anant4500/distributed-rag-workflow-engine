@@ -185,13 +185,26 @@ test('allowing external AI asks first', async ({ page }) => {
   expect(sent).toEqual([{ allowed: true }, { allowed: false }])
 })
 
-test('members can read everything, but change only their own documents', async ({ page }) => {
+test('members read documents, and add none', async ({ page, isMobile }) => {
   await withDocuments(page, [file('leave', { can_manage: false, is_outdated: true })], 'member')
+  await page.goto(LIST)
+  await expect(page.getByRole('link', { name: 'leave.txt' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /upload|drop|choose/i })).toHaveCount(0)
+  if (!isMobile) await expect(page.getByText('Editors, admins and owners add the documents')).toBeVisible()
   await page.goto(`${LIST}/leave`)
   await expect(page.getByRole('button', { name: 'Download' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /delete|again|upload/i })).toHaveCount(0)
   await expect(page.getByRole('switch')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /again/ })).toHaveCount(0)
+})
+
+test('editors manage documents, but not what external AI may read', async ({ page }) => {
+  await withDocuments(page, [file('leave', { is_outdated: true })], 'editor')
+  await page.goto(LIST)
+  await expect(page.getByRole('button', { name: /upload documents|drop files here/i }).first()).toBeVisible()
+  await page.goto(`${LIST}/leave`)
+  await expect(page.getByRole('button', { name: 'Delete' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /again/ }).first()).toBeVisible()
+  await expect(page.getByRole('switch')).toHaveCount(0)
 })
 
 test('deleting a document', async ({ page }) => {

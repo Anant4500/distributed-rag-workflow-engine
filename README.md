@@ -136,6 +136,7 @@ docs/             architecture/, decisions/ (ADRs), benchmarks/, implementation 
   answer: open the source to check.
 - Wrong passwords, questions, uploads and workflows are limited, and each organization has a daily budget for real AI
   ([ADR 0015](docs/decisions/0015-limits-and-safe-settings.md)).
+- Members use documents, and editors, admins and owners add them, because all answers are based on them ([ADR 0018](docs/decisions/0018-editor-role.md)).
 - Links in emails work once and for a short time, and only their hashes are stored. Until people have confirmed their address, they cannot
   join or create an organization ([ADR 0017](docs/decisions/0017-emails.md)).
 - [All risks with their controls and tests](docs/security.md), and what is **not** protected: for example, uploaded files are not

@@ -14,7 +14,6 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.core.config import get_settings
-from app.core.redis_client import create_redis_client
 from app.db.session import get_sessionmaker, set_tenant_context, tenant_session
 from app.models import Color, Email, EmailKind
 from app.security.tokens import hash_secret
@@ -273,17 +272,10 @@ class TestSending:
 
 
 @pytest.fixture
-def few(monkeypatch):
+def few(limits_on, monkeypatch) -> None:
     """Three emails per day, of which one is kept for accounts."""
-    for name, value in {
-        "rate_limits": "on",
-        "emails_per_day": 3,
-        "emails_kept_for_accounts": 1,
-    }.items():
-        monkeypatch.setattr(get_settings(), name, value)
-    create_redis_client(get_settings()).flushdb()
-    yield
-    create_redis_client(get_settings()).flushdb()
+    monkeypatch.setattr(get_settings(), "emails_per_day", 3)
+    monkeypatch.setattr(get_settings(), "emails_kept_for_accounts", 1)
 
 
 @pytest.mark.integration

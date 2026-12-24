@@ -352,3 +352,63 @@ test.describe('inviting by email', () => {
     await expect(page.getByText('The app cannot check')).toHaveCount(0)
   })
 })
+
+test.describe('editors', () => {
+  const people = () => [member('u1', 'Nina', 'owner'), member('ben', 'Ben', 'member'), member('eva', 'Eva', 'editor'), member('ada', 'Ada', 'admin')]
+
+  test('are chosen by an owner', async ({ page }) => {
+    const members = people()
+    await withMembers(page, 'owner', { members })
+    const sent: unknown[] = []
+    await answer(page, `PATCH ${API}/members/ben`, 200, (request: Request) => {
+      sent.push(request.postDataJSON())
+      members[1] = member('ben', 'Ben', request.postDataJSON().role)
+      return members[1]
+    })
+    await page.goto(PAGE)
+    const role = page.getByLabel('Role of Ben')
+    await expect(role.locator('option')).toHaveText(['Owner', 'Admin', 'Editor', 'Member'])
+    await role.selectOption('Editor')
+    await expect(role).toHaveValue('editor')
+    expect(sent).toEqual([{ role: 'editor' }])
+
+    await answer(page, `POST ${API}/invitations`, 201, [])
+    await page.goto(`${PAGE}/invite`)
+    await page.getByText('Editor', { exact: true }).last().click()
+    await page.getByLabel('Email addresses').fill('kim@example.com')
+    const invited = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/invitations'))
+    await page.getByRole('button', { name: 'Create the link' }).click()
+    expect((await invited).postDataJSON().role).toBe('editor')
+  })
+
+  test('are not chosen by an admin, who may still remove them', async ({ page }) => {
+    const members = people().map((person) => (person.user_id === 'u1' ? member('u1', 'Nina', 'admin') : person))
+    await withMembers(page, 'admin', { members })
+    await page.goto(PAGE)
+    await expect(row(page, 'Eva')).toContainText('Editor')
+    await expect(page.getByRole('combobox')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Remove Eva' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Remove Ada' })).toHaveCount(0)
+    await page.goto(`${PAGE}/invite`)
+    await expect(page.getByLabel('Email addresses')).toBeVisible()
+    await expect(page.getByRole('radio')).toHaveCount(0) // admins invite only members
+  })
+
+  test('see nothing of what admins do', async ({ page }) => {
+    const asked: string[] = []
+    page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+    const members = people().map((person) => (person.user_id === 'u1' ? member('u1', 'Nina', 'editor') : person))
+    await withMembers(page, 'editor', { members, waiting: [waiting('tom', 'Tom')], open: [invitation('kim', 'open')] })
+    await page.goto(PAGE)
+    await expect(page.getByRole('heading', { name: '4 members' })).toBeVisible()
+    await expect(row(page, 'Nina')).toContainText('(you)')
+    await expect(page.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+    await expect(page.getByRole('combobox')).toHaveCount(0)
+    for (const hidden of ['Invite people', 'Analytics']) await expect(page.getByRole('link', { name: hidden })).toHaveCount(0)
+    for (const text of ['want to join', 'open invitation', 'LARK-7K3P-9QXM']) await expect(page.getByText(text)).toHaveCount(0)
+    // The server would refuse these, so the page does not even ask.
+    expect(asked.filter((path) => /joining|invitations|\/organizations\/o1\/join-requests|analytics/.test(path))).toEqual([])
+    await page.goto(`${PAGE}/invite`)
+    await expect(page.getByLabel('Email addresses')).toHaveCount(0)
+  })
+})

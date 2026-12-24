@@ -11,7 +11,7 @@ A test shows that a known attack fails. It does not prove that no attack is poss
 | Tenant B lists, opens, deletes or downloads a document of tenant A | `test_other_tenant_cannot_list_open_download_delete_or_upload`, `test_database_hides_and_protects_other_tenants_documents` |
 | Tenant B searches the passages of tenant A, by meaning or by keyword | `test_each_search_filters_by_organization_itself`, `test_database_blocks_each_search_even_if_the_filter_is_wrong` |
 | Somebody uses an organization without being a member | `test_from_another_organization` (every route), `test_after_being_removed` |
-| A member does what only owners and admins may do | `test_members_and_admins` (every route), `test_member_cannot_perform_admin_actions` |
+| A member or an editor does what only owners and admins may do | `test_each_role` (every route with every role), `test_member_cannot_perform_admin_actions`, `test_an_editor_manages_no_people` |
 | A reused answer of tenant A reaches tenant B | `test_each_organization_has_its_own_answers`, `test_citations_of_another_tenant_are_rejected` |
 | A workflow uses a document that its user may not use | `test_document_of_another_organization_is_out_of_reach`, `test_comparison_needs_access_to_every_document` |
 | A worker processes data for the wrong tenant | `test_message_naming_the_wrong_tenant_does_nothing`, `test_message_with_wrong_names_does_nothing` |
@@ -25,6 +25,7 @@ A test shows that a known attack fails. It does not prove that no attack is poss
 | Data of another tenant | Two independent layers: checks in the API and row-level security in the database ([ADR 0005](decisions/0005-tenant-context-and-rls.md)) | `test_every_tenant_table_has_rls`, `test_cross_tenant_writes_are_refused`, `test_no_tenant_context_means_no_rows` |
 | Files without permission | Private storage, links that expire after a minute ([ADR 0006](decisions/0006-document-storage.md)) | `test_files_need_an_untampered_unexpired_signature` |
 | Dangerous uploads | Only PDF and text, checked by content, at most 20 MB; opened by a worker without AI key and with limited memory | `test_unacceptable_files_are_rejected`, `test_huge_request_without_a_length_is_cut_off`, `test_job_that_keeps_killing_workers_is_given_up` |
+| Wrong or prepared documents | Only editors, admins and owners add documents, and only an owner decides who is an editor ([ADR 0018](decisions/0018-editor-role.md)) | `test_members_only_use_documents`, `test_only_owners_decide_who_is_an_editor` |
 | Orders in documents (prompt injection) | See below | `test_injection.py`, `test_answer_with_a_bad_citation_is_rejected_as_a_whole`, `test_suggested_searches_are_only_words` |
 | Texts sent to an AI provider without permission | Off for each document until an owner or admin allows it, checked again right before each request ([ADR 0008](decisions/0008-rag-and-llm-provider.md)) | `test_consent_revoked_after_search_sends_nothing`, `test_consent_is_read_again_before_every_request`, `test_consent_is_still_checked_after_the_budget` |
 | Stolen passwords and keys | Only in `.env`, never in Git, the website or logs; passwords are stored as Argon2 hashes | `test_password_is_stored_as_an_argon2_hash`, `test_refresh_tokens_are_stored_hashed`, `test_gemini_fails_once_without_retrying_or_leaking`; the scan on GitHub |
