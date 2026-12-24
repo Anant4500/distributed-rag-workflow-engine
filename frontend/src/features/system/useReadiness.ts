@@ -31,14 +31,14 @@ export function useReadiness() {
         })
       } catch (cause) {
         if (cause instanceof DOMException && cause.name === 'TimeoutError') {
-          throw new Error(`The API did not respond within ${REQUEST_TIMEOUT_MS / 1000} s.`)
+          throw new Error(`It did not answer within ${REQUEST_TIMEOUT_MS / 1000} seconds.`)
         }
-        throw new Error('Network error while contacting the API.')
+        throw new Error('Please check your internet connection.')
       }
       const { data, error, response } = result
       const report: unknown = data ?? error
       if (!isReadinessReport(report)) {
-        throw new Error(`The API did not answer (HTTP ${response.status}).`)
+        throw new Error(`It gave no useful answer (HTTP ${response.status}).`)
       }
       return report
     },

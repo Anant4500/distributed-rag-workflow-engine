@@ -42,7 +42,7 @@ export function InviteForm({
         spellCheck={false}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="block field-sizing-content max-h-80 min-h-29.5 w-full resize-none rounded-[0.875rem] bg-brand-tint px-4 py-3.25 text-[0.9rem] leading-[1.75] outline-none focus:outline-2 focus:outline-brand in-data-panel:bg-white"
+        className="block field-sizing-content max-h-80 min-h-29.5 w-full resize-none rounded-[0.875rem] bg-brand-tint px-4 py-3.25 text-[0.9rem] leading-[1.75] focus:outline-2 focus:outline-brand in-data-panel:bg-white"
       />
       {isOwner && (
         <fieldset className="mt-4.5">

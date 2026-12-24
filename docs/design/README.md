@@ -23,8 +23,22 @@ and documents) was chosen after that. People, organization IDs and most numbers 
 | Fields and buttons | `frontend/src/components/fields.tsx`, `buttonLook.ts`; at the top right of a page `features/frame/actions.tsx` |
 | Panel next to a page | `frontend/src/components/Columns.tsx` |
 | Questions before something is done | `frontend/src/components/Confirm.tsx` |
-| Colors of the chart | `frontend/src/features/analytics/OutcomesChart.tsx`. The red is brighter than in the pictures: next to green, ochre, rust and olive, color-blind people could not see the old one |
+| Colors of the chart | `frontend/src/features/analytics/OutcomesChart.tsx` |
 | Fonts | Bricolage Grotesque for headings, Onest for everything else. Both are free (SIL Open Font License) and come from our own address |
 
-Tests check that text is easy to read in every color (`frontend/e2e/colors.spec.ts`), and that the parts of
-the chart can be told apart, also by color-blind people (`frontend/e2e/analytics.spec.ts`).
+## What differs from the pictures
+
+- **The red of the chart** is brighter. Next to green, ochre, rust and olive, people with the common kinds of
+  color blindness could not tell the old one from "Answered".
+- **Small areas on a color**, such as "2 waiting", are darker than the color and not lighter. In ochre, white
+  text was hard to read on the lighter ones.
+- **On a phone, "Remove" and "Leave"** are below the email address. In the picture they were missing.
+- **The choice of the color** is on the Members page. It was in no picture.
+- **Enter sends a question** on a computer, and Shift+Enter begins a new line.
+
+## Tests
+
+`frontend/e2e/every-page.spec.ts` opens every page on a computer and on a phone. It checks that text has enough
+contrast, that a screen reader finds a name for every link, button and field, that nothing is wider than the
+screen, and that the browser reports no errors. On a computer, it also goes through seven pages with the Tab key,
+and checks that people always see where they are. Each page has tests of its own as well. The parts of the chart are checked for color blindness in `analytics.spec.ts`.

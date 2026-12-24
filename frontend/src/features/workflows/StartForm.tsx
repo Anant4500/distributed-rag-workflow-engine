@@ -117,7 +117,7 @@ export function StartForm({
               }
               value={topic}
               onChange={(event) => setTopic(event.target.value)}
-              className="h-12 w-full rounded-[0.875rem] bg-brand-tint px-4.5 outline-none placeholder:text-quiet focus:outline-2 focus:outline-brand"
+              className="h-12 w-full rounded-[0.875rem] bg-brand-tint px-4.5 placeholder:text-quiet focus:outline-2 focus:outline-brand"
             />
           </div>
         )}

@@ -22,7 +22,7 @@ src/
   brand.ts      the name of the app
   colors.ts     the colors that an organization can have (values in index.css)
   components/   shared UI (Logo, Icon, fields)
-  features/     one folder per feature: data hooks + components (system/ = status card)
+  features/     one folder per feature: data hooks + components (frame/ = menu and page titles)
   pages/        route-level screens
   router.tsx    route table
   main.tsx      app bootstrap (QueryClient + Router)

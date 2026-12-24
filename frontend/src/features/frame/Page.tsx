@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { Icon } from '../../components/Icon'
+import { usePageTitle } from '../../components/usePageTitle'
 import { useFrame } from './context'
 
 const CORNER =
@@ -30,6 +31,7 @@ export function Page({
 }) {
   const { name, openMenu } = useFrame()
   const Title = title ? 'h1' : 'p'
+  usePageTitle(title ?? phoneTitle, name)
   return (
     <div className={fillsScreen ? 'flex h-dvh flex-col' : ''}>
       <header

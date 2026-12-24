@@ -2,6 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import { Navigate, useLocation } from 'react-router'
 
 import { Field, MainButton, NewPassword, PasswordField, Problem } from '../components/fields'
+import { APP_NAME } from '../brand'
+import { usePageTitle } from '../components/usePageTitle'
 import { useAuth } from '../features/auth/AuthContext'
 import { Entrance, EntranceTabs, SideTitle } from '../features/auth/Entrance'
 
@@ -10,6 +12,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const auth = useAuth()
   const location = useLocation()
   const isRegister = mode === 'register'
+  usePageTitle(isRegister ? 'Create account' : 'Sign in', APP_NAME)
   const submit = useMutation({
     mutationFn: async (form: FormData) => {
       const credentials = {

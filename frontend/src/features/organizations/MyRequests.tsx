@@ -66,7 +66,7 @@ export function WaitingCard({ request }: { request: MyRequest }) {
         type="button"
         disabled={takeBack.isPending}
         onClick={() => takeBack.mutate(id)}
-        className="h-11.5 w-full cursor-pointer rounded-[0.81rem] bg-white/18 font-semibold hover:bg-white/28 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+        className="h-11.5 w-full cursor-pointer rounded-[0.81rem] bg-brand-deep font-semibold hover:bg-white hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
       >
         Take back the request
       </button>

@@ -6,10 +6,8 @@ import { Problem } from '../../components/fields'
 import { Icon } from '../../components/Icon'
 import { initial } from '../../components/initial'
 import { useAuth } from '../auth/AuthContext'
-import { PART } from './headings'
+import { PART, ROLES } from './headings'
 import { type Member, type Organization, type Role, useMemberActions, useMembers } from './queries'
-
-const ROLES: Record<Role, string> = { owner: 'Owner', admin: 'Admin', member: 'Member' }
 
 /** Mirrors the server's rules to hide controls that would be refused. The server decides. */
 function manageableRoles(myRole: Role): Role[] {

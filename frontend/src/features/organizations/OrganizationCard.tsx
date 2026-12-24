@@ -12,7 +12,7 @@ export function OrganizationCard({ organization }: { organization: Organization 
     <Link
       to={`/organizations/${id}`}
       data-color={color}
-      className="flex min-h-31.5 flex-col rounded-[1.375rem] bg-brand px-4.5 py-4 text-white transition-colors hover:bg-brand-deep focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-brand md:min-h-45.5 md:px-5.5 md:py-5"
+      className="flex min-h-31.5 flex-col rounded-[1.375rem] bg-brand px-4.5 py-4 text-white transition-transform hover:scale-101 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-brand md:min-h-45.5 md:px-5.5 md:py-5"
     >
       <span className="mb-3 flex items-start justify-between gap-3">
         <span
@@ -37,7 +37,7 @@ function WaitingCount({ organizationId }: { organizationId: string }) {
   const { data: people } = useWaiting(organizationId)
   if (!people?.length) return null
   return (
-    <span className="rounded-[0.56rem] bg-white/20 px-2.75 py-1 text-[0.84rem] font-semibold">
+    <span className="rounded-[0.56rem] bg-brand-deep px-2.75 py-1 text-[0.84rem] font-semibold">
       {people.length} waiting
     </span>
   )

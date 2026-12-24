@@ -4,14 +4,17 @@ import { Link, useLocation, useNavigate } from 'react-router'
 
 import { ApiError, type Schema } from '../api/client'
 import { Field, MainButton, NewPassword, Problem } from '../components/fields'
+import { APP_NAME } from '../brand'
 import { Icon } from '../components/Icon'
 import { initial } from '../components/initial'
+import { usePageTitle } from '../components/usePageTitle'
 import { useAuth } from '../features/auth/AuthContext'
 import { Entrance, JOINED, SideTitle } from '../features/auth/Entrance'
 import { useAcceptInvitation, useInvitation } from '../features/organizations/joining'
 
 /** Opened from a personal link, whose secret is behind the "#". */
 export function InvitationPage() {
+  usePageTitle('Invitation', APP_NAME)
   const { hash } = useLocation()
   const secret = hash.slice(1)
   return secret ? <Invitation key={secret} secret={secret} /> : <BrokenLink code="incomplete" />

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useMatch } from 'react-router'
 
 import { APP_NAME } from '../../brand'
@@ -21,6 +21,7 @@ export function Frame() {
 
   // On a phone, the menu belongs to the page where it was opened. So it closes with every link.
   const { key } = useLocation()
+  const main = useRef<HTMLElement>(null)
   const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null)
 
   // Without this, the menu would be grey for a moment before it gets the color of the organization.
@@ -36,11 +37,23 @@ export function Frame() {
         data-color={organization?.color ?? 'slate'}
         className="min-h-dvh bg-white text-ink lg:grid lg:grid-cols-[18rem_minmax(0,1fr)]"
       >
+        {/* For the keyboard: otherwise every page begins with all links of the menu. */}
+        <button
+          type="button"
+          onClick={() => main.current?.focus()}
+          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-20 focus-visible:rounded-xl focus-visible:bg-white focus-visible:px-4 focus-visible:py-2.5 focus-visible:font-semibold focus-visible:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          Skip the menu
+        </button>
         <div className="sticky top-0 hidden h-dvh lg:block">
           <Sidebar organization={organization} />
         </div>
         {/* It covers the last pixel of the menu. Otherwise some zoom levels show a line between the two. */}
-        <main className="relative min-w-0 bg-white lg:-ml-px">
+        <main
+          ref={main}
+          tabIndex={-1}
+          className="relative min-w-0 bg-white outline-none lg:-ml-px"
+        >
           <Outlet />
         </main>
         {/* A new page begins at the top, and going back leads to where somebody was. */}

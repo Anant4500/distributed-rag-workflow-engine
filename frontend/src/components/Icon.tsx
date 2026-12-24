@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 const ICONS = {
+  again: <path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4" />,
   account: (
     <>
       <circle cx="12" cy="8.2" r="3.7" />

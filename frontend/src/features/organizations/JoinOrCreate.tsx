@@ -7,7 +7,7 @@ import { useMyRequestActions, useMyRequests } from './joining'
 import { useCreateOrganization } from './queries'
 
 const INPUT =
-  'h-12 w-full rounded-[0.81rem] bg-brand-tint px-4 text-[0.94rem] text-ink outline-none placeholder:text-quiet focus:outline-2 focus:outline-offset-1 focus:outline-brand in-data-panel:bg-white in-data-dark:focus:outline-white'
+  'h-12 w-full rounded-[0.81rem] bg-brand-tint px-4 text-[0.94rem] text-ink placeholder:text-quiet focus:outline-2 focus:outline-offset-1 focus:outline-brand in-data-panel:bg-white in-data-dark:focus:outline-white'
 const LABEL = 'mb-1.75 block text-[0.9rem] font-bold'
 
 /**
