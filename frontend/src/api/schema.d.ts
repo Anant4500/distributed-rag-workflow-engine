@@ -347,7 +347,7 @@ export interface paths {
         };
         /**
          * List Documents
-         * @description Newest first.
+         * @description Newest first. `search` finds a part of the file name.
          */
         get: operations["list_documents_api_v1_organizations__organization_id__documents_get"];
         put?: never;
@@ -1020,6 +1020,8 @@ export interface components {
             status: components["schemas"]["DocumentStatus"];
             /** Uploaded By Email */
             uploaded_by_email: string | null;
+            /** Uploaded By Name */
+            uploaded_by_name: string | null;
         };
         /**
          * DocumentStatus
@@ -2355,6 +2357,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                search?: string;
             };
             header?: never;
             path: {

@@ -554,6 +554,17 @@
               }
             ],
             "title": "Uploaded By Email"
+          },
+          "uploaded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded By Name"
           }
         },
         "required": [
@@ -564,6 +575,7 @@
           "status",
           "error",
           "is_outdated",
+          "uploaded_by_name",
           "uploaded_by_email",
           "external_ai_allowed",
           "can_manage",
@@ -3287,7 +3299,7 @@
     },
     "/api/v1/organizations/{organization_id}/documents": {
       "get": {
-        "description": "Newest first.",
+        "description": "Newest first. `search` finds a part of the file name.",
         "operationId": "list_documents_api_v1_organizations__organization_id__documents_get",
         "parameters": [
           {
@@ -3322,6 +3334,17 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 255,
+              "title": "Search",
+              "type": "string"
             }
           }
         ],

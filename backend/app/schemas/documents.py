@@ -16,6 +16,7 @@ class DocumentResponse(BaseModel):
     status: DocumentStatus
     error: str | None  # why processing failed, in words for the user
     is_outdated: bool  # made by an older version of the app; processing it again can help
+    uploaded_by_name: str | None
     uploaded_by_email: str | None
     external_ai_allowed: bool
     can_manage: bool  # may delete or retry this document

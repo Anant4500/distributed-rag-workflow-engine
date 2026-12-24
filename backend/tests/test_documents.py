@@ -61,6 +61,7 @@ def test_upload_stores_the_file_and_lists_it(tenants, doc_a, bucket) -> None:
     assert item["filename"] == "plan.pdf"
     assert item["size_bytes"] == len(PDF)
     assert item["status"] == "uploaded"
+    assert item["uploaded_by_name"] == "Alice"
     assert item["uploaded_by_email"] == "alice@example.com"
     assert "storage_key" not in item
 
@@ -71,6 +72,26 @@ def test_listing_is_paginated_newest_first(tenants) -> None:
     page = tenants.alice.http.get(_url(tenants.org_a), params={"limit": 2, "offset": 1}).json()
     assert [item["filename"] for item in page["items"]] == ["1.txt", "0.txt"]
     assert page["total"] == 3
+
+
+def test_search_by_file_name(tenants) -> None:
+    for name in ("Travel_Policy.txt", "travel 100%.txt", "Holidays.txt"):
+        _upload(tenants.alice, tenants.org_a, name.encode(), name)
+    _upload(tenants.bob, tenants.org_b, b"of another organization", "travel of bob.txt")
+
+    def found(search: str, **page: int) -> tuple[list[str], int]:
+        params = {"search": search, **page}
+        response = tenants.alice.http.get(_url(tenants.org_a), params=params)
+        assert response.status_code == 200, response.text
+        return [item["filename"] for item in response.json()["items"]], response.json()["total"]
+
+    assert found(" TRAVEL ") == (["travel 100%.txt", "Travel_Policy.txt"], 2)
+    assert found("travel", limit=1, offset=1) == (["Travel_Policy.txt"], 2)  # counts all of them
+    # Wildcards of the database are ordinary characters here.
+    assert found("%") == (["travel 100%.txt"], 1)
+    assert found("l_p") == (["Travel_Policy.txt"], 1)
+    assert found("bob") == ([], 0)
+    assert found("") == (["Holidays.txt", "travel 100%.txt", "Travel_Policy.txt"], 3)
 
 
 def test_signed_link_downloads_with_the_original_name(tenants) -> None:
