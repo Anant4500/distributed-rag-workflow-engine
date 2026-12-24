@@ -151,16 +151,19 @@ export function RolesExplained() {
       <h2 className={`mb-3.5 ${PART}`}>What each role can do</h2>
       <div className="space-y-2.25 text-sm leading-[1.45] text-pretty text-ink/80">
         <p>
-          <strong className="text-ink">Members</strong> add documents, ask questions and start
+          <strong className="text-ink">Members</strong> ask questions, read documents and start
           workflows.
+        </p>
+        <p>
+          <strong className="text-ink">Editors</strong> also add and delete documents.
         </p>
         <p>
           <strong className="text-ink">Admins</strong> also invite members, decide who joins, allow
           external AI and see the analytics.
         </p>
         <p>
-          <strong className="text-ink">Owners</strong> also change roles, invite admins, replace the
-          ID and choose the color.
+          <strong className="text-ink">Owners</strong> also change roles, invite editors and admins,
+          replace the ID and choose the color.
         </p>
       </div>
     </section>

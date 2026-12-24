@@ -22,8 +22,9 @@ export function InvitationPage() {
 }
 
 const ROLES: Record<Schema<'InvitationPreview'>['role'], string> = {
-  member: 'You will be a member. You can ask questions, add documents and start workflows.',
-  admin: 'You will be an admin. You can also invite people, and decide who joins and what external AI may read.',
+  member: 'You will be a member. You can ask questions, read documents and start workflows.',
+  editor: 'You will be an editor. You can ask questions, and you add and delete documents.',
+  admin: 'You will be an admin. You manage documents, invite people, and decide who joins and what external AI may read.',
   owner: 'You will be an owner.', // nobody can be invited as one
 }
 

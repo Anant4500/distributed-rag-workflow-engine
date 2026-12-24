@@ -232,6 +232,15 @@ for (const color of ['berry', 'ochre', 'olive', 'rust']) {
   })
 }
 
+// What the other roles see differs on these pages.
+for (const role of ['member', 'editor']) {
+  test(`the pages of an organization for somebody with the role ${role}`, async ({ page }) => {
+    await wholeApp(page, 'teal')
+    await answer(page, 'GET /organizations', 200, [organization('o1', 'Acme Corp', 'teal', role)])
+    for (const part of ['', '/documents', '/documents/leave', '/members']) await check(page, `${ORG}${part}`, new Set())
+  })
+}
+
 test('every page can be used with the keyboard', async ({ page, isMobile }) => {
   test.skip(isMobile, 'a phone has no keyboard')
   test.setTimeout(45_000)

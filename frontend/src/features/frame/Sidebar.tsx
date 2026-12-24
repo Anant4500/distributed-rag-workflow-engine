@@ -10,6 +10,7 @@ import { useAuth } from '../auth/AuthContext'
 import { providerInfo } from '../chat/providers'
 import { useAIInfo } from '../chat/queries'
 import { ROLE_TEXTS } from '../organizations/headings'
+import { isAtLeast } from '../organizations/roles'
 import { useWaiting } from '../organizations/joining'
 import { type Organization, useOrganizations } from '../organizations/queries'
 
@@ -87,7 +88,7 @@ function Rail({ currentId }: { currentId: string | undefined }) {
 
 function OrganizationMenu({ organization }: { organization: Organization }) {
   const { id, name, my_role } = organization
-  const isManager = my_role !== 'member'
+  const isManager = isAtLeast(my_role, 'admin')
   const page = (path: string) => `/organizations/${id}/${path}`
   return (
     <Menu label={name} title={name} subtitle={ROLE_TEXTS[my_role]} bottom={<Mode organizationId={id} />}>
@@ -107,7 +108,7 @@ function OrganizationMenu({ organization }: { organization: Organization }) {
         Members
         {isManager && <WaitingCount organizationId={id} />}
       </MenuItem>
-      {/* Only hides the link; the server refuses members as well. */}
+      {/* Only hides the link; the server refuses the others as well. */}
       {isManager && (
         <MenuItem to={page('analytics')} icon="analytics">
           Analytics

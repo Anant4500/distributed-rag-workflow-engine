@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { initial } from '../../components/initial'
 import { ROLE_TEXTS } from './headings'
+import { isAtLeast } from './roles'
 import { useWaiting } from './joining'
 import type { Organization } from './queries'
 
@@ -21,7 +22,7 @@ export function OrganizationCard({ organization }: { organization: Organization 
         >
           {initial(name)}
         </span>
-        {my_role !== 'member' && <WaitingCount organizationId={id} />}
+        {isAtLeast(my_role, 'admin') && <WaitingCount organizationId={id} />}
       </span>
       <strong className="mt-auto line-clamp-3 font-display text-[1.19rem] leading-[1.15] font-bold tracking-[-0.01em] wrap-anywhere md:text-[1.44rem]">
         {name}

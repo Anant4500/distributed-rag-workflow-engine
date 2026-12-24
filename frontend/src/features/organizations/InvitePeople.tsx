@@ -6,6 +6,7 @@ import { Problem } from '../../components/fields'
 import { Icon } from '../../components/Icon'
 import { Segments } from '../../components/Segments'
 import { CodeBox } from './CodeBox'
+import { ROLES } from './headings'
 import { invitationLink, type Invited, useJoining, useJoiningActions } from './joining'
 
 const MOST = 500 // at once, the same as on the server
@@ -24,7 +25,7 @@ export function InviteForm({
   const { data: joining } = useJoining(organizationId)
   const [text, setText] = useState('')
   const [way, setWay] = useState<'email' | 'copy'>('email')
-  const [role, setRole] = useState<'member' | 'admin'>('member')
+  const [role, setRole] = useState<'member' | 'editor' | 'admin'>('member')
   const id = useId()
   const emails = [...new Set(text.split(/[\n,;]+/).map((entry) => entry.trim()))].filter(Boolean)
   const isTooMany = emails.length > MOST
@@ -54,8 +55,8 @@ export function InviteForm({
       {isOwner && (
         <fieldset className="mt-4.5">
           <legend className="mb-1.75 text-[0.9rem] font-bold">Role</legend>
-          <div className="grid grid-cols-2 rounded-[0.81rem] bg-brand-tint p-1 text-[0.9rem] in-data-panel:bg-white">
-            {(['member', 'admin'] as const).map((value) => (
+          <div className="grid grid-cols-3 rounded-[0.81rem] bg-brand-tint p-1 text-[0.9rem] in-data-panel:bg-white">
+            {(['member', 'editor', 'admin'] as const).map((value) => (
               <label
                 key={value}
                 className="grid h-9.5 cursor-pointer place-items-center rounded-[0.63rem] font-semibold text-quiet has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
@@ -68,7 +69,7 @@ export function InviteForm({
                   onChange={() => setRole(value)}
                   className="sr-only"
                 />
-                {value === 'member' ? 'Member' : 'Admin'}
+                {ROLES[value]}
               </label>
             ))}
           </div>

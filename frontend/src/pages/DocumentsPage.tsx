@@ -16,9 +16,12 @@ import { type Document, PAGE_SIZE, useDocuments } from '../features/documents/qu
 import { hasNote } from '../features/documents/status'
 import { UploadList } from '../features/documents/UploadList'
 import { ALLOWED_FILES, useUploads } from '../features/documents/uploads'
+import { WhoAddsDocuments } from '../features/documents/WhoAddsDocuments'
 import { ActionButton } from '../features/frame/actions'
 import { Page } from '../features/frame/Page'
+import { PART } from '../features/organizations/headings'
 import { type Organization, useOrganizations } from '../features/organizations/queries'
+import { isAtLeast } from '../features/organizations/roles'
 
 export function DocumentsPage() {
   const { organizationId, documentId } = useParams()
@@ -42,6 +45,7 @@ function Documents({
 }) {
   const isWide = useIsWide()
   const { choose } = useUploads()
+  const mayAdd = isAtLeast(my_role, 'editor')
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   const searched = useLater(search.trim())
@@ -56,7 +60,7 @@ function Documents({
       known={data?.items.find(({ id }) => id === documentId)}
       listAddress={listAddress}
       hasClose={isWide}
-      isManager={my_role !== 'member'}
+      isManager={isAtLeast(my_role, 'admin')}
     />
   )
   if (details && !isWide) {
@@ -72,7 +76,7 @@ function Documents({
   if (page > lastPage) setPage(lastPage)
 
   const isEmpty = data?.total === 0 && !searched
-  const dropZone = (
+  const dropZone = mayAdd ? (
     <DropZone className="min-h-52 grow rounded-2xl">
       <strong className="mt-2 font-display text-xl">
         <span className="pointer-coarse:hidden">Drop files here</span>
@@ -84,11 +88,17 @@ function Documents({
       </span>
       <span className={`mt-4 ${buttonLook('main')}`}>Choose files</span>
     </DropZone>
+  ) : (
+    <section>
+      <h2 className={`mb-3 ${PART}`}>Who adds documents?</h2>
+      <WhoAddsDocuments organizationId={organizationId} />
+    </section>
   )
   return (
     <Page
       title="Documents"
       actions={
+        mayAdd &&
         (documentId || !isWide) && (
           <ActionButton icon="upload" label="Upload documents" isMain onClick={choose} />
         )
@@ -97,7 +107,7 @@ function Documents({
       <Columns
         side={
           isWide && (
-            <SidePanel label={documentId ? 'Document' : 'New documents'} stays>
+            <SidePanel label={documentId ? 'Document' : mayAdd ? 'New documents' : 'Who adds documents'} stays>
               {details || dropZone}
             </SidePanel>
           )

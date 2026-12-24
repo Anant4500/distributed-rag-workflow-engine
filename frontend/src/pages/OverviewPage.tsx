@@ -13,11 +13,13 @@ import { FreeAIWarning, QuestionForm } from '../features/chat/QuestionForm'
 import { DropZone } from '../features/documents/DropZone'
 import { type Document, useDocuments } from '../features/documents/queries'
 import { ALLOWED_FILES, useUploads } from '../features/documents/uploads'
+import { WhoAddsDocuments } from '../features/documents/WhoAddsDocuments'
 import { ActionButton, ActionLink } from '../features/frame/actions'
 import { Page } from '../features/frame/Page'
 import { CodeBox } from '../features/organizations/CodeBox'
 import { useJoining, useWaiting } from '../features/organizations/joining'
 import { type Organization, useOrganizations } from '../features/organizations/queries'
+import { isAtLeast } from '../features/organizations/roles'
 import { runTitle } from '../features/workflows/labels'
 import { isUnfinished, type Run, useRuns } from '../features/workflows/queries'
 
@@ -43,7 +45,7 @@ function Overview({ organization }: { organization: Organization }) {
   const documents = useDocuments(id)
   const chats = useConversations(id)
   const runs = useRuns(id)
-  const isManager = organization.my_role !== 'member'
+  const isManager = isAtLeast(organization.my_role, 'admin')
   const error = documents.error ?? chats.error ?? runs.error
 
   if (!documents.data || !chats.data || !runs.data) {
@@ -68,7 +70,7 @@ function Overview({ organization }: { organization: Organization }) {
               <ActionLink icon="invite" label="Invite people" to={`/organizations/${id}/members/invite`} />
             </span>
           )}
-          {!isNew && (
+          {!isNew && isAtLeast(organization.my_role, 'editor') && (
             <ActionButton icon="upload" label="Upload documents" isMain onClick={choose} />
           )}
         </>
@@ -306,10 +308,11 @@ function NewestDocuments({
   )
 }
 
-/** Members cannot invite anybody, so they have one step less. */
+/** Only admins and owners invite people. Members do not even add documents, so they have to wait. */
 function FirstSteps({ organization: { id, name, my_role } }: { organization: Organization }) {
   const { data: organizations } = useOrganizations()
-  const isManager = my_role !== 'member'
+  const isManager = isAtLeast(my_role, 'admin')
+  const mayAdd = isAtLeast(my_role, 'editor')
   return (
     <Columns
       side={
@@ -320,7 +323,7 @@ function FirstSteps({ organization: { id, name, my_role } }: { organization: Org
                 <OrganizationId organizationId={id} />
               </div>
             )}
-            <h3 className={`mb-3 ${SMALL_HEADING}`}>Who sees your documents?</h3>
+            <h3 className={`mb-3 ${SMALL_HEADING}`}>Who sees the documents?</h3>
             <p className="text-sm text-pretty wrap-anywhere text-ink/80">
               Only members of {name}.
               {organizations &&
@@ -331,44 +334,55 @@ function FirstSteps({ organization: { id, name, my_role } }: { organization: Org
         </div>
       }
     >
-      <div className="lg:pt-7">
-        <h2 className={HEADING}>
-          {isManager ? `Set up ${name} in three steps` : 'Begin in two steps'}
-        </h2>
-        <ol className="mt-5">
-          <FirstStep
-            number={1}
-            title="Upload your first documents"
-            text="The app reads them and splits them into passages that it can search."
-          >
-            <DropZone className="mt-4 min-h-37 rounded-2xl lg:min-h-44">
-              <strong className="mt-1.5">
-                <span className="pointer-coarse:hidden">
-                  Drop files here, or <span className="text-brand underline">choose them</span>
-                </span>
-                <span className="text-brand underline pointer-fine:hidden">Choose files</span>
-              </strong>
-              <span className="mt-1 text-[0.84rem] text-quiet">{ALLOWED_FILES}</span>
-            </DropZone>
-          </FirstStep>
-          <FirstStep
-            number={2}
-            title="Ask a question"
-            text="Every answer shows the passages it comes from."
-          />
-          {isManager && (
+      {!mayAdd ? (
+        <div className="max-w-130 lg:pt-7">
+          <h2 className={HEADING}>There are no documents yet</h2>
+          <p className="mb-3.5 text-[0.94rem] text-pretty text-quiet">
+            As soon as there are some, you can ask questions about them here. Every answer shows the
+            passages it comes from.
+          </p>
+          <WhoAddsDocuments organizationId={id} />
+        </div>
+      ) : (
+        <div className="lg:pt-7">
+          <h2 className={HEADING}>
+            {isManager ? `Set up ${name} in three steps` : 'Begin in two steps'}
+          </h2>
+          <ol className="mt-5">
             <FirstStep
-              number={3}
-              title={
-                <Link to={`/organizations/${id}/members/invite`} className="hover:underline">
-                  Invite your people
-                </Link>
-              }
-              text="Each person gets a personal link and enters the organization ID once."
+              number={1}
+              title="Upload your first documents"
+              text="The app reads them and splits them into passages that it can search."
+            >
+              <DropZone className="mt-4 min-h-37 rounded-2xl lg:min-h-44">
+                <strong className="mt-1.5">
+                  <span className="pointer-coarse:hidden">
+                    Drop files here, or <span className="text-brand underline">choose them</span>
+                  </span>
+                  <span className="text-brand underline pointer-fine:hidden">Choose files</span>
+                </strong>
+                <span className="mt-1 text-[0.84rem] text-quiet">{ALLOWED_FILES}</span>
+              </DropZone>
+            </FirstStep>
+            <FirstStep
+              number={2}
+              title="Ask a question"
+              text="Every answer shows the passages it comes from."
             />
-          )}
-        </ol>
-      </div>
+            {isManager && (
+              <FirstStep
+                number={3}
+                title={
+                  <Link to={`/organizations/${id}/members/invite`} className="hover:underline">
+                    Invite your people
+                  </Link>
+                }
+                text="Each person gets a personal link and enters the organization ID once."
+              />
+            )}
+          </ol>
+        </div>
+      )}
     </Columns>
   )
 }

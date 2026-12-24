@@ -9,11 +9,10 @@ import { useAuth } from '../auth/AuthContext'
 import { PART, ROLES } from './headings'
 import { type Member, type Organization, type Role, useMemberActions, useMembers } from './queries'
 
-/** Mirrors the server's rules to hide controls that would be refused. The server decides. */
-function manageableRoles(myRole: Role): Role[] {
-  if (myRole === 'owner') return ['owner', 'admin', 'member']
-  return myRole === 'admin' ? ['member'] : []
-}
+/** Only owners decide who may do what. */
+const CHOICES: Role[] = ['owner', 'admin', 'editor', 'member']
+/** Whom an admin may remove. An owner may remove everybody. */
+const BELOW_ADMIN: Role[] = ['editor', 'member']
 
 /** Everybody in the organization, with their roles. */
 export function People({ organization }: { organization: Organization }) {
@@ -26,7 +25,8 @@ export function People({ organization }: { organization: Organization }) {
     if (userId === user?.id) return navigate('/organizations', { flushSync: true })
   })
   const [leaving, setLeaving] = useState<Member | null>(null)
-  const roles = manageableRoles(organization.my_role)
+  const isOwner = organization.my_role === 'owner'
+  const removable = isOwner ? CHOICES : organization.my_role === 'admin' ? BELOW_ADMIN : []
 
   if (error) return <Problem>{error.message}</Problem>
   if (!members) return <p className="appears-late text-quiet">Loading…</p>
@@ -35,7 +35,7 @@ export function People({ organization }: { organization: Organization }) {
   const nameOf = (member: Member) => member.name ?? member.email
 
   function leaveButton(member: Member, place: string) {
-    if (!isMe(member) && !roles.includes(member.role)) return null
+    if (!isMe(member) && !removable.includes(member.role)) return null
     return (
       <button
         type="button"
@@ -77,7 +77,7 @@ export function People({ organization }: { organization: Organization }) {
               )}
               {leaveButton(member, 'mt-1 md:hidden')}
             </div>
-            {roles.length > 1 && roles.includes(member.role) ? (
+            {isOwner ? (
               <span className="relative shrink-0">
                 <select
                   aria-label={`Role of ${nameOf(member)}`}
@@ -88,7 +88,7 @@ export function People({ organization }: { organization: Organization }) {
                   }
                   className="h-9 w-26 cursor-pointer appearance-none rounded-[0.69rem] bg-brand-tint pr-8 pl-3.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand md:w-28"
                 >
-                  {roles.map((role) => (
+                  {CHOICES.map((role) => (
                     <option key={role} value={role}>
                       {ROLES[role]}
                     </option>

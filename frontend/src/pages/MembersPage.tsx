@@ -12,6 +12,7 @@ import { InviteForm, NewLinks } from '../features/organizations/InvitePeople'
 import type { Invited } from '../features/organizations/joining'
 import { People } from '../features/organizations/People'
 import { type Organization, useOrganizations } from '../features/organizations/queries'
+import { isAtLeast } from '../features/organizations/roles'
 import {
   ColorChoice,
   JoiningSettings,
@@ -36,7 +37,7 @@ function Members({ organization }: { organization: Organization }) {
   const { id, my_role } = organization
   const navigate = useNavigate()
   const isWide = useIsWide()
-  const isManager = my_role !== 'member' // the server refuses members as well
+  const isManager = isAtLeast(my_role, 'admin') // the server refuses the others as well
   const isOwner = my_role === 'owner'
   const address = `/organizations/${id}/members`
   const isInviting = useLocation().pathname.endsWith('/invite') && isManager
