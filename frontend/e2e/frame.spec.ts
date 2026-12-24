@@ -52,6 +52,7 @@ test('the menu has the color of the organization, and leads to its pages', async
   await openMenu(page)
   const menu = page.getByRole('navigation', { name: 'Larkfield', exact: true })
   await expect(menu.getByRole('link')).toHaveText([
+    'Overview',
     'Chat',
     'Documents',
     'Workflows',
@@ -79,7 +80,7 @@ test('choosing another organization', async ({ page }) => {
   const all = page.getByRole('navigation', { name: 'Your organizations' })
   await expect(all.getByRole('link', { name: 'Larkfield' })).toHaveAttribute('aria-current', 'true')
   await all.getByRole('link', { name: 'Globex' }).click()
-  await expect(page).toHaveURL('/organizations/o2/documents')
+  await expect(page).toHaveURL('/organizations/o2')
 
   await openMenu(page)
   await expect(visibleText(page, 'You are a member')).toBeVisible()

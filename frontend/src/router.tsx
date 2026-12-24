@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter } from 'react-router'
 
 import { RequireAuth } from './features/auth/RequireAuth'
 import { Frame } from './features/frame/Frame'
@@ -13,6 +13,7 @@ import { InvitationPage } from './pages/InvitationPage'
 import { MembersPage } from './pages/MembersPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OrganizationsPage } from './pages/OrganizationsPage'
+import { OverviewPage } from './pages/OverviewPage'
 import { StartPage } from './pages/StartPage'
 import { StatusPage } from './pages/StatusPage'
 import { WorkflowsPage } from './pages/WorkflowsPage'
@@ -57,15 +58,8 @@ export const router = createBrowserRouter([
             path: '/organizations/:organizationId',
             element: <RequireOrganization />,
             children: [
-              { index: true, element: <Navigate to="documents" replace /> },
-              {
-                path: 'documents',
-                element: (
-                  <Page title="Documents">
-                    <DocumentsPage />
-                  </Page>
-                ),
-              },
+              { index: true, element: <OverviewPage /> },
+              { path: 'documents/:documentId?', element: <DocumentsPage /> },
               { path: 'chat/:conversationId?', element: <ChatPage /> },
               {
                 path: 'workflows/:runId?',

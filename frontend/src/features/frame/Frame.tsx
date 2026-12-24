@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Outlet, useLocation, useMatch } from 'react-router'
+import { Outlet, ScrollRestoration, useLocation, useMatch } from 'react-router'
 
 import { APP_NAME } from '../../brand'
 import { useAuth } from '../auth/AuthContext'
@@ -43,6 +43,8 @@ export function Frame() {
         <main className="relative min-w-0 bg-white lg:-ml-px">
           <Outlet />
         </main>
+        {/* A new page begins at the top, and going back leads to where somebody was. */}
+        <ScrollRestoration />
         {menuOpenAt === key && (
           <MenuDrawer onClose={() => setMenuOpenAt(null)}>
             <Sidebar organization={organization} />

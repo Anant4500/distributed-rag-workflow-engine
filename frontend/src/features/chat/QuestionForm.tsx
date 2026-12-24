@@ -6,9 +6,15 @@ import type { AIInfo } from './queries'
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
+/** A free AI may keep what it gets. This stands wherever a question can be asked. */
+export function FreeAIWarning({ info }: { info: AIInfo }) {
+  if (!info.is_external || !info.is_free_tier) return null
+  return <strong>Do not enter confidential or personal information. </strong>
+}
+
 /**
  * The question box, with a menu that opens after typing "/" and buttons that do the same. A new chat
- * has more space (`isStart`), so its buttons also explain what they are for.
+ * has the most space, so its buttons also explain what they are for.
  */
 export function QuestionForm({
   info,
@@ -16,7 +22,7 @@ export function QuestionForm({
   onChange,
   onSubmit,
   isBusy,
-  isStart,
+  place,
   hint,
 }: {
   info: AIInfo
@@ -24,9 +30,11 @@ export function QuestionForm({
   onChange: (question: string) => void
   onSubmit: () => void
   isBusy: boolean
-  isStart: boolean
+  place: 'overview' | 'new chat' | 'chat'
   hint: ReactNode
 }) {
+  const isStart = place === 'new chat'
+  const isLarge = place !== 'chat'
   const field = useRef<HTMLTextAreaElement>(null)
   const id = useId()
   const [problem, setProblem] = useState<string | null>(null)
@@ -100,7 +108,7 @@ export function QuestionForm({
         <textarea
           ref={field}
           id={`${id}-field`}
-          rows={isStart ? 2 : 1}
+          rows={isLarge ? 2 : 1}
           maxLength={2000}
           required
           placeholder="Ask a question about your documents"
@@ -114,14 +122,14 @@ export function QuestionForm({
           aria-activedescendant={isOpen ? `${id}-${selected}` : undefined}
           aria-invalid={problem !== null}
           aria-describedby={problem ? `${id}-problem` : undefined}
-          className={`block field-sizing-content max-h-40 w-full resize-none bg-transparent px-5 outline-none placeholder:text-quiet read-only:text-quiet ${isStart ? 'min-h-14.5' : 'min-h-7'}`}
+          className={`block field-sizing-content max-h-40 w-full resize-none bg-transparent px-5 outline-none placeholder:text-quiet read-only:text-quiet ${isLarge ? 'min-h-14.5' : 'min-h-7'}`}
         />
         {isOpen && (
           <ul
             id={`${id}-menu`}
             role="listbox"
             aria-label="Commands"
-            className={`absolute left-0 z-10 w-full max-w-110 rounded-2xl bg-white p-1.5 text-[0.9rem] shadow-[0_0.5rem_2rem_rgb(36_32_43/0.18)] ${isStart ? 'top-full mt-2' : 'bottom-full mb-2'}`}
+            className={`absolute left-0 z-10 w-full max-w-110 rounded-2xl bg-white p-1.5 text-[0.9rem] shadow-[0_0.5rem_2rem_rgb(36_32_43/0.18)] ${isLarge ? 'top-full mt-2' : 'bottom-full mb-2'}`}
           >
             {options.map((command, index) => (
               <li
@@ -176,7 +184,7 @@ export function QuestionForm({
           {problem}
         </p>
       )}
-      <p className="mt-2.5 pl-0.5 text-[0.81rem] text-pretty text-quiet">{hint}</p>
+      <p className="mt-2.5 pl-0.5 text-[0.81rem] text-pretty text-quiet empty:hidden">{hint}</p>
       {isStart && (
         <div role="group" aria-label="Commands" className="mt-6 grid gap-3 sm:grid-cols-3">
           {commands(

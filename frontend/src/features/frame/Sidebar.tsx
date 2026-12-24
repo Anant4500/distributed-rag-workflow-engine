@@ -92,6 +92,9 @@ function OrganizationMenu({ organization }: { organization: Organization }) {
   const page = (path: string) => `/organizations/${id}/${path}`
   return (
     <Menu label={name} title={name} subtitle={ROLES[my_role]} bottom={<Mode organizationId={id} />}>
+      <MenuItem to={`/organizations/${id}`} end icon="overview">
+        Overview
+      </MenuItem>
       <MenuItem to={page('chat')} icon="chat">
         Chat
       </MenuItem>

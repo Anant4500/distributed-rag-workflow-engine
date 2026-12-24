@@ -73,7 +73,7 @@ test('the page is never wider than the screen', async ({ page }) => {
 test('people who are signed in go straight to their organization', async ({ page }) => {
   await signedIn(page, [organization('o1', 'Acme Corp')])
   await page.goto('/')
-  await expect(page).toHaveURL('/organizations/o1/documents')
+  await expect(page).toHaveURL('/organizations/o1')
 })
 
 test('a slow server does not keep visitors waiting', async ({ page }) => {
@@ -98,5 +98,5 @@ test('people who are signed in get to their organization once the server is back
   await expect(page.getByRole('button', { name: 'Globex' })).toHaveAttribute('aria-pressed', 'true')
   isAway = false
   await page.clock.runFor(6_000)
-  await expect(page).toHaveURL('/organizations/o1/documents')
+  await expect(page).toHaveURL('/organizations/o1')
 })

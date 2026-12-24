@@ -28,7 +28,7 @@ test.describe('signing in', () => {
     const sent = page.waitForRequest('**/auth/login')
     await page.getByRole('button', { name: 'Sign in' }).click()
     expect((await sent).postDataJSON()).toEqual({ email: 'nina@example.com', password: 'a few random words' })
-    await expect(page).toHaveURL('/organizations/o1/documents')
+    await expect(page).toHaveURL('/organizations/o1')
   })
 
   test('with a wrong password', async ({ page }) => {
@@ -114,7 +114,7 @@ test.describe('an invitation', () => {
       password: 'a few random words',
       organization_code: 'acme-7k3p-9qxm',
     })
-    await expect(page).toHaveURL('/organizations/o1/documents')
+    await expect(page).toHaveURL('/organizations/o1')
     // Every look-up counts for the limit of requests, so there is only one.
     expect(addresses.filter((address) => address.endsWith('/invitations/look-up'))).toHaveLength(1)
     // Addresses end up in the logs of servers, so the secret must never be in one.
@@ -164,7 +164,7 @@ test.describe('an invitation', () => {
     await expect(page.getByLabel('Your name')).toBeHidden()
     await page.getByLabel('Organization ID').fill('ACME-7K3P-9QXM')
     await page.getByRole('button', { name: 'Join Acme Corp' }).click()
-    await expect(page).toHaveURL('/organizations/o1/documents')
+    await expect(page).toHaveURL('/organizations/o1')
   })
 
   test('while somebody else is signed in', async ({ page }) => {

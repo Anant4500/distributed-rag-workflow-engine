@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 
 import { Problem } from '../../components/fields'
 import { Icon } from '../../components/Icon'
@@ -7,7 +7,7 @@ import { CitedText } from '../../components/Sources'
 import { AINotice } from './AINotice'
 import { modelName } from './providers'
 import { type AIInfo, type ChatMessage, useAsk, useCreateConversation, useMessages } from './queries'
-import { QuestionForm } from './QuestionForm'
+import { FreeAIWarning, QuestionForm } from './QuestionForm'
 
 /** One chat, or the start of a new one, with the question box. */
 export function Thread({
@@ -28,7 +28,10 @@ export function Thread({
   const { data: messages, error, isLoading } = useMessages(organizationId, conversationId)
   const create = useCreateConversation(organizationId)
   const ask = useAsk(organizationId)
-  const [question, setQuestion] = useState('')
+  // The overview page sends a question along.
+  const { state } = useLocation()
+  const [sentAlong] = useState<string | undefined>(state?.ask)
+  const [question, setQuestion] = useState(sentAlong ?? '')
   // Set when a new conversation was created but its first question failed, so that trying again
   // does not create a second one.
   const [createdId, setCreatedId] = useState<string>()
@@ -43,6 +46,15 @@ export function Thread({
   useEffect(() => {
     newest.current?.scrollIntoView({ block: 'nearest' })
   }, [exchanges.length, isBusy, actionError])
+
+  // It is asked once, and not again when the page is loaded again.
+  const isAsked = useRef(false)
+  useEffect(() => {
+    if (!sentAlong || isAsked.current) return
+    isAsked.current = true
+    void navigate(`/organizations/${organizationId}/chat`, { replace: true, state: null })
+    void submit()
+  })
 
   if (error) {
     return (
@@ -71,7 +83,7 @@ export function Thread({
     }
   }
 
-  const isStart = !conversationId && !hasPending
+  const isStart = !conversationId && !hasPending && !sentAlong
   const form = (
     <QuestionForm
       info={info}
@@ -79,7 +91,7 @@ export function Thread({
       onChange={setQuestion}
       onSubmit={() => void submit()}
       isBusy={isBusy}
-      isStart={isStart}
+      place={isStart ? 'new chat' : 'chat'}
       hint={<Hint info={info} organizationId={organizationId} warns={!isStart} />}
     />
   )
@@ -237,9 +249,7 @@ function Hint({
   const { searchable_documents: count, excluded_documents: excluded } = info
   return (
     <>
-      {warns && info.is_external && info.is_free_tier && (
-        <strong>Do not enter confidential or personal information. </strong>
-      )}
+      {warns && <FreeAIWarning info={info} />}
       {count > 0 ? (
         `Searches ${count} ${count === 1 ? 'document' : 'documents'}. `
       ) : (

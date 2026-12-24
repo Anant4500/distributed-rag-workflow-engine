@@ -2,6 +2,7 @@ import { Outlet, useParams } from 'react-router'
 
 import { Problem } from '../../components/fields'
 import { NotFoundPage } from '../../pages/NotFoundPage'
+import { UploadsProvider } from '../documents/UploadsProvider'
 import { Page } from '../frame/Page'
 import { useOrganizations } from './queries'
 
@@ -10,9 +11,15 @@ import { useOrganizations } from './queries'
  * only avoids a page full of errors.
  */
 export function RequireOrganization() {
-  const { organizationId } = useParams()
+  const { organizationId = '' } = useParams()
   const { data: organizations, error, isFetching } = useOrganizations()
-  if (organizations?.some((organization) => organization.id === organizationId)) return <Outlet />
+  if (organizations?.some((organization) => organization.id === organizationId)) {
+    return (
+      <UploadsProvider key={organizationId} organizationId={organizationId}>
+        <Outlet />
+      </UploadsProvider>
+    )
+  }
   // Somebody who has just joined may still have the old list.
   if (isFetching) {
     return (
