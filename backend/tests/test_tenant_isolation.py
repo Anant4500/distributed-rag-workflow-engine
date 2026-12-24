@@ -109,8 +109,8 @@ def test_cross_tenant_update_and_delete_affect_nothing(tenants, owner_engine) ->
             id="move-own-row-to-another-org",
         ),
         pytest.param(
-            "INSERT INTO organizations (id, name, slug, join_code) "
-            "VALUES (gen_random_uuid(), 'x', 'x', 'x')",
+            "INSERT INTO organizations (id, name, slug, color, join_code) "
+            "VALUES (gen_random_uuid(), 'x', 'x', 'green', 'x')",
             id="create-org-outside-context",
         ),
     ],

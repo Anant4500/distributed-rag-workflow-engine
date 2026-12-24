@@ -32,6 +32,7 @@ def _organization(organization: Organization, role: Role) -> OrganizationRespons
         id=organization.id,
         name=organization.name,
         slug=organization.slug,
+        color=organization.color,
         created_at=organization.created_at,
         my_role=role,
     )

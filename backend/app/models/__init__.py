@@ -14,7 +14,14 @@ from app.models.document import Document, DocumentStatus
 from app.models.identity import RefreshToken, User
 from app.models.ingestion import DocumentChunk, IngestionJob, JobStatus
 from app.models.joining import Invitation, JoinRequest, JoinRequestStatus
-from app.models.organization import AuditLog, Membership, MembershipStatus, Organization, Role
+from app.models.organization import (
+    AuditLog,
+    Color,
+    Membership,
+    MembershipStatus,
+    Organization,
+    Role,
+)
 from app.models.workflow import StepAction, ToolName, WorkflowRun, WorkflowStep, WorkflowType
 
 __all__ = [
@@ -46,4 +53,5 @@ __all__ = [
     "WorkflowRun",
     "WorkflowStep",
     "WorkflowType",
+    "Color",
 ]

@@ -901,6 +901,12 @@ export interface components {
             snippet: string | null;
         };
         /**
+         * Color
+         * @description Shows people where they are. The website knows what each one looks like.
+         * @enum {string}
+         */
+        Color: "green" | "blue" | "berry" | "ochre" | "teal" | "violet" | "rust" | "olive";
+        /**
          * Command
          * @enum {string}
          */
@@ -1099,6 +1105,7 @@ export interface components {
             expires_at: string;
             /** Has Account */
             has_account: boolean;
+            organization_color: components["schemas"]["Color"];
             /** Organization Name */
             organization_name: string;
             role: components["schemas"]["Role"];
@@ -1184,6 +1191,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            organization_color: components["schemas"]["Color"];
             /** Organization Name */
             organization_name: string;
             status: components["schemas"]["JoinRequestStatus"];
@@ -1300,6 +1308,7 @@ export interface components {
         };
         /** OrganizationResponse */
         OrganizationResponse: {
+            color: components["schemas"]["Color"];
             /**
              * Created At
              * Format: date-time

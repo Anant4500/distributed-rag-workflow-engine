@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints
 
-from app.models import MembershipStatus, Role
+from app.models import Color, MembershipStatus, Role
 
 
 class OrganizationCreate(BaseModel):
@@ -15,6 +15,7 @@ class OrganizationResponse(BaseModel):
     id: uuid.UUID
     name: str
     slug: str
+    color: Color
     created_at: datetime
     my_role: Role
 

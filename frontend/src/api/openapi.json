@@ -249,6 +249,21 @@
         "title": "CitationResponse",
         "type": "object"
       },
+      "Color": {
+        "description": "Shows people where they are. The website knows what each one looks like.",
+        "enum": [
+          "green",
+          "blue",
+          "berry",
+          "ochre",
+          "teal",
+          "violet",
+          "rust",
+          "olive"
+        ],
+        "title": "Color",
+        "type": "string"
+      },
       "Command": {
         "enum": [
           "compare",
@@ -782,6 +797,9 @@
             "title": "Has Account",
             "type": "boolean"
           },
+          "organization_color": {
+            "$ref": "#/components/schemas/Color"
+          },
           "organization_name": {
             "title": "Organization Name",
             "type": "string"
@@ -792,6 +810,7 @@
         },
         "required": [
           "organization_name",
+          "organization_color",
           "email",
           "role",
           "has_account",
@@ -973,6 +992,9 @@
             "title": "Id",
             "type": "string"
           },
+          "organization_color": {
+            "$ref": "#/components/schemas/Color"
+          },
           "organization_name": {
             "title": "Organization Name",
             "type": "string"
@@ -984,6 +1006,7 @@
         "required": [
           "id",
           "organization_name",
+          "organization_color",
           "status",
           "created_at"
         ],
@@ -1264,6 +1287,9 @@
       },
       "OrganizationResponse": {
         "properties": {
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1290,6 +1316,7 @@
           "id",
           "name",
           "slug",
+          "color",
           "created_at",
           "my_role"
         ],
