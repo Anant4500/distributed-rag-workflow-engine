@@ -111,6 +111,29 @@ def test_existing_organizations_get_an_id_and_people_stay(clean_db, owner_engine
         assert roles == [("admin", "active")] * 3
 
 
+def test_editors_become_members_without_the_new_role(clean_db, owner_engine) -> None:
+    """Going back must not leave somebody with more rights than before."""
+    user, org = uuid4(), uuid4()
+    add = {
+        "users": "(id, email, password_hash) VALUES (:user, 'a@b.co', 'x')",
+        "organizations": (
+            "(id, name, slug, join_code, color) VALUES (:org, 'A', 'a', 'A-AAAA-AAAA', 'green')"
+        ),
+        "memberships": (
+            "(id, organization_id, user_id, role) VALUES (gen_random_uuid(), :org, :user, 'editor')"
+        ),
+    }
+    with owner_engine.begin() as conn:
+        for table, values in add.items():
+            conn.execute(text(f"INSERT INTO {table} {values}"), {"user": user, "org": org})
+    command.downgrade(alembic_config(), "0012_emails")
+    try:
+        with owner_engine.connect() as conn:
+            assert conn.scalar(text("SELECT role FROM memberships")) == "member"
+    finally:
+        command.upgrade(alembic_config(), "head")
+
+
 def test_existing_accounts_count_as_confirmed(clean_db, owner_engine) -> None:
     """Nobody could confirm an address before there were emails, so nobody may be locked out."""
     command.downgrade(alembic_config(), "0011_colors")

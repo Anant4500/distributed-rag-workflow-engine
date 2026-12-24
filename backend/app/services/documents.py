@@ -52,6 +52,7 @@ def upload_document(
     content_type: str,
     max_bytes: int,
 ) -> DocumentRow:
+    _assert_can_manage(context)
     file = validate_upload(stream, filename, content_type, max_bytes)
     check_space_for(db, context, file.size_bytes)
     document_id = uuid.uuid4()
@@ -139,9 +140,18 @@ def create_download_url(
     return url
 
 
-def can_manage(context: OrgContext, document: Document) -> bool:
-    """Admins and owners may delete or retry any document; members only their own uploads."""
-    return context.role.rank >= Role.ADMIN.rank or document.uploaded_by == context.user_id
+def can_manage(context: OrgContext) -> bool:
+    """Editors, admins and owners add, process and delete documents. All answers are based on them,
+    so members only use them, also those that they have added in another role."""
+    return context.role.rank >= Role.EDITOR.rank
+
+
+def _assert_can_manage(context: OrgContext) -> None:
+    """The routes check this as well."""
+    if not can_manage(context):
+        raise ForbiddenError(
+            "insufficient_role", "Only editors, admins and owners can manage documents."
+        )
 
 
 def is_outdated(document: Document) -> bool:
@@ -160,10 +170,7 @@ def _lock_managed_document(db: Session, context: OrgContext, document_id: uuid.U
     )
     if document is None:
         raise NotFoundError("document_not_found", "Document not found.")
-    if not can_manage(context, document):
-        raise ForbiddenError(
-            "insufficient_role", "Only admins and the person who uploaded a document can do this."
-        )
+    _assert_can_manage(context)
     return document
 
 
@@ -197,7 +204,7 @@ def set_external_ai(
 ) -> DocumentRow:
     """Allow or forbid sending a document's text to an external AI provider.
 
-    Owners and admins only, even for a member's own upload. The route checks this as well.
+    Owners and admins only, even for an editor's own upload. The route checks this as well.
     """
     if context.role.rank < Role.ADMIN.rank:
         raise ForbiddenError("insufficient_role", "Only owners and admins can change this.")

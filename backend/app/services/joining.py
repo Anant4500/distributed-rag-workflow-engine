@@ -48,10 +48,10 @@ from app.services.emails import INVITATION_LIFETIME, left_today, queue_email, se
 from app.services.join_codes import new_join_code, read_join_code
 from app.services.organizations import (
     admit,
-    assert_can_manage,
+    assert_can_give,
     get_organization,
     lock_organization,
-    may_manage,
+    may_give,
     record_audit,
 )
 
@@ -153,7 +153,7 @@ def invite(
     `by_email`: the app sends the links itself, as long as the organization may send emails today.
     The other people get a link to copy.
     """
-    assert_can_manage(context, role)
+    assert_can_give(context, role)
     if by_email:
         _assert_may_send(db, context)
     # One after the other, so that two admins cannot invite the same person at the same moment.
@@ -195,8 +195,8 @@ def invite(
             results[email] = Invited(email, "already_member")
         elif email not in results:
             existing = invited.get(email)
-            if existing and not may_manage(context, existing.role):
-                # An admin must not replace the invitation of another admin.
+            if existing and not may_give(context, existing.role):
+                # An admin must not replace what an owner has decided for this person.
                 results[email] = Invited(email, "already_invited")
                 continue
             invitation, secret = _invite_one(db, context, email, role, existing)
@@ -266,7 +266,7 @@ def _get_invitation(db: Session, context: OrgContext, invitation_id: uuid.UUID) 
     if invitation is None:
         raise NotFoundError("invitation_not_found", "This invitation does not exist any more.")
     # As strict as inviting: otherwise an admin could take the link of an invitation for admins.
-    assert_can_manage(context, invitation.role)
+    assert_can_give(context, invitation.role)
     return invitation
 
 
@@ -568,7 +568,7 @@ def decide(db: Session, context: OrgContext, request_ids: list[uuid.UUID], accep
 
     Those that somebody else has decided, or that were taken back, are left alone.
     """
-    assert_can_manage(context, Role.MEMBER)
+    assert_can_give(context, Role.MEMBER)
     lock_organization(db, context.organization_id)
     waiting = db.execute(
         select(JoinRequest, User)

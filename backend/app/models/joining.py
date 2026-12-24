@@ -32,7 +32,7 @@ class Invitation(Base):
     __table_args__ = (
         UniqueConstraint("organization_id", "email", name="uq_invitations_organization_email"),
         CheckConstraint("email = lower(email)", name="email_lowercase"),
-        CheckConstraint("role IN ('admin', 'member')", name="role"),
+        CheckConstraint("role IN ('admin', 'editor', 'member')", name="role"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)

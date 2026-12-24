@@ -121,16 +121,28 @@ def list_members(db: Session, context: OrgContext) -> list[tuple[Membership, Use
     return [(membership, user) for membership, user in rows]
 
 
-def assert_can_manage(context: OrgContext, role: Role) -> None:
+def assert_can_remove(context: OrgContext, role: Role) -> None:
+    """Whether somebody may remove a person with this role: admins those below them."""
+    if context.role.rank < Role.ADMIN.rank:
+        raise ForbiddenError("insufficient_role", "This action requires the admin role.")
+    if context.role is not Role.OWNER and context.role.rank <= role.rank:
+        raise ForbiddenError("insufficient_role", f"Only an owner can remove an {role}.")
+
+
+def assert_can_give(context: OrgContext, role: Role) -> None:
+    """Whether somebody may give this role to a person, or take it away.
+
+    Admins let people in, but only as ordinary members. Who may do more is for an owner to decide.
+    """
     if context.role is Role.OWNER:
         return
-    if context.role.rank <= role.rank:
-        raise ForbiddenError("insufficient_role", f"Only an owner can manage the {role} role.")
+    if context.role is not Role.ADMIN or role is not Role.MEMBER:
+        raise ForbiddenError("insufficient_role", f"Only an owner can decide who is an {role}.")
 
 
-def may_manage(context: OrgContext, role: Role) -> bool:
+def may_give(context: OrgContext, role: Role) -> bool:
     try:
-        assert_can_manage(context, role)
+        assert_can_give(context, role)
     except ForbiddenError:
         return False
     return True
@@ -236,8 +248,8 @@ def change_member_role(
     db: Session, context: OrgContext, user_id: uuid.UUID, role: Role
 ) -> tuple[Membership, User]:
     membership, user = _lock_member(db, context, user_id)
-    assert_can_manage(context, membership.role)
-    assert_can_manage(context, role)
+    assert_can_give(context, membership.role)
+    assert_can_give(context, role)
     if role is not membership.role:
         _assert_not_last_owner(db, context, membership)
         record_audit(db, context, f"member.role:{membership.role}>{role}", "user", user_id)
@@ -252,9 +264,7 @@ def remove_member(db: Session, context: OrgContext, user_id: uuid.UUID) -> None:
     membership, _ = _lock_member(db, context, user_id)
     leaving = user_id == context.user_id
     if not leaving:
-        if context.role is Role.MEMBER:
-            raise ForbiddenError("insufficient_role", "This action requires the admin role.")
-        assert_can_manage(context, membership.role)
+        assert_can_remove(context, membership.role)
     _assert_not_last_owner(db, context, membership)
     record_audit(db, context, "member.left" if leaving else "member.removed", "user", user_id)
     db.delete(membership)

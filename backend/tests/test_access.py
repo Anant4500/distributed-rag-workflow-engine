@@ -10,12 +10,13 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 
-ANYBODY, SIGNED_IN, MEMBER, ADMIN, OWNER = "anybody", "signed in", "member", "admin", "owner"
+ANYBODY, SIGNED_IN = "anybody", "signed in"
+MEMBER, EDITOR, ADMIN, OWNER = ROLES = ("member", "editor", "admin", "owner")
 ORG = "/api/v1/organizations/{organization_id}"
 
-# ADMIN includes owners, OWNER does not include admins. Where members may change only their own
-# things, it says MEMBER here, and the difference is tested with the feature (such as "members
-# delete only their own uploads").
+# The lowest role that may use it: ADMIN includes owners, OWNER does not include admins. Where
+# members may change only their own things, it says MEMBER here, and the difference is tested with
+# the feature (such as "people leave, but do not remove others").
 WHO_MAY = {
     "GET /health": ANYBODY,
     "GET /ready": ANYBODY,
@@ -57,11 +58,11 @@ WHO_MAY = {
     f"PATCH {ORG}/members/{{user_id}}": ADMIN,
     f"DELETE {ORG}/members/{{user_id}}": MEMBER,  # to leave
     f"GET {ORG}/documents": MEMBER,
-    f"POST {ORG}/documents": MEMBER,
+    f"POST {ORG}/documents": EDITOR,
     f"GET {ORG}/documents/{{document_id}}": MEMBER,
-    f"DELETE {ORG}/documents/{{document_id}}": MEMBER,
+    f"DELETE {ORG}/documents/{{document_id}}": EDITOR,
     f"GET {ORG}/documents/{{document_id}}/status": MEMBER,
-    f"POST {ORG}/documents/{{document_id}}/retry": MEMBER,
+    f"POST {ORG}/documents/{{document_id}}/retry": EDITOR,
     f"POST {ORG}/documents/{{document_id}}/download": MEMBER,
     f"PUT {ORG}/documents/{{document_id}}/external-ai": ADMIN,
     f"GET {ORG}/ai-info": MEMBER,
@@ -79,7 +80,7 @@ WHO_MAY = {
     f"DELETE {ORG}/workflow-runs/{{run_id}}": MEMBER,
     f"GET {ORG}/analytics": ADMIN,
 }
-IN_ORGANIZATION = [route for route, who in WHO_MAY.items() if who in (MEMBER, ADMIN, OWNER)]
+IN_ORGANIZATION = [route for route, who in WHO_MAY.items() if who in ROLES]
 
 
 def _send(http, route: str, organization_id):
@@ -132,23 +133,20 @@ def test_after_being_removed(tenants) -> None:
 
 
 @pytest.mark.integration
-def test_members_and_admins(tenants) -> None:
+@pytest.mark.parametrize("role", ROLES[:-1])
+def test_each_role(tenants, role) -> None:
+    """Members, editors and admins: each one tries every route."""
     alice, bob = tenants.alice, tenants.bob
-    alice.add_member(tenants.org_a, bob.email, "member")
-    codes = {route: _send(bob.http, route, tenants.org_a) for route in IN_ORGANIZATION}
-    refused = {route for route, response in codes.items() if response.status_code == 403}
-    assert refused == {route for route, who in WHO_MAY.items() if who in (ADMIN, OWNER)}
+    assert alice.add_member(tenants.org_a, bob.email, role).status_code == 201
+    answers = {route: _send(bob.http, route, tenants.org_a) for route in IN_ORGANIZATION}
+    refused = {route for route, response in answers.items() if response.status_code == 403}
+    higher = ROLES[ROLES.index(role) + 1 :]
+    assert refused == {route for route, who in WHO_MAY.items() if who in higher}
     # The others really arrived: they only miss a body, or something with this ID.
     for route in set(IN_ORGANIZATION) - refused:
-        response = codes[route]
-        assert response.status_code in (200, 404, 422), route
+        response = answers[route]
+        assert response.status_code in (200, 201, 404, 409, 422), route
         assert response.json() != {
             "detail": "Organization not found.",
             "code": "organization_not_found",
         }, route
-
-    url = f"/api/v1/organizations/{tenants.org_a}/members/{bob.id}"
-    assert alice.http.patch(url, json={"role": "admin"}).status_code == 200
-    for route in IN_ORGANIZATION:
-        refused = _send(bob.http, route, tenants.org_a).status_code == 403
-        assert refused is (WHO_MAY[route] == OWNER), route

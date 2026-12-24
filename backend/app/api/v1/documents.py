@@ -16,6 +16,7 @@ from app.security.dependencies import (
     AdminContext,
     AppSettings,
     DbSession,
+    EditorContext,
     MemberContext,
     OrgContext,
     RequestLimits,
@@ -45,7 +46,7 @@ def _document(context: OrgContext, row: service.DocumentRow) -> DocumentResponse
         uploaded_by_name=uploader_name,
         uploaded_by_email=uploader_email,
         external_ai_allowed=document.external_ai_allowed,
-        can_manage=service.can_manage(context, document),
+        can_manage=service.can_manage(context),
         created_at=document.created_at,
     )
 
@@ -53,13 +54,14 @@ def _document(context: OrgContext, row: service.DocumentRow) -> DocumentResponse
 @router.post("", status_code=status.HTTP_201_CREATED)
 def upload_document(
     file: UploadFile,
-    context: MemberContext,
+    context: EditorContext,
     db: DbSession,
     storage: Storage,
     settings: AppSettings,
     limits: RequestLimits,
 ) -> DocumentResponse:
-    """Upload one PDF or TXT file. It is processed in the background; see its `status`."""
+    """Upload one PDF or TXT file: editors, admins and owners. It is processed in the background,
+    see its `status`."""
     limits.processing(context.user_id)
     row = service.upload_document(
         db,
@@ -107,9 +109,9 @@ def read_status(document_id: UUID, context: MemberContext, db: DbSession) -> Doc
 
 @router.post("/{document_id}/retry", status_code=status.HTTP_202_ACCEPTED)
 def retry_document(
-    document_id: UUID, context: MemberContext, db: DbSession, limits: RequestLimits
+    document_id: UUID, context: EditorContext, db: DbSession, limits: RequestLimits
 ) -> DocumentResponse:
-    """Process a failed or outdated document again: admins, owners, or the uploading member."""
+    """Process a failed or outdated document again: editors, admins and owners."""
     limits.processing(context.user_id)
     return _document(context, service.retry_document(db, context, document_id))
 
@@ -139,7 +141,7 @@ def create_download(
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_document(
-    document_id: UUID, context: MemberContext, db: DbSession, storage: Storage
+    document_id: UUID, context: EditorContext, db: DbSession, storage: Storage
 ) -> None:
-    """Delete a document permanently: admins and owners, or the member who uploaded it."""
+    """Delete a document permanently: editors, admins and owners."""
     service.delete_document(db, storage, context, document_id)

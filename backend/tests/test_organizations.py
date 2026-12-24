@@ -5,7 +5,7 @@ import threading
 import pytest
 from sqlalchemy import text
 
-from app.models import Color
+from app.models import Color, Role
 
 pytestmark = pytest.mark.integration
 
@@ -83,6 +83,74 @@ def test_admin_cannot_touch_or_create_admins_and_owners(team) -> None:
     assert admin.http.delete(_url(org, owner)).status_code == 403
     assert admin.add_member(org, outsider.email, "admin").status_code == 403
     assert admin.add_member(org, outsider.email, "member").status_code == 201
+
+
+def _codes(who, org: str, *people) -> list[int]:
+    """What somebody gets who tries to remove each of these people."""
+    return [who.http.delete(_url(org, person)).status_code for person in people]
+
+
+def test_an_editor_manages_no_people(team, new_user) -> None:
+    """One step above a member, but only for documents."""
+    org, owner, admin, member, outsider = team
+    editor = new_user("editor")
+    assert owner.add_member(org, editor.email, "editor").status_code == 201
+    assert _codes(editor, org, member, admin, owner) == [403, 403, 403]
+    for person, role in ((editor, "admin"), (editor, "owner"), (member, "editor")):
+        assert editor.http.patch(_url(org, person), json={"role": role}).status_code == 403
+    assert editor.invite(org, outsider.email).status_code == 403
+    url = f"/api/v1/organizations/{org}"
+    for path in ("joining", "invitations", "join-requests", "analytics"):
+        assert editor.http.get(f"{url}/{path}").status_code == 403, path
+    assert editor.http.patch(url, json={"color": "teal"}).status_code == 403
+    assert _codes(editor, org, editor) == [204]  # but may leave
+
+
+def test_only_owners_decide_who_is_an_editor(team, new_user) -> None:
+    org, owner, admin, member, outsider = team
+    editor = new_user("editor")
+    assert owner.add_member(org, editor.email, "editor").status_code == 201
+    # Admins let people in, but cannot give them more, or take away what an owner has given.
+    assert admin.http.patch(_url(org, member), json={"role": "editor"}).status_code == 403
+    assert admin.http.patch(_url(org, editor), json={"role": "member"}).status_code == 403
+    assert admin.invite(org, outsider.email, role="editor").status_code == 403
+    # An owner invites somebody as an editor. An admin can neither take the link nor change it.
+    assert owner.invite(org, outsider.email, role="editor").status_code == 201
+    assert admin.invite(org, outsider.email).json()[0]["result"] == "already_invited"
+    (invitation,) = admin.http.get(f"/api/v1/organizations/{org}/invitations").json()
+    assert (invitation["role"], invitation["can_manage"]) == ("editor", False)
+    url = f"/api/v1/organizations/{org}/invitations/{invitation['id']}"
+    assert admin.http.post(f"{url}/new-link").status_code == 403
+    assert admin.http.delete(url).status_code == 403
+    # But admins manage who is in the organization at all.
+    assert _codes(admin, org, editor) == [204]
+
+
+def test_an_admin_who_becomes_an_editor_loses_their_invitations(team) -> None:
+    """Otherwise they could let people in with links that they have made before."""
+    org, owner, admin, _member, outsider = team
+    assert admin.invite(org, outsider.email).status_code == 201
+    assert owner.http.patch(_url(org, admin), json={"role": "editor"}).status_code == 200
+    assert owner.http.get(f"/api/v1/organizations/{org}/invitations").json() == []
+
+
+def test_people_who_ask_to_join_are_members(team, new_user) -> None:
+    org, owner, _admin, _member, outsider = team
+    code = {"organization_code": owner.join_code(org)}
+    request = outsider.http.post("/api/v1/join-requests", json=code).json()["id"]
+    url = f"/api/v1/organizations/{org}/join-requests/decide"
+    owner.http.post(url, json={"request_ids": [request], "accept": True})
+    (mine,) = outsider.http.get("/api/v1/organizations").json()
+    assert mine["my_role"] == "member"
+
+
+def test_roles_are_steps() -> None:
+    assert [role.value for role in sorted(Role, key=lambda role: role.rank)] == [
+        "member",
+        "editor",
+        "admin",
+        "owner",
+    ]
 
 
 def test_owner_can_change_roles_and_remove_members(team) -> None:

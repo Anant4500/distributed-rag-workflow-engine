@@ -1,3 +1,4 @@
+import io
 import re
 import time
 import urllib.request
@@ -10,7 +11,11 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.core.config import get_settings
+from app.core.errors import ForbiddenError
 from app.db.session import get_sessionmaker, tenant_session
+from app.models import Role
+from app.security.dependencies import OrgContext
+from app.services import documents as service
 from app.services.storage import DocumentStorage, get_storage
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("bucket")]
@@ -225,19 +230,75 @@ def test_files_need_an_untampered_unexpired_signature(tenants, doc_a) -> None:
 # --- Roles ----------------------------------------------------------------------------------------
 
 
-def test_members_delete_only_their_own_uploads(new_user) -> None:
-    owner, member = new_user("owner"), new_user("member")
-    org = owner.create_org("Acme")
-    owner.add_member(org, member.email)
-    owners_doc = _upload(owner, org, b"by owner", "o.txt").json()["id"]
-    members_doc = _upload(member, org, b"by member", "m.txt").json()["id"]
-    second_doc = _upload(member, org, b"by member 2", "m2.txt").json()["id"]
+@pytest.fixture
+def team(new_user):
+    """An organization with one person for each role."""
+    people = {role: new_user(role) for role in ("owner", "admin", "editor", "member")}
+    org = people["owner"].create_org("Acme")
+    for role in ("admin", "editor", "member"):
+        assert people["owner"].add_member(org, people[role].email, role).status_code == 201
+    return org, people
 
-    flags = {d["id"]: d["can_manage"] for d in member.http.get(_url(org)).json()["items"]}
-    assert flags == {owners_doc: False, members_doc: True, second_doc: True}
-    assert member.http.delete(_url(org, owners_doc)).status_code == 403
-    assert member.http.delete(_url(org, members_doc)).status_code == 204
-    assert owner.http.delete(_url(org, second_doc)).status_code == 204
+
+@pytest.mark.parametrize("role", ["editor", "admin", "owner"])
+def test_editors_and_above_manage_all_documents(team, role) -> None:
+    org, people = team
+    someone, other = people[role], people["admin" if role == "owner" else "owner"]
+    own = _upload(someone, org, b"mine", "mine.txt")
+    foreign = _upload(other, org, b"from somebody else", "other.txt")
+    assert own.status_code == foreign.status_code == 201
+    listed = someone.http.get(_url(org)).json()["items"]
+    assert [document["can_manage"] for document in listed] == [True, True]
+    for document in (own, foreign):
+        assert someone.http.delete(_url(org, document.json()["id"])).status_code == 204
+
+
+def test_members_only_use_documents(team, owner_engine) -> None:
+    org, people = team
+    member = people["member"]
+    document = _upload(people["editor"], org, b"the rules", "rules.txt").json()["id"]
+
+    refused = _upload(member, org, b"trash", "trash.txt")
+    assert (refused.status_code, refused.json()["code"]) == (403, "insufficient_role")
+    assert member.http.delete(_url(org, document)).status_code == 403
+    assert member.http.post(f"{_url(org, document)}/retry").status_code == 403
+    # But they read it, download it and see who has added it.
+    (listed,) = member.http.get(_url(org)).json()["items"]
+    assert (listed["filename"], listed["can_manage"]) == ("rules.txt", False)
+    assert member.http.post(f"{_url(org, document)}/download").status_code == 200
+    with owner_engine.connect() as conn:
+        assert conn.execute(text("SELECT filename FROM documents")).scalars().all() == ["rules.txt"]
+
+
+def test_a_new_role_counts_at_once(team) -> None:
+    """The owner makes somebody an editor, and takes it back. No new sign-in is needed."""
+    org, people = team
+    owner, member = people["owner"], people["member"]
+    url = f"/api/v1/organizations/{org}/members/{member.id}"
+    assert _upload(member, org, b"one", "1.txt").status_code == 403
+    assert owner.http.patch(url, json={"role": "editor"}).status_code == 200
+    document = _upload(member, org, b"one", "1.txt")
+    assert document.status_code == 201
+    assert owner.http.patch(url, json={"role": "member"}).status_code == 200
+    assert _upload(member, org, b"two", "2.txt").status_code == 403
+    # Also what they have added themselves: it belongs to the organization.
+    assert member.http.delete(_url(org, document.json()["id"])).status_code == 403
+
+
+def test_the_service_checks_the_role_itself(team) -> None:
+    """A second layer, in case a new route forgets it."""
+    org, people = team
+    document = UUID(_upload(people["owner"], org, b"the rules", "rules.txt").json()["id"])
+    member = OrgContext(UUID(org), people["member"].id, Role.MEMBER)
+    storage = DocumentStorage(get_settings())
+    with tenant_session(member.organization_id, member.user_id) as db:
+        new = {"stream": io.BytesIO(b"x"), "filename": "x.txt", "content_type": "text/plain"}
+        with pytest.raises(ForbiddenError):
+            service.upload_document(db, storage, member, **new, max_bytes=100)
+        with pytest.raises(ForbiddenError):
+            service.retry_document(db, member, document)
+        with pytest.raises(ForbiddenError):
+            service.delete_document(db, storage, member, document)
 
 
 # --- Failures between database and storage --------------------------------------------------------

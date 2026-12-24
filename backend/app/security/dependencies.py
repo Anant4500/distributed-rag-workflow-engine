@@ -118,5 +118,6 @@ def require_role(minimum: Role) -> Callable[[OrgContext], OrgContext]:
     return check
 
 
+EditorContext = Annotated[OrgContext, Depends(require_role(Role.EDITOR))]
 AdminContext = Annotated[OrgContext, Depends(require_role(Role.ADMIN))]
 OwnerContext = Annotated[OrgContext, Depends(require_role(Role.OWNER))]

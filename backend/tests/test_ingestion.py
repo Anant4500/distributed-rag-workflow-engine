@@ -316,17 +316,18 @@ def test_upload_succeeds_while_the_queue_is_down(tenants, monkeypatch) -> None:
 # --- Access ---------------------------------------------------------------------------------------
 
 
-def test_members_retry_only_their_own_documents(new_user, sent) -> None:
-    owner, member = new_user("owner"), new_user("member")
+def test_editors_retry_every_document_and_members_none(new_user, sent) -> None:
+    owner, editor, member = new_user("owner"), new_user("editor"), new_user("member")
     org = owner.create_org("Acme")
+    owner.add_member(org, editor.email, "editor")
     owner.add_member(org, member.email)
     owners = _upload(owner, org, make_pdf(""), "o.pdf")
-    members = _upload(member, org, make_pdf("", ""), "m.pdf")
+    editors = _upload(editor, org, make_pdf("", ""), "e.pdf")
     for message in list(sent):
         _work(message)
     assert member.http.post(f"{owners}/retry").status_code == 403
-    assert member.http.post(f"{members}/retry").status_code == 202
-    assert owner.http.post(f"{owners}/retry").status_code == 202
+    assert editor.http.post(f"{owners}/retry").status_code == 202
+    assert owner.http.post(f"{editors}/retry").status_code == 202
 
 
 def test_other_tenant_cannot_see_or_retry(tenants, sent) -> None:
