@@ -1,0 +1,22 @@
+# Design
+
+The pictures in this folder were approved on 24 December 2026, before the new website was built. They
+show every page on a computer and on a phone. They still say "RAG Engine": the name **Evidoc** (evidence
+and documents) was chosen after that. People, organization IDs and most numbers in them are made up.
+
+## Rules
+
+- **Every organization has a color.** The frame, the buttons and the source numbers use it, so people
+  always see where they are. Pages that belong to no organization are slate grey.
+- **What is selected joins the white page**, such as the menu item of the current page.
+- **Sources are plain numbers** in the color of the organization, without circles.
+- **Only true statements** on the start page: no invented customers, reviews or numbers.
+- Red is for errors and for deleting, yellow for warnings and for questions without an answer.
+
+| What | Where |
+|---|---|
+| Name of the app | `frontend/src/brand.ts` |
+| Colors | `frontend/src/index.css`, names in `frontend/src/colors.ts` |
+| Fonts | Bricolage Grotesque for headings, Onest for everything else. Both are free (SIL Open Font License) and come from our own address |
+
+A test checks that text is easy to read in every color (`frontend/e2e/colors.spec.ts`).
