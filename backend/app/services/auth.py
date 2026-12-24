@@ -12,7 +12,7 @@ import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -32,6 +32,7 @@ from app.services.emails import queue_email, send_soon
 logger = logging.getLogger(__name__)
 
 REUSE_LEEWAY = timedelta(seconds=10)
+MAX_NOTICES_PER_DAY = 3
 
 
 def register_user(db: Session, name: str, email: str, password: str) -> User:
@@ -88,6 +89,17 @@ def set_password(db: Session, user: User, new: str) -> Email | None:
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=datetime.now(UTC))
     )
+    if user.email_confirmed_at is None:
+        return None  # the address may belong to somebody else, who must not be bothered
+    today = db.scalar(
+        select(func.count()).where(
+            Email.user_id == user.id,
+            Email.kind == EmailKind.PASSWORD_CHANGED,
+            Email.created_at > datetime.now(UTC) - timedelta(days=1),
+        )
+    )
+    if (today or 0) >= MAX_NOTICES_PER_DAY:
+        return None  # one person must not use up the emails of the whole app
     return queue_email(db, EmailKind.PASSWORD_CHANGED, user.email, user_id=user.id)
 
 

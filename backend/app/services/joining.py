@@ -14,7 +14,7 @@ from typing import Literal
 
 from pydantic import validate_email
 from pydantic_core import PydanticCustomError
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import and_, delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -28,7 +28,9 @@ from app.core.errors import (
 from app.db.session import set_tenant_context
 from app.models import (
     Color,
+    Email,
     EmailKind,
+    EmailStatus,
     Invitation,
     JoinRequest,
     JoinRequestStatus,
@@ -41,7 +43,8 @@ from app.models import (
 from app.security.dependencies import OrgContext
 from app.security.passwords import hash_password
 from app.security.tokens import hash_secret, new_secret
-from app.services.emails import queue_email, send_soon
+from app.services.account_links import assert_can_send, assert_confirmed
+from app.services.emails import INVITATION_LIFETIME, left_today, queue_email, send_soon
 from app.services.join_codes import new_join_code, read_join_code
 from app.services.organizations import (
     admit,
@@ -54,7 +57,6 @@ from app.services.organizations import (
 
 logger = logging.getLogger(__name__)
 
-INVITATION_LIFETIME = timedelta(days=7)
 MAX_WRONG_CODES = 5  # then the link is locked
 MAX_OPEN_INVITATIONS = 1000  # per organization
 PAUSE_AFTER_REJECTION = timedelta(days=1)
@@ -95,6 +97,7 @@ class Invited:
     email: str
     result: Literal["invited", "already_member", "already_invited", "not_an_email"]
     secret: str | None = None
+    sent_by_email: bool = False  # then there is no secret: only the mailbox gets the link
 
 
 def _read_email(typed: str) -> str | None:
@@ -105,22 +108,57 @@ def _read_email(typed: str) -> str | None:
         return None
 
 
-def _new_link(invitation: Invitation, context: OrgContext) -> str:
-    """Give an invitation a new link. The old one stops working."""
+def _new_link(db: Session, invitation: Invitation, context: OrgContext) -> str:
+    """Give an invitation a new link. The old one stops working, and an email that is still waiting
+    is not sent any more."""
     secret = new_secret()
     invitation.token_hash = hash_secret(secret)
+    invitation.sent_by_email = False
     invitation.expires_at = datetime.now(UTC) + INVITATION_LIFETIME
     invitation.failed_attempts = 0
     invitation.invited_by = context.user_id
+    db.execute(
+        update(Email)
+        .where(
+            Email.organization_id == context.organization_id, Email.invitation_id == invitation.id
+        )
+        .values(invitation_id=None)
+    )
     return secret
 
 
-def invite(db: Session, context: OrgContext, typed: list[str], role: Role) -> list[Invited]:
+def _assert_may_send(db: Session, context: OrgContext) -> None:
+    assert_can_send()
+    # Otherwise somebody with an invented address could write to strangers in the name of the app.
+    assert_confirmed(db.get_one(User, context.user_id))
+
+
+def _queue_link(db: Session, context: OrgContext, invitation: Invitation) -> Email | None:
+    """The worker makes the link that works. Until then, the invitation has one nobody knows."""
+    return queue_email(
+        db,
+        EmailKind.INVITATION,
+        invitation.email,
+        organization_id=context.organization_id,
+        invitation_id=invitation.id,
+    )
+
+
+def invite(
+    db: Session, context: OrgContext, typed: list[str], role: Role, *, by_email: bool = False
+) -> list[Invited]:
     """Invite many people at once. Each address gets its own result, so that one typing mistake does
-    not stop the others."""
+    not stop the others.
+
+    `by_email`: the app sends the links itself, as long as the organization may send emails today.
+    The other people get a link to copy.
+    """
     assert_can_manage(context, role)
+    if by_email:
+        _assert_may_send(db, context)
     # One after the other, so that two admins cannot invite the same person at the same moment.
     lock_organization(db, context.organization_id)
+    may_send = left_today(db, context.organization_id) if by_email else 0
     entries = dict.fromkeys(entry.strip() for entry in typed)
     addresses = {entry: _read_email(entry) for entry in entries if entry}
     wanted = {email for email in addresses.values() if email}
@@ -149,42 +187,64 @@ def invite(db: Session, context: OrgContext, typed: list[str], role: Role) -> li
         )
 
     results: dict[str, Invited] = {}
+    to_send: list[Invitation] = []
     for entry, email in addresses.items():
         if email is None:
             results[entry] = Invited(entry, "not_an_email")
         elif email in members:
             results[email] = Invited(email, "already_member")
         elif email not in results:
-            results[email] = _invite_one(db, context, email, role, invited.get(email))
+            existing = invited.get(email)
+            if existing and not may_manage(context, existing.role):
+                # An admin must not replace the invitation of another admin.
+                results[email] = Invited(email, "already_invited")
+                continue
+            invitation, secret = _invite_one(db, context, email, role, existing)
+            if len(to_send) < may_send:
+                to_send.append(invitation)
+                results[email] = Invited(email, "invited", sent_by_email=True)
+            else:
+                results[email] = Invited(email, "invited", secret)
+    db.flush()  # the invitations first: their emails refer to them
+    queued = [_queue_link(db, context, invitation) for invitation in to_send]
     db.commit()
+    send_soon(*queued)
     return list(results.values())
 
 
 def _invite_one(
     db: Session, context: OrgContext, email: str, role: Role, existing: Invitation | None
-) -> Invited:
-    if existing and not may_manage(context, existing.role):
-        # An admin must not replace the invitation of another admin.
-        return Invited(email, "already_invited")
+) -> tuple[Invitation, str]:
     invitation = existing or Invitation(
         id=uuid.uuid4(), organization_id=context.organization_id, email=email
     )
     invitation.role = role
-    secret = _new_link(invitation, context)
+    secret = _new_link(db, invitation, context)
     db.add(invitation)
     record_audit(db, context, f"invitation.created:{role}", "invitation", invitation.id)
-    return Invited(email, "invited", secret)
+    return invitation, secret
 
 
-def list_invitations(db: Session, context: OrgContext) -> list[tuple[Invitation, str | None]]:
-    """The open ones, newest first, with the email of the person who invited."""
+def list_invitations(
+    db: Session, context: OrgContext
+) -> list[tuple[Invitation, str | None, EmailStatus | None]]:
+    """The open ones, newest first, with the email address of the person who invited, and what
+    became of the email with the link. None if somebody copied the link."""
     rows = db.execute(
-        select(Invitation, User.email)
+        select(Invitation, User.email, Email.status)
         .outerjoin(User, User.id == Invitation.invited_by)
+        # At most one, because a new link takes the older ones off (see _new_link).
+        .outerjoin(
+            Email,
+            and_(
+                Email.invitation_id == Invitation.id,
+                Email.organization_id == context.organization_id,
+            ),
+        )
         .where(Invitation.organization_id == context.organization_id)
         .order_by(Invitation.created_at.desc(), Invitation.email)
     )
-    return [(invitation, email) for invitation, email in rows]
+    return [(invitation, email, status) for invitation, email, status in rows]
 
 
 def state(invitation: Invitation) -> Literal["open", "expired", "locked"]:
@@ -194,6 +254,8 @@ def state(invitation: Invitation) -> Literal["open", "expired", "locked"]:
 
 
 def _get_invitation(db: Session, context: OrgContext, invitation_id: uuid.UUID) -> Invitation:
+    # The organization first, as in `_open` and in the worker that sends the links.
+    lock_organization(db, context.organization_id)
     invitation = db.scalar(
         select(Invitation)
         .where(
@@ -211,10 +273,27 @@ def _get_invitation(db: Session, context: OrgContext, invitation_id: uuid.UUID) 
 def renew_invitation(db: Session, context: OrgContext, invitation_id: uuid.UUID) -> Invited:
     """A new link for one that was lost, has expired or is locked."""
     invitation = _get_invitation(db, context, invitation_id)
-    secret = _new_link(invitation, context)
+    secret = _new_link(db, invitation, context)
     record_audit(db, context, "invitation.renewed", "invitation", invitation.id)
     db.commit()
     return Invited(invitation.email, "invited", secret)
+
+
+def send_invitation(db: Session, context: OrgContext, invitation_id: uuid.UUID) -> Invited:
+    """The same, but the app sends the new link."""
+    _assert_may_send(db, context)
+    invitation = _get_invitation(db, context, invitation_id)
+    if not left_today(db, context.organization_id):
+        raise ConflictError(
+            "too_many_emails",
+            "Your organization cannot send more emails today. Please copy a new link instead.",
+        )
+    _new_link(db, invitation, context)
+    record_audit(db, context, "invitation.renewed", "invitation", invitation.id)
+    queued = _queue_link(db, context, invitation)
+    db.commit()
+    send_soon(queued)
+    return Invited(invitation.email, "invited", sent_by_email=True)
 
 
 def cancel_invitation(db: Session, context: OrgContext, invitation_id: uuid.UUID) -> None:
@@ -501,6 +580,9 @@ def decide(db: Session, context: OrgContext, request_ids: list[uuid.UUID], accep
         )
         .with_for_update(of=JoinRequest)
     ).all()
+    kind = EmailKind.REQUEST_ACCEPTED if accept else EmailKind.REQUEST_REJECTED
+    may_send = left_today(db, context.organization_id)
+    queued = []
     for request, user in waiting:
         request.status = JoinRequestStatus.ACCEPTED if accept else JoinRequestStatus.REJECTED
         request.decided_by = context.user_id
@@ -509,5 +591,16 @@ def decide(db: Session, context: OrgContext, request_ids: list[uuid.UUID], accep
         if accept:
             # Whoever joins by ID starts as an ordinary member.
             admit(db, context, user, Role.MEMBER)
+        if user.email_confirmed_at is not None and len(queued) < may_send:
+            queued.append(
+                queue_email(
+                    db,
+                    kind,
+                    user.email,
+                    user_id=user.id,
+                    organization_id=context.organization_id,
+                )
+            )
     db.commit()
+    send_soon(*queued)
     return len(waiting)

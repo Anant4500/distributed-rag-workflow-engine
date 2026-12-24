@@ -39,6 +39,7 @@ from app.security.dependencies import (
 )
 from app.services import auth as auth_service
 from app.services import joining as service
+from app.services.emails import can_send
 from app.services.organizations import get_organization, may_manage
 
 router = APIRouter(tags=["joining"])
@@ -134,7 +135,9 @@ def take_back_request(request_id: UUID, user: CurrentUser, db: DbSession) -> Non
 
 def _joining(organization: Organization) -> JoiningResponse:
     return JoiningResponse(
-        organization_code=organization.join_code, is_open=organization.join_by_code
+        organization_code=organization.join_code,
+        is_open=organization.join_by_code,
+        can_send_emails=can_send(),
     )
 
 
@@ -165,11 +168,12 @@ def list_invitations(context: AdminContext, db: DbSession) -> list[InvitationRes
             role=invitation.role,
             state=service.state(invitation),
             invited_by_email=invited_by,
+            email_status=email_status,
             can_manage=may_manage(context, invitation.role),
             expires_at=invitation.expires_at,
             created_at=invitation.created_at,
         )
-        for invitation, invited_by in service.list_invitations(db, context)
+        for invitation, invited_by, email_status in service.list_invitations(db, context)
     ]
 
 
@@ -177,12 +181,11 @@ def list_invitations(context: AdminContext, db: DbSession) -> list[InvitationRes
 def invite(
     body: InvitationCreate, context: AdminContext, db: DbSession, limits: RequestLimits
 ) -> list[InvitedResponse]:
-    """Invite up to 500 people at once. Returns the secret of each link, which is shown only now."""
+    """Invite up to 500 people at once. Returns the secret of each link, which is shown only now, or
+    sends the links by email."""
     limits.invite(context.user_id)
-    return [
-        InvitedResponse(**vars(invited))
-        for invited in service.invite(db, context, body.emails, Role(body.role))
-    ]
+    results = service.invite(db, context, body.emails, Role(body.role), by_email=body.send_by_email)
+    return [InvitedResponse(**vars(invited)) for invited in results]
 
 
 @router.post(f"{ORGANIZATION}/invitations/{{invitation_id}}/new-link")
@@ -192,6 +195,15 @@ def renew_invitation(
     """A new link for one that was lost, has expired or is locked. The old one stops working."""
     limits.invite(context.user_id)
     return InvitedResponse(**vars(service.renew_invitation(db, context, invitation_id)))
+
+
+@router.post(f"{ORGANIZATION}/invitations/{{invitation_id}}/send")
+def send_invitation(
+    invitation_id: UUID, context: AdminContext, db: DbSession, limits: RequestLimits
+) -> InvitedResponse:
+    """The same, but the new link is sent by email."""
+    limits.invite(context.user_id)
+    return InvitedResponse(**vars(service.send_invitation(db, context, invitation_id)))
 
 
 @router.delete(

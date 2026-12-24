@@ -42,11 +42,12 @@ def sql(owner_engine):
 
 
 @pytest.fixture
-def ask(new_user, mailbox):
+def ask(new_user, mailbox, sql):
     """Queue an email about an account. Returns its ID and the person."""
     alice = new_user("alice")
-    mailbox.deliver()  # what registering has queued
-    mailbox.messages.clear()
+    # Registering has asked to confirm the address. These tests begin after that.
+    sql("DELETE FROM emails")
+    sql("UPDATE users SET email_confirmed_at = now()")
 
     def queue(kind: EmailKind = EmailKind.PASSWORD_RESET) -> tuple[UUID, UUID]:
         with get_sessionmaker()() as db:
@@ -236,6 +237,7 @@ class TestSending:
     def test_only_its_own_person_and_organization_see_an_email(self, ask, new_user, sql) -> None:
         email_id, alice_id = ask()
         bob = new_user("bob")
+        sql("UPDATE users SET email_confirmed_at = now()")
         org = bob.create_org("Bobs Company")
         count = text("SELECT count(*) FROM emails WHERE id = :id")
         with get_sessionmaker()() as db:

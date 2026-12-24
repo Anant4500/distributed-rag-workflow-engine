@@ -30,10 +30,11 @@ def sql(owner_engine):
 
 
 @pytest.fixture
-def alice(new_user, mailbox):
-    """Registered, and what that has sent is already read."""
+def alice(new_user, mailbox, sql):
+    """Somebody who has registered and confirmed the address."""
     user = new_user("alice")
-    mailbox.deliver()
+    (message,) = mailbox.deliver()
+    assert _confirm(user, secret_in(message)).status_code == 200
     return user
 
 
@@ -197,7 +198,7 @@ class TestForgotPassword:
 
     def test_the_link_is_only_for_passwords(self, alice, visitor, link, sql) -> None:
         secret = link()
-        sql("UPDATE account_links SET purpose = 'confirm_address'")
+        assert sql("UPDATE account_links SET purpose = 'confirm_address'") == 1
         assert _reset(visitor, secret).json()["code"] == "link_not_found"
 
     def test_reading_the_email_proves_the_address(self, alice, visitor, link, sql) -> None:

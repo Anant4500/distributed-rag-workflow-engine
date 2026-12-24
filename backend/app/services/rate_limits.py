@@ -114,10 +114,12 @@ class RateLimiter:
         """Asking for a link by email. Counted for every address that is typed, also for one without
         an account, so that a refusal does not tell which ones exist."""
         settings = get_settings()
+        per_address = settings.limit_password_emails_per_address
         self.count(
             "Too many emails.",
             Limit(f"{kind}-email", email.lower(), settings.limit_password_emails_per_hour, HOUR),
-            Limit("email-address", address, settings.limit_password_emails_per_address, HOUR),
+            Limit("email-address", address, per_address, HOUR),
+            Limit("email-address", address, 2 * per_address, DAY),
         )
 
     def account_link(self, address: str) -> None:

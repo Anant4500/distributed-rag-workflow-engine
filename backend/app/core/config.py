@@ -180,7 +180,7 @@ class Settings(BaseSettings):
     # "Forgot password" and the link to confirm an address: per email address, and per internet
     # address. Higher for opening the links, because a page looks up its link first.
     limit_password_emails_per_hour: int = Field(default=3, ge=1)
-    limit_password_emails_per_address: int = Field(default=10, ge=1)  # per hour
+    limit_password_emails_per_address: int = Field(default=10, ge=1)  # per hour, 2 times per day
     limit_account_links_per_hour: int = Field(default=30, ge=1)
     # All others are per person.
     limit_new_organizations_per_day: int = Field(default=5, ge=1)

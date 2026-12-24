@@ -19,9 +19,9 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
-def _reference(name: str, target: str, *, nullable: bool) -> sa.Column:
+def _reference(name: str, target: str, *, nullable: bool, ondelete: str = "CASCADE") -> sa.Column:
     return sa.Column(
-        name, sa.Uuid(), sa.ForeignKey(f"{target}.id", ondelete="CASCADE"), nullable=nullable
+        name, sa.Uuid(), sa.ForeignKey(f"{target}.id", ondelete=ondelete), nullable=nullable
     )
 
 
@@ -66,8 +66,9 @@ def upgrade() -> None:
         sa.Column("id", sa.Uuid(), primary_key=True),
         _reference("user_id", "users", nullable=True),
         _reference("organization_id", "organizations", nullable=True),
-        # If an invitation is canceled or used, its email disappears with it.
-        _reference("invitation_id", "invitations", nullable=True),
+        # If an invitation is canceled or used, its email is not sent any more. The row stays,
+        # because it counts for the daily number of the organization.
+        _reference("invitation_id", "invitations", nullable=True, ondelete="SET NULL"),
         sa.Column("kind", sa.String(20), nullable=False),
         sa.Column("recipient", sa.String(320), nullable=False),
         sa.Column("status", sa.String(20), server_default="queued", nullable=False),

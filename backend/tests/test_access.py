@@ -50,6 +50,7 @@ WHO_MAY = {
     f"GET {ORG}/invitations": ADMIN,
     f"POST {ORG}/invitations": ADMIN,
     f"POST {ORG}/invitations/{{invitation_id}}/new-link": ADMIN,
+    f"POST {ORG}/invitations/{{invitation_id}}/send": ADMIN,
     f"DELETE {ORG}/invitations/{{invitation_id}}": ADMIN,
     f"GET {ORG}/join-requests": ADMIN,
     f"POST {ORG}/join-requests/decide": ADMIN,

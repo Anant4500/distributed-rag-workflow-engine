@@ -47,8 +47,9 @@ class Email(Base):
     organization_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("organizations.id", ondelete="CASCADE")
     )
+    # None if the invitation was canceled, used, or got another link meanwhile.
     invitation_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("invitations.id", ondelete="CASCADE")
+        ForeignKey("invitations.id", ondelete="SET NULL")
     )
     kind: Mapped[EmailKind] = mapped_column(text_enum(EmailKind))
     recipient: Mapped[str] = mapped_column(String(320))
