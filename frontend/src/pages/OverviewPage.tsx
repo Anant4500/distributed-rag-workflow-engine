@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { buttonLook } from '../components/buttonLook'
 import { Columns, SidePanel } from '../components/Columns'
-import { CopyButton } from '../components/CopyButton'
 import { dayOf } from '../components/dates'
 import { Problem } from '../components/fields'
 import { Icon } from '../components/Icon'
@@ -16,6 +15,7 @@ import { type Document, useDocuments } from '../features/documents/queries'
 import { ALLOWED_FILES, useUploads } from '../features/documents/uploads'
 import { ActionButton, ActionLink } from '../features/frame/actions'
 import { Page } from '../features/frame/Page'
+import { CodeBox } from '../features/organizations/CodeBox'
 import { useJoining, useWaiting } from '../features/organizations/joining'
 import { type Organization, useOrganizations } from '../features/organizations/queries'
 import { runTitle } from '../features/workflows/labels'
@@ -65,7 +65,7 @@ function Overview({ organization }: { organization: Organization }) {
         <>
           {isManager && !isNew && (
             <span className="contents max-lg:hidden">
-              <ActionLink icon="invite" label="Invite people" to={`/organizations/${id}/members`} />
+              <ActionLink icon="invite" label="Invite people" to={`/organizations/${id}/members/invite`} />
             </span>
           )}
           {!isNew && (
@@ -360,7 +360,7 @@ function FirstSteps({ organization: { id, name, my_role } }: { organization: Org
             <FirstStep
               number={3}
               title={
-                <Link to={`/organizations/${id}/members`} className="hover:underline">
+                <Link to={`/organizations/${id}/members/invite`} className="hover:underline">
                   Invite your people
                 </Link>
               }
@@ -409,18 +409,8 @@ function OrganizationId({ organizationId }: { organizationId: string }) {
   return (
     <section>
       <h3 className={`mb-3.5 ${SMALL_HEADING}`}>Your organization ID</h3>
-      <p className="mb-3.5 flex min-h-12.5 items-center gap-2 rounded-xl bg-white py-1.5 pr-1.5 pl-4 text-[1.06rem] font-bold tracking-wide">
-        <span className="min-w-0 grow wrap-anywhere">{joining?.organization_code}</span>
-        {joining && (
-          <CopyButton
-            text={joining.organization_code}
-            label="Copy"
-            what="the organization ID"
-            isIcon
-          />
-        )}
-      </p>
-      <p className="text-sm text-pretty text-ink/80">
+      {joining && <CodeBox code={joining.organization_code} />}
+      <p className="mt-3.5 text-sm text-pretty text-ink/80">
         People enter it once, when they join. It is not a password. Send it separately from the
         invitation link.
       </p>

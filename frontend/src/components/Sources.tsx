@@ -65,18 +65,23 @@ export function CitedText({
   // "**30 days [1]**" would tear the two stars apart.
   const tidy = text.replace(/\*\*([^*\n]+?)((?:\s*\[\d+\])+)\*\*/g, '**$1**$2')
   return (
-    <div className="space-y-[0.7em] wrap-anywhere whitespace-pre-wrap">
-      {blocksOf(tidy).map(({ marker, text }, index) => {
+    <div className="wrap-anywhere whitespace-pre-wrap">
+      {blocksOf(tidy).map(({ marker, text }, index, blocks) => {
+        // The items of a list are closer together than paragraphs.
+        const isNextItem = marker !== null && blocks[index - 1]?.marker
+        const space = index === 0 ? '' : isNextItem ? 'mt-[0.2em]' : 'mt-[0.7em]'
         const content = piecesOf(text, known).map((piece, at) => (
           <CitedPiece key={at} piece={piece} onShow={onShow} />
         ))
         return marker ? (
-          <div key={index} className="flex gap-[0.6em] [&+&]:mt-[0.35em]">
+          <div key={index} className={`flex gap-[0.6em] ${space}`}>
             <span className="shrink-0 font-bold text-brand">{marker}</span>
             <p className="min-w-0">{content}</p>
           </div>
         ) : (
-          <p key={index}>{content}</p>
+          <p key={index} className={space}>
+            {content}
+          </p>
         )
       })}
     </div>
@@ -85,9 +90,9 @@ export function CitedText({
 
 function CitedPiece({ piece, onShow }: { piece: Piece; onShow: (number: number) => void }) {
   if (!piece.sources.length) return <Formatted text={piece.text} />
-  // A number must not begin a new line, so it stays with the last word.
+  // A number must not begin a new line, so it stays with the last word. Very long ones may break.
   const said = piece.text.trimEnd()
-  const lastWord = /[^\s*]{0,24}$/.exec(said)?.[0] ?? ''
+  const lastWord = /[^\s*]{0,14}$/.exec(said)?.[0] ?? ''
   return (
     <>
       <Formatted text={said.slice(0, said.length - lastWord.length)} />
@@ -121,33 +126,43 @@ const Formatted = ({ text }: { text: string }) =>
       index % 2 ? <strong key={index}>{part}</strong> : <Fragment key={index}>{part}</Fragment>,
     )
 
-/** `shown` is the source that somebody has just chosen in the text. */
+/**
+ * `shown` is the source that somebody has just chosen in the text. If they are `isShort`, only the
+ * chosen one, or one that was clicked, shows all of its text.
+ */
 export function SourceList({
   citations,
   shown,
+  isShort = false,
 }: {
   citations: Citation[]
   shown?: { number: number } | undefined
+  isShort?: boolean
 }) {
   return (
-    <ol className="divide-y divide-brand/20">
+    <ol className={isShort ? '' : 'divide-y divide-brand/20'}>
       {citations.map((citation) => (
         <Source
           key={citation.number}
           citation={citation}
           shown={shown?.number === citation.number ? shown : undefined}
+          isShort={isShort}
         />
       ))}
     </ol>
   )
 }
 
+const GONE = 'This passage is no longer available.'
+
 function Source({
   citation: { number, filename, page_number, snippet },
   shown,
+  isShort,
 }: {
   citation: Citation
   shown: object | undefined
+  isShort: boolean
 }) {
   const passage = useRef<HTMLDivElement>(null)
   // Also scrolls to it, and lets a screen reader read it. Choosing it again gives a new object.
@@ -155,11 +170,11 @@ function Source({
     if (shown) passage.current?.focus()
   }, [shown])
   return (
-    <li className="py-2.5 first:pt-0 last:pb-0">
+    <li className={isShort ? '' : 'py-2.5 first:pt-0 last:pb-0'}>
       <div
         ref={passage}
         tabIndex={-1}
-        className="-mx-3 rounded-xl px-3 py-2.5 transition-colors outline-none focus:bg-brand/10"
+        className={`group -mx-3 rounded-xl px-3 transition-colors outline-none focus:bg-brand/10 ${isShort ? 'cursor-pointer py-1.75' : 'py-2.5'}`}
       >
         <h3 className="flex gap-3 text-[0.9rem] leading-normal font-semibold">
           <span className="min-w-2.5 text-base leading-snug font-bold text-brand">
@@ -171,11 +186,17 @@ function Source({
             {page_number !== null && `, page ${page_number}`}
           </span>
         </h3>
-        <div className="mt-1.5 space-y-2 text-[0.9rem] leading-relaxed wrap-anywhere whitespace-pre-wrap">
-          {(snippet ?? 'This passage is no longer available.').split(/\n{2,}/).map((text, index) => (
-            <p key={index}>{text}</p>
-          ))}
-        </div>
+        {isShort ? (
+          <p className="mt-1 line-clamp-3 text-[0.85rem] leading-normal wrap-anywhere text-ink/85 group-focus:line-clamp-none group-focus:whitespace-pre-line">
+            {snippet ?? GONE}
+          </p>
+        ) : (
+          <div className="mt-1.5 space-y-2 text-[0.9rem] leading-relaxed wrap-anywhere whitespace-pre-wrap">
+            {(snippet ?? GONE).split(/\n{2,}/).map((text, index) => (
+              <p key={index}>{text}</p>
+            ))}
+          </div>
+        )}
       </div>
     </li>
   )

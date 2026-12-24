@@ -61,22 +61,8 @@ export const router = createBrowserRouter([
               { index: true, element: <OverviewPage /> },
               { path: 'documents/:documentId?', element: <DocumentsPage /> },
               { path: 'chat/:conversationId?', element: <ChatPage /> },
-              {
-                path: 'workflows/:runId?',
-                element: (
-                  <Page title="Workflows">
-                    <WorkflowsPage />
-                  </Page>
-                ),
-              },
-              {
-                path: 'members',
-                element: (
-                  <Page title="Members">
-                    <MembersPage />
-                  </Page>
-                ),
-              },
+              { path: 'workflows/:runId?', element: <WorkflowsPage /> },
+              { path: 'members/invite?', element: <MembersPage /> },
               {
                 path: 'analytics',
                 element: (

@@ -1,130 +1,133 @@
-import { useNavigate, useParams } from 'react-router'
+import { useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
-import { Card, ErrorNote, Select } from '../components/ui'
-import { useAuth } from '../features/auth/AuthContext'
-import { InvitationsCard } from '../features/organizations/InvitationsCard'
-import { OrganizationIdCard } from '../features/organizations/OrganizationIdCard'
+import { Columns, SidePanel } from '../components/Columns'
+import { Icon } from '../components/Icon'
+import { useIsWide } from '../components/useIsWide'
+import { ActionLink } from '../features/frame/actions'
+import { Page } from '../features/frame/Page'
+import { PART } from '../features/organizations/headings'
+import { Invitations } from '../features/organizations/Invitations'
+import { InviteForm, NewLinks } from '../features/organizations/InvitePeople'
+import type { Invited } from '../features/organizations/joining'
+import { People } from '../features/organizations/People'
+import { type Organization, useOrganizations } from '../features/organizations/queries'
 import {
-  type Member,
-  type Role,
-  useMemberActions,
-  useMembers,
-  useOrganizations,
-} from '../features/organizations/queries'
-import { WaitingList } from '../features/organizations/WaitingList'
-
-const ROLES: Role[] = ['member', 'admin', 'owner']
-
-/** Mirrors the server's rules to hide controls that would be refused. The server decides. */
-function manageableRoles(myRole: Role | undefined): Role[] {
-  if (myRole === 'owner') return ROLES
-  return myRole === 'admin' ? ['member'] : []
-}
+  ColorChoice,
+  JoiningSettings,
+  RolesExplained,
+} from '../features/organizations/Settings'
+import { Waiting } from '../features/organizations/Waiting'
 
 export function MembersPage() {
-  const { organizationId = '' } = useParams()
-  // `key` resets form input and error messages when switching organization.
-  return <Members key={organizationId} organizationId={organizationId} />
+  const { organizationId } = useParams()
+  const { data: organizations } = useOrganizations()
+  const organization = organizations?.find(({ id }) => id === organizationId)
+  if (!organization) return null // `RequireOrganization` has checked it
+  // `key` resets what is typed or chosen when switching the organization.
+  return <Members key={organizationId} organization={organization} />
 }
 
-function Members({ organizationId }: { organizationId: string }) {
-  const { user } = useAuth()
+/**
+ * Who is in the organization, and who may join. Inviting people has an address of its own. A wide
+ * screen shows it next to the list, and a smaller one instead of the list.
+ */
+function Members({ organization }: { organization: Organization }) {
+  const { id, my_role } = organization
   const navigate = useNavigate()
-  const { data: organizations } = useOrganizations()
-  const { data: members, error, isPending } = useMembers(organizationId)
-  const { changeRole, remove } = useMemberActions(organizationId)
+  const isWide = useIsWide()
+  const isManager = my_role !== 'member' // the server refuses members as well
+  const isOwner = my_role === 'owner'
+  const address = `/organizations/${id}/members`
+  const isInviting = useLocation().pathname.endsWith('/invite') && isManager
+  // Kept here, so that new links are still there after a look at the list.
+  const [created, setCreated] = useState<Invited[]>([])
 
-  const organization = organizations?.find((item) => item.id === organizationId)
-  const roles = manageableRoles(organization?.my_role)
-  const mayInvite = roles.length > 0
-  const isOwner = organization?.my_role === 'owner'
-  const actionError = changeRole.error ?? remove.error
-
-  if (isPending) return <p className="text-sm text-slate-500">Loading…</p>
-  if (error) return <ErrorNote>{error.message}</ErrorNote>
-
-  // Clear the previous action's error, so an old message never sits next to a new success.
-  function resetErrors() {
-    changeRole.reset()
-    remove.reset()
-  }
-
-  function removeMember(member: Member) {
-    const isMe = member.user_id === user?.id
-    const question = isMe
-      ? 'Leave this organization?'
-      : `Remove ${member.name ?? member.email}? Invitations that they made are canceled.`
-    if (!window.confirm(question)) return
-    resetErrors()
-    if (isMe) {
-      // Await here: this component disappears once the membership is gone.
-      remove.mutateAsync(member.user_id).then(
-        () => navigate('/organizations'),
-        () => {}, // shown through remove.error
-      )
-    } else {
-      remove.mutate(member.user_id)
-    }
+  const count = created.filter((invited) => invited.secret).length
+  const title = count ? `${count} new ${count === 1 ? 'link' : 'links'}` : 'Invite people'
+  const invite = created.length ? (
+    <NewLinks
+      key={created.map((invited) => invited.secret).join()}
+      organizationId={id}
+      created={created}
+      onDone={() => {
+        setCreated([])
+        void navigate(address)
+      }}
+    />
+  ) : (
+    <InviteForm organizationId={id} isOwner={isOwner} onCreated={setCreated} />
+  )
+  if (isInviting && !isWide) {
+    return (
+      <Page title="Invite people" backTo={address}>
+        <div className="max-w-130">
+          {count > 0 && (
+            <h2 className="mb-3.5 font-display text-[1.44rem] leading-tight font-bold">{title}</h2>
+          )}
+          {invite}
+        </div>
+      </Page>
+    )
   }
 
   return (
-    <div className="space-y-6">
-      {actionError && <ErrorNote>{actionError.message}</ErrorNote>}
-      {/* Hidden from members, who are refused by the server as well. */}
-      {mayInvite && <WaitingList organizationId={organizationId} />}
-      <Card>
-        <h2 className="mb-2 text-lg font-semibold">Members ({members.length})</h2>
-        <ul className="divide-y divide-slate-100">
-          {members.map((member) => {
-            const isMe = member.user_id === user?.id
-            const canManage = roles.includes(member.role)
-            return (
-              <li key={member.user_id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-                <span className="min-w-0 grow break-words">
-                  {member.name && <span className="font-medium">{member.name} </span>}
-                  <span className={member.name ? 'text-slate-500' : ''}>{member.email}</span>
-                  {isMe && <span className="text-slate-500"> (you)</span>}
-                </span>
-                {canManage && roles.length > 1 ? (
-                  <Select
-                    aria-label={`Role of ${member.email}`}
-                    value={member.role}
-                    disabled={changeRole.isPending}
-                    onChange={(event) => {
-                      resetErrors()
-                      changeRole.mutate({
-                        userId: member.user_id,
-                        role: event.target.value as Role,
-                      })
-                    }}
-                  >
-                    {roles.map((role) => (
-                      <option key={role}>{role}</option>
-                    ))}
-                  </Select>
-                ) : (
-                  <span className="text-slate-500">{member.role}</span>
-                )}
-                {(canManage || isMe) && (
-                  <button
-                    type="button"
-                    className="text-red-700 hover:underline"
-                    onClick={() => removeMember(member)}
-                  >
-                    {isMe ? 'Leave' : 'Remove'}
-                  </button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </Card>
-      {mayInvite && (
-        <>
-          <InvitationsCard organizationId={organizationId} isOwner={isOwner} />
-          <OrganizationIdCard organizationId={organizationId} isOwner={isOwner} />
-        </>
-      )}
-    </div>
+    <Page
+      title="Members"
+      actions={
+        isManager &&
+        !isInviting && (
+          <ActionLink icon="invite" label="Invite people" isMain to={`${address}/invite`} />
+        )
+      }
+    >
+      <Columns
+        side={
+          isInviting ? (
+            <SidePanel label={title}>
+              <div className="mb-3 flex items-start justify-between gap-3">
+                <h2 className={PART}>{title}</h2>
+                <Link
+                  to={address}
+                  aria-label="Close"
+                  className="-m-2.5 grid size-10 place-items-center rounded-xl hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-brand"
+                >
+                  <Icon name="close" />
+                </Link>
+              </div>
+              {invite}
+            </SidePanel>
+          ) : (
+            <div className="max-xl:mt-9">
+              <SidePanel label="Settings">
+                {/* A line between the parts. */}
+                <div className="[&>*+*]:mt-6.5 [&>*+*]:border-t [&>*+*]:border-brand/20 [&>*+*]:pt-6">
+                  {isManager && <JoiningSettings organizationId={id} isOwner={isOwner} />}
+                  {isOwner && <ColorChoice organization={organization} />}
+                  <RolesExplained />
+                </div>
+              </SidePanel>
+            </div>
+          )
+        }
+      >
+        <div className="space-y-6">
+          {isManager && <Waiting organizationId={id} />}
+          <People organization={organization} />
+          {isManager && (
+            <Invitations
+              organizationId={id}
+              onNewLink={(link) => {
+                setCreated([link])
+                void navigate(`${address}/invite`)
+              }}
+              onCanceled={(email) =>
+                setCreated(created.filter((invited) => invited.email !== email))
+              }
+            />
+          )}
+        </div>
+      </Columns>
+    </Page>
   )
 }

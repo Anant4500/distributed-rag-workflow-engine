@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, type Schema, unwrap } from '../../api/client'
+import type { Color } from '../../colors'
 import { useAuth } from '../auth/AuthContext'
 
 export type Member = Schema<'MemberResponse'>
@@ -31,6 +32,23 @@ export function useCreateOrganization() {
   })
 }
 
+export function useChangeColor(organizationId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (color: Color) =>
+      unwrap(
+        await api.PATCH('/api/v1/organizations/{organization_id}', {
+          params: { path: { organization_id: organizationId } },
+          body: { color },
+        }),
+      ),
+    onSuccess: (changed) =>
+      queryClient.setQueryData<Organization[]>(ORGANIZATIONS, (all) =>
+        all?.map((organization) => (organization.id === changed.id ? changed : organization)),
+      ),
+  })
+}
+
 export function useMembers(organizationId: string) {
   return useQuery({
     queryKey: [...ORGANIZATIONS, organizationId, 'members'],
@@ -42,8 +60,11 @@ export function useMembers(organizationId: string) {
   })
 }
 
-/** Change or remove a member. Refetches everything, as your own role may have changed. */
-export function useMemberActions(organizationId: string) {
+/**
+ * Change or remove a member. Refetches everything, as your own role may have changed. `onRemoved`
+ * comes first, so that people who leave are not on a page that they may no longer see.
+ */
+export function useMemberActions(organizationId: string, onRemoved: (userId: string) => void) {
   const queryClient = useQueryClient()
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: ORGANIZATIONS })
   const path = { organization_id: organizationId }
@@ -61,7 +82,10 @@ export function useMemberActions(organizationId: string) {
   const remove = useMutation({
     mutationFn: async (userId: string) =>
       unwrap(await api.DELETE(MEMBER_PATH, { params: { path: { ...path, user_id: userId } } })),
-    onSuccess,
+    onSuccess: (_, userId) => {
+      onRemoved(userId)
+      return onSuccess()
+    },
   })
   return { changeRole, remove }
 }

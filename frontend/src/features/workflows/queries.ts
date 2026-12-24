@@ -76,7 +76,8 @@ export function useStartRun(organizationId: string) {
   })
 }
 
-export function useDeleteRun(organizationId: string) {
+/** `onDeleted` must leave the page of this workflow, before it is looked up once more. */
+export function useDeleteRun(organizationId: string, onDeleted: () => void) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (runId: string) =>
@@ -85,6 +86,7 @@ export function useDeleteRun(organizationId: string) {
           params: { path: { organization_id: organizationId, run_id: runId } },
         }),
       ),
+    onSuccess: onDeleted,
     onSettled: () => queryClient.invalidateQueries({ queryKey: runsKey(organizationId), exact: true }),
   })
 }

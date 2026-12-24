@@ -6,6 +6,7 @@ import { Confirm } from '../../components/Confirm'
 import { fullDay } from '../../components/dates'
 import { Problem } from '../../components/fields'
 import { Icon } from '../../components/Icon'
+import { Switch } from '../../components/Switch'
 import { DocumentNote } from './DocumentStatus'
 import { formatSize } from './formatSize'
 import {
@@ -131,22 +132,17 @@ function ExternalAI({
           Allow external AI
         </h3>
         {isManager ? (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isAllowed}
-            aria-labelledby={`${id}-name`}
-            aria-describedby={`${id}-meaning`}
+          <Switch
+            isOn={isAllowed}
+            labelledBy={`${id}-name`}
+            describedBy={`${id}-meaning`}
             disabled={setExternalAI.isPending}
             onClick={() => {
               setExternalAI.reset()
               if (isAllowed) change(false)
               else setIsAsking(true)
             }}
-            className="group h-6.5 w-11 shrink-0 cursor-pointer rounded-full bg-quiet/70 p-0.75 transition-colors aria-checked:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            <span className="block size-5 rounded-full bg-white transition-transform group-aria-checked:translate-x-4.5" />
-          </button>
+          />
         ) : (
           <span className="text-[0.9rem] font-semibold">{isAllowed ? 'Allowed' : 'Off'}</span>
         )}

@@ -109,6 +109,7 @@ are signed in.
 | Invite admins | Yes | No | No |
 | Renew or cancel an invitation for a member | Yes | Yes | No |
 | Renew or cancel an invitation for an admin | Yes | No | No |
+| Choose the color of the organization | Yes | No | No |
 
 ## What can go wrong, and what protects us
 

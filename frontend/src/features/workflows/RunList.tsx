@@ -1,59 +1,52 @@
-import { useState } from 'react'
 import { NavLink } from 'react-router'
 
-import { RUN_STATUS, runTitle } from './labels'
-import { useRuns } from './queries'
+import { dayOf } from '../../components/dates'
+import { Problem } from '../../components/fields'
+import { runTitle } from './labels'
+import { type Run, useRuns } from './queries'
 
-const row = (isActive: boolean) =>
-  `block rounded-lg px-3 py-2 ${isActive ? 'bg-slate-200 font-medium' : 'text-slate-600 hover:bg-slate-100'}`
-
-/** Your workflows in this organization. On a phone, the list is closed until you open it. */
-export function RunList({ organizationId }: { organizationId: string }) {
-  const { data: runs } = useRuns(organizationId)
-  const [isOpen, setIsOpen] = useState(false) // only matters on a phone
-  const base = `/organizations/${organizationId}/workflows`
+/** Your workflows in this organization. */
+export function RunList({
+  organizationId,
+  onChoose,
+}: {
+  organizationId: string
+  onChoose: () => void
+}) {
+  const { data: runs, error } = useRuns(organizationId)
   return (
-    <nav aria-label="Your workflows" className="space-y-1 text-sm">
-      <NavLink
-        to={base}
-        end
-        className={({ isActive }) => row(isActive)}
-        onClick={() => setIsOpen(false)}
-      >
-        + New workflow
-      </NavLink>
-      {runs && runs.length > 0 && (
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          aria-controls="run-list"
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-left md:hidden"
-          onClick={() => setIsOpen(!isOpen)}
-        >
-          {isOpen ? 'Hide your workflows' : `Show your workflows (${runs.length})`}
-        </button>
-      )}
-      <ul id="run-list" className={`space-y-1 md:block ${isOpen ? '' : 'hidden'}`}>
+    <nav aria-label="Your workflows" className="-mx-2.5 text-[0.9rem]">
+      <p className="mb-2 px-3 text-[0.84rem] text-quiet">Only you can see them.</p>
+      {error && <Problem>{error.message}</Problem>}
+      {runs?.length === 0 && <p className="px-3 text-quiet">There are none yet.</p>}
+      <ul>
         {runs?.map((run) => (
           <li key={run.id}>
             <NavLink
-              to={`${base}/${run.id}`}
+              to={`/organizations/${organizationId}/workflows/${run.id}`}
               title={runTitle(run)}
-              className={({ isActive }) => row(isActive)}
-              onClick={() => setIsOpen(false)}
+              onClick={onChoose}
+              className="block rounded-[0.69rem] px-3 py-2.25 hover:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand aria-[current]:bg-white aria-[current]:font-semibold in-[dialog]:hover:bg-brand-tint in-[dialog]:aria-[current]:bg-brand-tint"
             >
               <span className="block truncate">{runTitle(run)}</span>
-              <span className="block text-xs font-normal text-slate-500">
-                {run.status !== 'succeeded' && `${RUN_STATUS[run.status].label} · `}
-                {new Date(run.created_at).toLocaleString(undefined, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}
+              <span className="block text-[0.81rem] font-normal text-quiet">
+                <State run={run} />
+                {dayOf(run.created_at)}
               </span>
             </NavLink>
           </li>
         ))}
       </ul>
     </nav>
+  )
+}
+
+function State({ run }: { run: Run }) {
+  if (run.status === 'succeeded') return null
+  if (run.status === 'failed') return <strong className="font-semibold text-danger">Failed, </strong>
+  return (
+    <strong className="font-semibold text-brand">
+      {run.status === 'queued' ? 'Waiting, ' : 'Running, '}
+    </strong>
   )
 }

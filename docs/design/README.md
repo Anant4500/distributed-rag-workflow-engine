@@ -17,7 +17,7 @@ and documents) was chosen after that. People, organization IDs and most numbers 
 |---|---|
 | Name of the app | `frontend/src/brand.ts` |
 | Colors | `frontend/src/index.css`, names in `frontend/src/colors.ts` |
-| Color of an organization | `organizations.color` in the database. A new one gets the color that its owner sees least (`backend/app/services/organizations.py`) |
+| Color of an organization | `organizations.color` in the database. A new one gets the color that its owner sees least (`backend/app/services/organizations.py`). Owners can change it on the Members page |
 | Frame with the colored menu | `frontend/src/features/frame`. Every page in it is a `<Page>` with a title (`frontend/src/router.tsx`) |
 | Frame of the pages before the app | `frontend/src/features/auth/Entrance.tsx`: sign in, create account, invitation |
 | Fields and buttons | `frontend/src/components/fields.tsx`, `buttonLook.ts`; at the top right of a page `features/frame/actions.tsx` |

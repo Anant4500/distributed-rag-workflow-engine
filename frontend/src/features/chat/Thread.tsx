@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { Problem } from '../../components/fields'
 import { Icon } from '../../components/Icon'
@@ -8,6 +8,7 @@ import { AINotice } from './AINotice'
 import { modelName } from './providers'
 import { type AIInfo, type ChatMessage, useAsk, useCreateConversation, useMessages } from './queries'
 import { FreeAIWarning, QuestionForm } from './QuestionForm'
+import { SearchedDocuments } from './SearchedDocuments'
 
 /** One chat, or the start of a new one, with the question box. */
 export function Thread({
@@ -246,23 +247,10 @@ function Hint({
   organizationId: string
   warns: boolean
 }) {
-  const { searchable_documents: count, excluded_documents: excluded } = info
   return (
     <>
       {warns && <FreeAIWarning info={info} />}
-      {count > 0 ? (
-        `Searches ${count} ${count === 1 ? 'document' : 'documents'}. `
-      ) : (
-        <>
-          There is no document to search yet.{' '}
-          <Link to={`/organizations/${organizationId}/documents`} className="text-brand underline">
-            Go to the documents
-          </Link>
-          {'. '}
-        </>
-      )}
-      {excluded > 0 &&
-        `${excluded} ${excluded === 1 ? 'is' : 'are'} not searched, because external AI is not allowed for ${excluded === 1 ? 'it' : 'them'} or ${excluded === 1 ? 'it needs' : 'they need'} to be processed again. `}
+      <SearchedDocuments info={info} organizationId={organizationId} />
       Each question is answered on its own, without the earlier messages.
     </>
   )
