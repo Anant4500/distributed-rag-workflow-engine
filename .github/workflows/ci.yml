@@ -49,6 +49,50 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  # The version for the server, with everything that is different there: docs/guides/going-online.md
+  online:
+    name: Online version (starts, is safe from outside, backup and restore)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: docker-compose.production.yml
+      COMPOSE_ENV_FILES: .env.rehearsal
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create settings with random passwords
+        run: |
+          ./infrastructure/production/new-env.sh evidoc.test .env.rehearsal
+          printf 'CADDY_OPTIONS=local_certs\nPUBLIC_BIND=127.0.0.1\n' >> .env.rehearsal
+
+      - name: No setting is missing
+        run: python3 infrastructure/production/compare_settings.py .env.example .env.rehearsal
+
+      - name: Start
+        run: docker compose up -d --build --wait
+
+      - name: Check it like a visitor
+        run: python3 infrastructure/production/check.py evidoc.test --rehearsal
+
+      - name: Backup, lose everything, restore
+        run: |
+          count() { docker compose exec -T postgres psql -U postgres -d ragengine -Atc "select (select count(*) from users), (select count(*) from document_chunks)"; }
+          before=$(count)
+          ./infrastructure/production/backup.sh
+          docker compose exec -T postgres psql -U postgres -d ragengine -c "delete from organizations; delete from users"
+          test "$(count)" = "0|0"
+          ./infrastructure/production/restore.sh backups/20* --yes
+          test "$(count)" = "$before"
+          python3 infrastructure/production/check.py evidoc.test --rehearsal
+
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop
+        if: always()
+        run: docker compose down -v
+
   frontend:
     name: Frontend (lint, typecheck, build, browser tests, API types up to date)
     runs-on: ubuntu-latest

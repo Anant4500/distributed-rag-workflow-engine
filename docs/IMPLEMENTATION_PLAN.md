@@ -20,7 +20,8 @@ As of 2026-12-24. Everything not listed is still open, and nothing was cut.
 | M8 Controlled workflows | Done (Week 9) |
 | M9 Security | Done (Week 10): [risks and tests](security.md) |
 | Not in the plan | [Login system](login-system.md), a [new design](design/README.md) with the name Evidoc and browser tests, and [emails](decisions/0017-emails.md) |
-| M10 Deployment, M11 Docs | Open |
+| M10 Deployment | Prepared ([guide](guides/going-online.md)), on one server and not with managed services: [ADR 0019](decisions/0019-one-server.md). Not online and not measured yet |
+| M11 Docs | Open |
 
 ---
 

@@ -1,0 +1,77 @@
+# What the internet sees. Everything else is reachable only inside Docker.
+{
+	# Nobody can change the settings while it runs.
+	admin off
+	# Empty online. For a rehearsal without a real address: "local_certs".
+	{$CADDY_OPTIONS}
+}
+
+# With a name here, Caddy gets a certificate, renews it, and sends everybody from http to https.
+# No access log: links to documents contain a signature that opens them for a minute.
+{$SITE_ADDRESS} {
+	# A document may have 20 MB. The API checks the exact size.
+	request_body {
+		max_size 25MB
+	}
+
+	# --- The API. It sends its own security headers: backend/app/core/security_headers.py ---
+	@api path /api/* /health /ready
+	handle @api {
+		reverse_proxy api:8000 {
+			# While a new version starts, people wait a moment instead of seeing an error.
+			lb_try_duration 15s
+		}
+	}
+
+	# --- Uploaded documents. Only with a link that the API has signed, and only to read them ---
+	@document {
+		method GET HEAD
+		path /files/organizations/*
+		query X-Amz-Signature=*
+	}
+	handle @document {
+		header {
+			# If a browser ever shows a document instead of saving it, nothing in it may run.
+			Content-Security-Policy "default-src 'none'; sandbox; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy no-referrer
+			Strict-Transport-Security "max-age=31536000"
+			Cache-Control no-store
+			-Server
+			defer
+		}
+		reverse_proxy minio:9000
+	}
+	handle /files/* {
+		respond 404
+	}
+
+	# --- The website ---
+	handle {
+		root * /srv
+		header {
+			# The same as in vite.config.ts. infrastructure/production/check.py compares them.
+			Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy no-referrer
+			Strict-Transport-Security "max-age=31536000"
+			-Server
+		}
+		encode zstd gzip
+
+		# The name of these files changes with their content, so browsers may keep them.
+		@assets path /assets/*
+		handle @assets {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		# All other addresses are pages, and the browser asks each time whether there is a new version.
+		handle {
+			header Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

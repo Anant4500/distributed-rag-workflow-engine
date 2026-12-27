@@ -44,7 +44,9 @@ Startup order is enforced by Compose:
 The official `minio/minio` image stopped being published in 2025, so we use Chainguard's build of
 MinIO (same server, rebuilt regularly, non-root, no shell). Because it has no shell or `mc`,
 it has no container healthcheck; instead `migrate` retries the bucket setup with backoff until
-the S3 API answers. In AWS this is replaced by a private S3 bucket.
+the S3 API answers. In AWS this could be replaced by a private S3 bucket.
+
+This is the development version. Online, only one web server can be reached from outside: [ADR 0019](../decisions/0019-one-server.md).
 
 ## Request flow (today)
 

@@ -11,7 +11,7 @@ stands for evidence and documents.
 > [how the app is used](docs/decisions/0013-dashboard-numbers.md) on a dashboard (Week 8). [Workflows](docs/decisions/0014-controlled-workflows.md) summarize or compare whole documents and write reports with sources (Week 9);
 they were [tried with Gemini](docs/benchmarks/workflows.md). Requests are limited, organizations have budgets, and there is a list of [risks and their tests](docs/security.md)
 (Week 10). People join with an [invitation link and an organization ID](docs/login-system.md), or ask and are approved. [Emails](docs/decisions/0017-emails.md) bring invitations and
-links for a forgotten password; on a developer's computer, they all go to a test mailbox. Next: going online and measuring. Not deployed yet. See
+links for a forgotten password; on a developer's computer, they all go to a test mailbox. The [online version](docs/guides/going-online.md) is prepared and was tried on a developer's computer. Not deployed yet. See
 > [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and [the architecture overview](docs/architecture/overview.md).
 
 ## Stack
