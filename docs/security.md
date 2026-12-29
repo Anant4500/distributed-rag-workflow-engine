@@ -69,4 +69,4 @@ With a real model, this was tried only once: Gemini ignored a false message from
 - A flood of requests from many computers must be stopped in front of the app.
 - In development, Redis has no password. It is reachable only from the same computer. Online, it has one, and only a private network ([ADR 0019](decisions/0019-one-server.md)).
 - Backups are not encrypted, and are not copied to another place yet.
-- Still open before going online: a real mail service with encryption. The rest is in [docker-compose.production.yml](../docker-compose.production.yml), and [check.py](../infrastructure/production/check.py) tests it from outside.
+- Still open before going online: a real mail service with encryption. The rest is in [docker-compose.production.yml](../docker-compose.production.yml), and [check.py](../infrastructure/production/check.py) tests it from outside. Other projects on the same server reach only Evidoc's website, like any visitor.

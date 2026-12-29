@@ -1,14 +1,17 @@
-# What the internet sees. Everything else is reachable only inside Docker.
+# What visitors can reach of Evidoc. Everything else is reachable only inside Docker. HTTPS is the task of the
+# front door before it: infrastructure/door.
 {
 	# Nobody can change the settings while it runs.
 	admin off
-	# Empty online. For a rehearsal without a real address: "local_certs".
-	{$CADDY_OPTIONS}
+	servers {
+		# Only the door may say who the visitor is. Other projects on this server may not.
+		trusted_proxies static 10.78.0.2/32
+		trusted_proxies_strict
+	}
 }
 
-# With a name here, Caddy gets a certificate, renews it, and sends everybody from http to https.
 # No access log: links to documents contain a signature that opens them for a minute.
-{$SITE_ADDRESS} {
+http://{$SITE_ADDRESS} {
 	# A document may have 20 MB. The API checks the exact size.
 	request_body {
 		max_size 25MB
