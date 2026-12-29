@@ -128,7 +128,7 @@ def pytest_collection_finish(session: pytest.Session) -> None:
         engine.connect().close()
     except OperationalError:
         pytest.exit(
-            "The test database does not let us in. Does it run, or does another project use its port?",
+            "The test database does not let us in. Does another project use its port?",
             returncode=1,
         )
 
