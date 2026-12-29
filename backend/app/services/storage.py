@@ -124,8 +124,8 @@ def get_storage() -> DocumentStorage:
 def ensure_bucket(settings: Settings) -> bool:
     """Create the document bucket if missing. Returns True if it was created.
 
-    New MinIO buckets have no anonymous-access policy, i.e. they are private. In AWS the bucket
-    is created by infrastructure code with "Block Public Access" enabled (Week 11).
+    New MinIO buckets have no anonymous-access policy, i.e. they are private. In AWS, create the
+    bucket yourself, with "Block Public Access" enabled.
     """
     client = create_s3_client(settings)
     try:

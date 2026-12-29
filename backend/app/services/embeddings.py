@@ -9,6 +9,7 @@ search ignores chunks made by another model: after a change, documents must be p
 
 from collections.abc import Iterator
 from functools import lru_cache
+from threading import Lock
 
 from app.core.config import get_settings
 from app.models.ingestion import EMBEDDING_DIMENSIONS
@@ -57,8 +58,20 @@ class Embedder:
             yield vector.tolist()
 
 
+_loading = Lock()
+
+
 @lru_cache
-def get_embedder() -> Embedder:
-    """Load the model once per process, on first use."""
+def load_embedder() -> Embedder:
     settings = get_settings()
     return Embedder(settings.embedding_model, settings.embedding_cache_dir)
+
+
+def get_embedder() -> Embedder:
+    """Load the model once per process, on first use.
+
+    The lock is needed because lru_cache does not wait: ten first questions at the same moment would
+    load ten models, and their memory is not given back.
+    """
+    with _loading:
+        return load_embedder()

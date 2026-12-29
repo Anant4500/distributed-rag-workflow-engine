@@ -1,0 +1,287 @@
+# Evidoc online, on one server. Guide: docs/guides/going-online.md
+# First, the front door of the server must run: infrastructure/door
+#   ./infrastructure/production/new-env.sh evidoc.example.org     # once: writes .env
+#   docker compose -f docker-compose.production.yml up -d --build
+#
+# Different from docker-compose.yml (development):
+#   - no port is open: visitors come only through the front door, by HTTPS
+#   - the finished website and images without test tools, not the live code
+#   - ENVIRONMENT=production, so the API refuses to start with dangerous settings
+#   - each container gets only the networks and passwords that it needs
+#   - maximums for memory (together 4 GB) and processor, so that other projects on the server can work. Measured:
+#     docs/benchmarks/server.md
+# Its own project name, so it never touches the containers and data of development.
+
+name: evidoc
+
+x-backend: &backend
+  build:
+    context: ./backend
+    target: prod
+  image: evidoc-backend
+  restart: unless-stopped
+  # Somebody who breaks in can neither change the program nor get more rights.
+  read_only: true
+  tmpfs: ["/tmp:size=256m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: &logging # never fill the disk with logs
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+x-base-env: &base-env
+  ENVIRONMENT: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ragengine
+  DB_APP_USER: app_user
+  DB_APP_PASSWORD: ${DB_APP_PASSWORD:?missing in .env}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?missing in .env}@redis:6379/0
+  CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+  CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD}@redis:6379/2
+
+# Only for the containers that touch files.
+x-storage-env: &storage-env
+  S3_ENDPOINT_URL: http://minio:9000
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?missing in .env}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?missing in .env}
+  S3_BUCKET: files # also the beginning of download addresses: frontend/Caddyfile
+
+# Only for the containers that talk to a language model. "fake" contacts nobody.
+x-ai-env: &ai-env
+  LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+  LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
+  LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL:-low}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+  GROQ_REASONING_EFFORT: ${GROQ_REASONING_EFFORT:-medium}
+  LLM_SECOND_PROVIDER: ${LLM_SECOND_PROVIDER:-none}
+  LLM_ROUTING: ${LLM_ROUTING:-off}
+  ANSWER_CHECK: ${ANSWER_CHECK:-off}
+  LLM_FREE_TIER: ${LLM_FREE_TIER:-true}
+  LLM_INPUT_PRICE_PER_MILLION: ${LLM_INPUT_PRICE_PER_MILLION:-}
+  LLM_OUTPUT_PRICE_PER_MILLION: ${LLM_OUTPUT_PRICE_PER_MILLION:-}
+  GROQ_INPUT_PRICE_PER_MILLION: ${GROQ_INPUT_PRICE_PER_MILLION:-}
+  GROQ_OUTPUT_PRICE_PER_MILLION: ${GROQ_OUTPUT_PRICE_PER_MILLION:-}
+  RETRIEVAL_MODE: ${RETRIEVAL_MODE:-vector}
+  ANSWER_CACHE: ${ANSWER_CACHE:-semantic}
+  # Only what is set in .env, as below.
+  AI_REQUESTS_PER_DAY:
+  LLM_REQUESTS_PER_DAY:
+  GROQ_REQUESTS_PER_DAY:
+
+# "off" until there is a mail service. The password is only in the container that sends.
+x-email-env: &email-env
+  EMAIL_DELIVERY: ${EMAIL_DELIVERY:-off}
+  WEBSITE_URL: https://${SITE_ADDRESS:?missing in .env}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+  EMAIL_FROM: ${EMAIL_FROM:-Evidoc <no-reply@evidoc.test>}
+  EMAILS_PER_DAY:
+  EMAILS_KEPT_FOR_ACCOUNTS:
+  EMAILS_PER_ORGANIZATION_PER_DAY:
+
+# Only what is set in .env; the defaults are in backend/app/core/config.py.
+x-limits-env: &limits-env
+  LIMIT_FAILED_SIGN_INS:
+  LIMIT_FAILED_SIGN_INS_PER_ADDRESS:
+  LIMIT_NEW_ACCOUNTS_PER_HOUR:
+  LIMIT_NEW_ORGANIZATIONS_PER_DAY:
+  LIMIT_INVITATION_LINKS_PER_HOUR:
+  LIMIT_JOIN_REQUESTS_PER_ADDRESS:
+  LIMIT_JOIN_REQUESTS_PER_HOUR:
+  LIMIT_INVITES_PER_HOUR:
+  LIMIT_QUESTIONS_PER_MINUTE:
+  LIMIT_QUESTIONS_PER_DAY:
+  LIMIT_UPLOADS_PER_HOUR:
+  LIMIT_WORKFLOWS_PER_HOUR:
+  LIMIT_PASSWORD_EMAILS_PER_HOUR:
+  LIMIT_PASSWORD_EMAILS_PER_ADDRESS:
+  LIMIT_ACCOUNT_LINKS_PER_HOUR:
+  MAX_DOCUMENTS_PER_ORGANIZATION:
+  MAX_STORAGE_MB_PER_ORGANIZATION:
+
+services:
+  # The website, and the only way to the API and the documents.
+  web:
+    build: ./frontend
+    image: evidoc-web
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    read_only: true
+    tmpfs: ["/config", "/data", "/tmp"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.25
+    logging: *logging
+    networks:
+      web:
+      storage:
+      door: { aliases: [evidoc-web] }
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    # Prints no addresses of visitors. 2 processes, so a slow request does not stop the others.
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--no-access-log"]
+    environment:
+      <<: [*base-env, *storage-env, *ai-env, *email-env, *limits-env]
+      JWT_SECRET: ${JWT_SECRET:?missing in .env}
+      # The website and the API have the same address, so no other website may use the API.
+      CORS_ORIGINS: "[]"
+      S3_PUBLIC_ENDPOINT_URL: https://${SITE_ADDRESS}
+      # Believe only our website and the front door who the visitor is. Otherwise all visitors would
+      # share the limits.
+      FORWARDED_ALLOW_IPS: 10.77.0.0/24,10.78.0.2
+    mem_limit: 1g
+    cpus: 0.75
+    networks: [web, data, storage]
+    depends_on: &ready
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  # Opens uploaded files, so it has no way to the internet.
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "worker.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "--beat", "--schedule=/tmp/celerybeat-schedule"]
+    environment:
+      <<: [*base-env, *storage-env]
+    mem_limit: 1g
+    cpus: 0.75
+    cpu_shares: 256 # a document can wait, a visitor should not (usual: 1024)
+    networks: [data, storage]
+    depends_on: *ready
+
+  workflow-worker:
+    <<: *backend
+    command: ["celery", "-A", "worker.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2", "--queues=workflows"]
+    environment:
+      <<: [*base-env, *ai-env]
+    mem_limit: 512m
+    cpus: 0.5
+    networks: [data, outside]
+    depends_on: *ready
+
+  email-worker:
+    <<: *backend
+    command: ["celery", "-A", "worker.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=1", "--queues=emails"]
+    environment:
+      <<: [*base-env, *email-env]
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    mem_limit: 256m
+    cpus: 0.25
+    networks: [data, outside]
+    depends_on: *ready
+
+  # Runs once at every start: changes the database, creates the bucket, and ends. Also used by
+  # backup.sh and restore.sh.
+  migrate:
+    <<: *backend
+    restart: "no"
+    mem_limit: 512m
+    command: ["sh", "-c", "alembic upgrade head && python -m app.services.storage"]
+    environment:
+      <<: [*base-env, *storage-env]
+      DB_OWNER_USER: app_owner
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?missing in .env}
+    networks: [data, storage]
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_started }
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?missing in .env}
+      POSTGRES_DB: postgres
+      APP_DB_NAME: ragengine
+      DB_OWNER_USER: app_owner
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_USER: app_user
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    shm_size: 128m
+    mem_limit: 512m
+    cpus: 0.5
+    stop_grace_period: 1m # finish writing before it stops
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks: [data]
+    healthcheck:
+      # By TCP, because it answers there only after the first-start script has finished.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ragengine"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # The password is read from a variable, so it does not appear in the list of processes.
+    command: ["sh", "-c", "printf 'requirepass %s\\nappendonly yes\\ndir /data\\n' \"$$REDIS_PASSWORD\" | exec redis-server -"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redisdata:/data
+    mem_limit: 128m
+    cpus: 0.25
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    # Exactly this build, so that a restart never brings a version that nobody has tried. To update, take the
+    # new sha256 of cgr.dev/chainguard/minio:latest and try it first.
+    image: cgr.dev/chainguard/minio@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
+    restart: unless-stopped
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+      MINIO_BROWSER: "off"
+    volumes:
+      - filesdata:/data
+    mem_limit: 384m
+    cpus: 0.25
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks: [storage]
+
+networks:
+  door: { external: true }
+  web:
+    ipam: { config: [{ subnet: 10.77.0.0/24 }] }
+  outside:
+  # "internal": no way to or from the internet.
+  data: { internal: true }
+  storage: { internal: true }
+
+volumes:
+  pgdata:
+  redisdata:
+  filesdata:

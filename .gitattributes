@@ -3,3 +3,6 @@
 * text=auto
 *.sh text eol=lf
 Dockerfile text eol=lf
+# Linux programs read these as well.
+Caddyfile text eol=lf
+.env.production.example text eol=lf

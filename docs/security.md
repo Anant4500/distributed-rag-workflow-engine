@@ -67,5 +67,6 @@ With a real model, this was tried only once: Gemini ignored a false message from
 - After signing out, a stolen access token works for up to 15 minutes.
 - Uploaded files are not scanned for viruses. People who download one should be as careful as with any file.
 - A flood of requests from many computers must be stopped in front of the app.
-- Redis has no password. It is reachable only from the same computer, and later only from the private network.
-- Before going online: a real mail service with encryption, `FORWARDED_ALLOW_IPS` for the proxy, the headers of `frontend/vite.config.ts` for the website, and `ENVIRONMENT=production`.
+- In development, Redis has no password. It is reachable only from the same computer. Online, it has one, and only a private network ([ADR 0019](decisions/0019-one-server.md)).
+- Backups are not encrypted, and are not copied to another place yet.
+- Still open before going online: a real mail service with encryption. The rest is in [docker-compose.production.yml](../docker-compose.production.yml), and [check.py](../infrastructure/production/check.py) tests it from outside. Other projects on the same server reach only Evidoc's website, like any visitor.

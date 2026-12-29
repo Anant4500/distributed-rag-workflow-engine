@@ -1,0 +1,9 @@
+# One file for each project in sites/, written by add-site.sh.
+{
+	# Only from inside this container, so that add-site.sh can load a new project without a pause.
+	admin unix//run/admin.sock
+	# Empty online. For a rehearsal without a real address: "local_certs".
+	{$DOOR_OPTIONS}
+}
+
+import sites/*.caddy

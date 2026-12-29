@@ -151,6 +151,9 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env*.example
+/backups/
 .envrc
 .venv
 env/
@@ -221,3 +224,4 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+/infrastructure/door/config/sites/*.caddy
