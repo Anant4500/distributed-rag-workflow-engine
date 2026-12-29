@@ -62,6 +62,7 @@ from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import Engine, create_engine, text  # noqa: E402
+from sqlalchemy.exc import OperationalError  # noqa: E402
 from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
@@ -111,6 +112,25 @@ def migrated_db() -> None:
     """Bring the test database schema up to date once per test run (runs as the owner role)."""
     assert get_settings().postgres_db.endswith("_test"), "refusing to migrate a non-test database"
     command.upgrade(alembic_config(), "head")
+
+
+def pytest_collection_finish(session: pytest.Session) -> None:
+    """Stop before the first test if another project has our ports.
+
+    Our tests empty the Redis database number 3. It must be ours and not that of a neighbor.
+    """
+    if not any(item.get_closest_marker("integration") for item in session.items):
+        return
+    if session.config.option.collectonly:
+        return
+    engine = create_engine(get_settings().database_url, poolclass=NullPool)
+    try:
+        engine.connect().close()
+    except OperationalError:
+        pytest.exit(
+            "The test database does not let us in. Does it run, or does another project use its port?",
+            returncode=1,
+        )
 
 
 @pytest.fixture(scope="session")
