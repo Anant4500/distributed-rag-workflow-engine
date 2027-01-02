@@ -200,6 +200,9 @@ class Settings(BaseSettings):
     groq_requests_per_day: int = Field(default=90, ge=1)  # Groq's free plan has 100
     max_documents_per_organization: int = Field(default=500, ge=1)
     max_storage_mb_per_organization: int = Field(default=1024, ge=1)
+    # All organizations together. For a disk of 100 GB: with the passages in the database and seven
+    # backups, 1 GB of text files needs up to 31 GB. See ADR 0015.
+    max_storage_mb_total: int = Field(default=3072, ge=1)
 
     # --- HTTP -----------------------------------------------------------------
     # Browser origins allowed to call the API (the Vite dev server by default).

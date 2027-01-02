@@ -3,10 +3,12 @@
 from uuid import UUID
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import ConflictError
+from app.db.session import get_sessionmaker
 from app.llm import get_llm, get_second_llm
 from app.llm.fake import FakeProvider
 from app.models import Role
@@ -345,3 +347,40 @@ def test_storage(tenants, upload, budget, sql) -> None:
     assert "at most 1 MB" in refused.json()["detail"]
     assert upload(tenants.bob, tenants.org_b, b"123456").status_code == 201
     assert upload(tenants.alice, tenants.org_a, b"12345").status_code == 201  # exactly full
+
+
+def test_all_organizations_share_one_disk(tenants, upload, budget, sql, bucket, caplog) -> None:
+    """Each may be far from its own limit: somebody can simply create more of them."""
+    budget(max_storage_mb_total=1)
+    first = upload(tenants.alice, tenants.org_a, b"one")
+    assert first.status_code == 201
+    sql("UPDATE documents SET size_bytes = 1024 * 1024 - 5")
+    stored = bucket.list_objects_v2(Bucket=get_settings().s3_bucket)["KeyCount"]
+
+    refused = upload(tenants.bob, tenants.org_b, b"123456")
+    assert (refused.status_code, refused.json()["code"]) == (409, "app_storage_full")
+    assert "person who runs it" in refused.json()["detail"]
+    assert not any(character.isdigit() for character in refused.json()["detail"])  # no numbers
+    assert "storage of the whole app is full" in caplog.text
+    assert bucket.list_objects_v2(Bucket=get_settings().s3_bucket)["KeyCount"] == stored
+    assert upload(tenants.bob, tenants.org_b, b"12345").status_code == 201  # exactly full
+
+    # There is room again as soon as somebody deletes something.
+    url = f"/api/v1/organizations/{tenants.org_a}/documents/{first.json()['id']}"
+    assert tenants.alice.http.delete(url).status_code == 204
+    assert upload(tenants.bob, tenants.org_b, b"123456").status_code == 201
+
+
+def test_the_total_tells_nothing_else(tenants, upload, bucket, sql) -> None:
+    """The function looks past row-level security, so it must return only this one number."""
+    assert upload(tenants.alice, tenants.org_a, b"12345").status_code == 201
+    assert upload(tenants.bob, tenants.org_b, b"123").status_code == 201
+    with get_sessionmaker()() as db:  # nobody in particular
+        assert db.scalar(text("SELECT app_stored_bytes()")) == 8
+        assert db.scalars(text("SELECT id FROM documents")).all() == []
+    (function,) = sql(
+        "SELECT prosecdef, proconfig, has_function_privilege('public', oid, 'execute') "
+        "AS is_public FROM pg_proc WHERE proname = 'app_stored_bytes'"
+    )
+    assert function["prosecdef"] and not function["is_public"]
+    assert function["proconfig"] == ["search_path=pg_catalog, public, pg_temp"]

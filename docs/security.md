@@ -30,6 +30,9 @@ A test shows that a known attack fails. It does not prove that no attack is poss
 | Texts sent to an AI provider without permission | Off for each document until an owner or admin allows it, checked again right before each request ([ADR 0008](decisions/0008-rag-and-llm-provider.md)) | `test_consent_revoked_after_search_sends_nothing`, `test_consent_is_read_again_before_every_request`, `test_consent_is_still_checked_after_the_budget` |
 | Stolen passwords and keys | Only in `.env`, never in Git, the website or logs; passwords are stored as Argon2 hashes | `test_password_is_stored_as_an_argon2_hash`, `test_refresh_tokens_are_stored_hashed`, `test_gemini_fails_once_without_retrying_or_leaking`; the scan on GitHub |
 | Guessing passwords | 5 wrong ones in 15 minutes ([ADR 0015](decisions/0015-limits-and-safe-settings.md)) | `test_guessing_a_password`, `test_many_guesses_at_the_same_moment`, `test_an_invented_address_does_not_help` |
+| A stolen session, or the old password, after a new password was chosen | All sessions end. What begins, renews or ends a session waits for the others, so none can slip through at the same moment ([ADR 0004](decisions/0004-authentication-tokens.md)) | `test_a_session_that_is_renewed_during_a_password_change_ends_too`, `test_the_old_password_opens_no_session_during_a_password_change`, `test_a_reset_wins_over_a_change_with_the_old_password` |
+| Stopping the app with many sign-ins | Each process calculates one password at a time, because each needs 64 MB | `test_only_one_password_is_calculated_at_a_time` |
+| Filling the disk | Uploads from strangers are not saved, and there is a limit for all organizations together ([ADR 0015](decisions/0015-limits-and-safe-settings.md)) | `TestUploadsFromStrangers`, `test_all_organizations_share_one_disk` |
 | Joining without permission | An invitation link and the organization ID, or the approval of an owner or admin ([ADR 0016](decisions/0016-joining.md)) | `test_the_link_alone_is_not_enough`, `test_the_id_alone_is_not_enough`, `test_many_wrong_ids_at_the_same_moment`, `test_a_link_is_only_for_its_own_account`, `test_people_see_but_cannot_accept_their_own_request` |
 | Finding out who has an account | "Forgot password" always answers the same, before it looks for the account ([ADR 0017](decisions/0017-emails.md)) | `test_nobody_learns_who_has_an_account`, `test_the_answer_comes_first`, `test_a_mailbox_cannot_be_flooded` |
 | Stolen or guessed links in emails | They work once and for a short time, a newer one replaces them, and only the hash is stored | `test_a_link_works_once`, `test_it_expires`, `test_a_working_link_is_stored_nowhere`, `test_guessing_links` |
@@ -37,6 +40,7 @@ A test shows that a known attack fails. It does not prove that no attack is poss
 | Unwanted emails in the name of the app | 50 per day and organization, only from confirmed people, and names cannot be links | `test_canceling_gives_nothing_back`, `test_only_with_a_confirmed_address`, `test_the_name_of_an_organization_is_no_way_to_send_links` |
 | Coming back after being removed | Open invitations end with the role of the person who made them | `test_a_removed_admin_cannot_come_back_with_an_old_link`, `test_links_end_with_the_right_to_invite` |
 | Expensive use | Request limits per person, budgets per organization, a number for the whole app, for AI requests and for emails | `test_questions`, `test_questions_use_up_the_budget`, `test_workflows_use_the_same_budget`, `test_all_organizations_share_one_number`, `test_number_of_documents` |
+| Names that look like something else, and characters that cause errors | Names of people and organizations contain only visible characters; what the database cannot store is left out or refused | `test_names_of_organizations_look_like_what_they_are`, `TestStrangeCharacters` |
 | A worker fails | Tried again with growing pauses, never twice at once, and a visible error in the end ([ADR 0007](decisions/0007-async-ingestion.md)) | `test_temporary_failure_is_retried_with_growing_delay_then_gives_up`, `test_duplicate_delivery_changes_nothing` |
 | Outdated reused answers | Reused only while documents and consent are the same ([ADR 0010](decisions/0010-answer-cache.md)) | `test_no_reuse_after_a_change`, `test_document_changed_while_the_model_answers` |
 | Private text in logs | IDs, times and numbers only | `test_log_says_who_did_what_but_contains_no_text`, `test_redis_contains_no_names` |
@@ -64,7 +68,9 @@ With a real model, this was tried only once: Gemini ignored a false message from
 - **Whoever can read a mailbox can take over the account,** with "forgot password". A second factor would help and does not exist yet.
 - Creating an account tells whether an address has one already.
 - One person with much patience can use up the daily number of emails of a free plan. Then others wait until the next day.
-- After signing out, a stolen access token works for up to 15 minutes.
+- After signing out or choosing a new password, a stolen access token works for up to 15 minutes.
+- A stranger with many accounts can use up the space for the files of all organizations. Then nobody can upload until something is deleted, but the app goes on working.
+- During many sign-ins at the same moment, others wait longer. In a test with 30, most of their requests took 0.1 to 0.3 seconds, and the slowest 2.
 - Uploaded files are not scanned for viruses. People who download one should be as careful as with any file.
 - A flood of requests from many computers must be stopped in front of the app.
 - In development, Redis has no password. It is reachable only from the same computer. Online, it has one, and only a private network ([ADR 0019](decisions/0019-one-server.md)).

@@ -104,6 +104,7 @@ x-limits-env: &limits-env
   LIMIT_ACCOUNT_LINKS_PER_HOUR:
   MAX_DOCUMENTS_PER_ORGANIZATION:
   MAX_STORAGE_MB_PER_ORGANIZATION:
+  MAX_STORAGE_MB_TOTAL:
 
 services:
   # The website, and the only way to the API and the documents.

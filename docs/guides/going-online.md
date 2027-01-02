@@ -81,6 +81,7 @@ Give each project maximums for memory and processor (`mem_limit`, `cpus`). Those
 
 - The app keeps running during a backup, and is off for about half a minute during a restore.
 - The newest 7 are kept. A damaged backup is refused before anything changes.
+- Each contains all files. So the limit for all files together, `MAX_STORAGE_MB_TOTAL`, is only 3 GB for a disk of 100 GB ([why](../decisions/0015-limits-and-safe-settings.md)). With a smaller disk, choose a smaller number in `.env`.
 - A backup contains private documents and is **not encrypted**. It does not contain `.env`.
 - A backup on the same server does not help if the server is lost. Copying it somewhere else is still open.
 

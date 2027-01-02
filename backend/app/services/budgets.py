@@ -1,5 +1,7 @@
 """What one organization may use: AI requests per day, documents and storage. See ADR 0015.
 
+Storage has a second limit for all organizations together, because they share one disk.
+
 Everything is counted in PostgreSQL, from rows that exist anyway. So this also works while Redis is
 down, and the numbers are the same as on the dashboard.
 
@@ -7,9 +9,10 @@ Nothing is locked while counting. Several requests at the same moment can theref
 by a few. Being exact would mean that all members of an organization wait for each other.
 """
 
+import logging
 from datetime import UTC, datetime, time, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -20,6 +23,9 @@ from app.models import Document, UsageLog, WorkflowStep
 from app.security.dependencies import OrgContext
 from app.services.rate_limits import get_rate_limiter
 
+logger = logging.getLogger(__name__)
+
+MEGABYTE = 1024 * 1024
 AI_BUDGET_REACHED = "ai_budget_reached"
 AI_BUDGET_MESSAGE = (
     "Your organization has used up its AI requests for today. "
@@ -76,7 +82,7 @@ def take_ai_request(
 
 
 def check_space_for(db: Session, context: OrgContext, size_bytes: int) -> None:
-    """Raise `ConflictError` if the organization has no room for one more document of this size."""
+    """Raise `ConflictError` if there is no room for one more document of this size."""
     settings = get_settings()
     count, used = db.execute(
         select(func.count(), func.coalesce(func.sum(Document.size_bytes), 0)).where(
@@ -89,9 +95,20 @@ def check_space_for(db: Session, context: OrgContext, size_bytes: int) -> None:
             f"An organization can have at most {settings.max_documents_per_organization} "
             "documents. Please delete some first.",
         )
-    if used + size_bytes > settings.max_storage_mb_per_organization * 1024 * 1024:
+    if used + size_bytes > settings.max_storage_mb_per_organization * MEGABYTE:
         raise ConflictError(
             "storage_full",
             "There is not enough space for this file. The documents of an organization can take up "
             f"at most {settings.max_storage_mb_per_organization} MB. Please delete some first.",
+        )
+    # Anybody can create organizations, so their own limit does not protect the disk.
+    used_by_all = db.scalar(text("SELECT app_stored_bytes()"))
+    if used_by_all + size_bytes > settings.max_storage_mb_total * MEGABYTE:
+        logger.error(
+            "storage of the whole app is full", extra={"limit_mb": settings.max_storage_mb_total}
+        )
+        raise ConflictError(
+            "app_storage_full",
+            "The app has no space for more files at the moment. "
+            "Please tell the person who runs it.",
         )
