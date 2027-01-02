@@ -8,6 +8,7 @@ cannot steal the long-lived credential. SameSite=Strict stops other sites from t
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Cookie, Response, status
+from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.models import User
@@ -50,7 +51,7 @@ def user_response(user: User) -> UserResponse:
     )
 
 
-def session_response(
+def _session_response(
     response: Response, settings: Settings, user: User, refresh_token: str
 ) -> SessionResponse:
     response.set_cookie(
@@ -70,6 +71,13 @@ def session_response(
     )
 
 
+def new_session(response: Response, settings: Settings, db: Session, user: User) -> SessionResponse:
+    """Sign somebody in who has just proved who they are."""
+    return _session_response(
+        response, settings, user, auth_service.start_session(db, settings, user)
+    )
+
+
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(
     body: RegisterRequest,
@@ -81,9 +89,7 @@ def register(
 ) -> SessionResponse:
     limits.new_account(address)
     user = auth_service.register_user(db, body.name, body.email, body.password)
-    return session_response(
-        response, settings, user, auth_service.start_session(db, settings, user)
-    )
+    return new_session(response, settings, db, user)
 
 
 @router.post("/login")
@@ -98,9 +104,7 @@ def login(
     attempt = limits.sign_in(body.email, address)
     user = auth_service.authenticate(db, body.email, body.password)
     limits.forget(attempt)  # only wrong passwords count
-    return session_response(
-        response, settings, user, auth_service.start_session(db, settings, user)
-    )
+    return new_session(response, settings, db, user)
 
 
 @router.post("/refresh")
@@ -109,7 +113,7 @@ def refresh(
 ) -> SessionResponse:
     """Exchange the refresh cookie for a new access token (and a new refresh cookie)."""
     user, new_token = auth_service.rotate_session(db, settings, refresh_token)
-    return session_response(response, settings, user, new_token)
+    return _session_response(response, settings, user, new_token)
 
 
 @router.post("/password")
@@ -126,9 +130,7 @@ def change_password(
     attempt = limits.sign_in(user.email, address)  # the old one could be guessed here, too
     auth_service.change_password(db, user, body.current_password, body.new_password)
     limits.forget(attempt)
-    return session_response(
-        response, settings, user, auth_service.start_session(db, settings, user)
-    )
+    return new_session(response, settings, db, user)
 
 
 @router.post("/password/forgot", status_code=status.HTTP_204_NO_CONTENT)

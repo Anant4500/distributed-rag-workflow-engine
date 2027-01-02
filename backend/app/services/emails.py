@@ -12,7 +12,6 @@ ever contains a link that works.
 """
 
 import logging
-import random
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -28,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import TooManyRequestsError
+from app.core.retry import retry_delay
 from app.db.session import get_sessionmaker, set_tenant_context
 from app.models import (
     AccountLink,
@@ -305,11 +305,9 @@ def _retry_or_give_up(db: Session, claim: _Claim, error: MailerError) -> None:
     if not error.try_again or claim.attempt >= MAX_ATTEMPTS:
         _finish(email, error.code)
     else:
-        # About 30 s, 2 min, 8 min and 32 min. The random part keeps many of them apart.
-        delay = 30 * 4 ** (claim.attempt - 1) * random.uniform(1, 1.25)  # noqa: S311
         email.status = EmailStatus.QUEUED
         email.error_code = error.code
-        email.due_at = datetime.now(UTC) + timedelta(seconds=delay)
+        email.due_at = datetime.now(UTC) + retry_delay(claim.attempt)
     db.commit()
 
 

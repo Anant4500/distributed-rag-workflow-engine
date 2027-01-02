@@ -191,3 +191,6 @@ which cannot bypass row-level security and cannot change the schema.
 - [ADR 0014 — Controlled workflows](../decisions/0014-controlled-workflows.md)
 - [ADR 0015 — Limits, budgets and safe settings](../decisions/0015-limits-and-safe-settings.md)
 - [ADR 0016 — How people join an organization](../decisions/0016-joining.md)
+- [ADR 0017 — Emails](../decisions/0017-emails.md)
+- [ADR 0018 — The Editor role](../decisions/0018-editor-role.md)
+- [ADR 0019 — One server](../decisions/0019-one-server.md)

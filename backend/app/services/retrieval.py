@@ -30,6 +30,16 @@ class RetrievedChunk:
     keyword_rank: int | None = None
 
 
+# The first fields of `RetrievedChunk`, in the same order.
+_CHUNK_COLUMNS = (
+    DocumentChunk.id,
+    DocumentChunk.document_id,
+    DocumentChunk.page_number,
+    DocumentChunk.content,
+    Document.external_ai_allowed,
+)
+
+
 def _searchable(context: OrgContext, *, for_external_ai: bool) -> ColumnElement[bool]:
     """Which documents a search may use, including the first check of consent."""
     conditions = [
@@ -84,7 +94,7 @@ def vector_search(
         .limit(limit)
     )
     return [
-        RetrievedChunk(*row[:5], similarity=1 - row.distance, vector_rank=rank)
+        RetrievedChunk(*row[: len(_CHUNK_COLUMNS)], similarity=1 - row.distance, vector_rank=rank)
         for rank, row in enumerate(rows, 1)
     ]
 
@@ -113,7 +123,7 @@ def keyword_search(
         .limit(limit)
     )
     return [
-        RetrievedChunk(*row[:5], similarity=1 - row.distance, keyword_rank=rank)
+        RetrievedChunk(*row[: len(_CHUNK_COLUMNS)], similarity=1 - row.distance, keyword_rank=rank)
         for rank, row in enumerate(rows, 1)
     ]
 
@@ -123,14 +133,7 @@ def _permitted_chunks(
 ) -> Select:
     """The start of BOTH searches: only chunks that this organization may use for this purpose."""
     return (
-        select(
-            DocumentChunk.id,
-            DocumentChunk.document_id,
-            DocumentChunk.page_number,
-            DocumentChunk.content,
-            Document.external_ai_allowed,
-            distance.label("distance"),
-        )
+        select(*_CHUNK_COLUMNS, distance.label("distance"))
         .join(Document, Document.id == DocumentChunk.document_id)
         .where(
             DocumentChunk.organization_id == context.organization_id,
@@ -180,13 +183,7 @@ def merge_rankings(
 def read_document(db: Session, context: OrgContext, document_id: UUID) -> list[RetrievedChunk]:
     """All chunks of one document in their order. Nothing is compared, so `similarity` is just 1."""
     rows = db.execute(
-        select(
-            DocumentChunk.id,
-            DocumentChunk.document_id,
-            DocumentChunk.page_number,
-            DocumentChunk.content,
-            Document.external_ai_allowed,
-        )
+        select(*_CHUNK_COLUMNS)
         .join(Document, Document.id == DocumentChunk.document_id)
         .where(
             DocumentChunk.organization_id == context.organization_id,

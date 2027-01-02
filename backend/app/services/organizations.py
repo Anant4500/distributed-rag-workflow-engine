@@ -6,8 +6,9 @@ though RLS does so too: two independent layers must both fail before data can le
 
 How people become members is in joining.py.
 
-Who may manage whom: owners manage everyone; admins manage plain members only, and cannot hand
-out a role as high as their own. An organization always keeps at least one owner.
+Who may manage whom: owners manage everyone. Admins let people in as members and remove those below
+them, but only an owner decides who is more than a member. An organization always keeps at least one
+owner.
 """
 
 import re

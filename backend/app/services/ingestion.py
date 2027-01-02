@@ -14,7 +14,6 @@ Functions that lock rows always lock the document before the job, so they cannot
 """
 
 import logging
-import random
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -25,6 +24,7 @@ from sqlalchemy import delete, func, insert, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.retry import retry_delay
 from app.db.session import get_sessionmaker, tenant_session
 from app.models import Document, DocumentChunk, DocumentStatus, IngestionJob, JobStatus
 from app.services.embeddings import Embedder
@@ -309,15 +309,12 @@ class _Claim:
         if self.attempt >= MAX_ATTEMPTS:
             self.fail("processing_failed")
             return
-        # 30 s, then 2 min: longer each time, so a struggling service can recover. The random
-        # part stops many failed jobs from all coming back at the same moment.
-        delay = 30 * 4 ** (self.attempt - 1) * random.uniform(1, 1.25)  # noqa: S311
         try:
             with tenant_session(self.organization_id) as db:
                 _, job = self._lock(db)
                 job.status = JobStatus.QUEUED
                 job.error_code = "processing_failed"
-                job.due_at = _now() + timedelta(seconds=delay)
+                job.due_at = _now() + retry_delay(self.attempt)
                 db.commit()
         except JobLostError:
             logger.warning("job was deleted or taken over", extra=self.log)

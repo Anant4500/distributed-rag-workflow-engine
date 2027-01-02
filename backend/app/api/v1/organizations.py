@@ -30,7 +30,7 @@ from app.services import organizations as service
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
 
-def _organization(organization: Organization, role: Role) -> OrganizationResponse:
+def organization_response(organization: Organization, role: Role) -> OrganizationResponse:
     return OrganizationResponse(
         id=organization.id,
         name=organization.name,
@@ -58,18 +58,18 @@ def create_organization(
 ) -> OrganizationResponse:
     """Create an organization. The creator becomes its owner."""
     limits.new_organization(user.id)
-    return _organization(*service.create_organization(db, user.id, body.name))
+    return organization_response(*service.create_organization(db, user.id, body.name))
 
 
 @router.get("")
 def list_organizations(user: CurrentUser, db: DbSession) -> list[OrganizationResponse]:
     """Organizations the signed-in user belongs to."""
-    return [_organization(*row) for row in service.list_organizations(db, user.id)]
+    return [organization_response(*row) for row in service.list_organizations(db, user.id)]
 
 
 @router.get("/{organization_id}")
 def read_organization(context: MemberContext, db: DbSession) -> OrganizationResponse:
-    return _organization(service.get_organization(db, context), context.role)
+    return organization_response(service.get_organization(db, context), context.role)
 
 
 @router.patch("/{organization_id}")
@@ -77,7 +77,7 @@ def update_organization(
     body: OrganizationUpdate, context: OwnerContext, db: DbSession
 ) -> OrganizationResponse:
     """Change its color, which everybody in it sees."""
-    return _organization(service.change_color(db, context, body.color), context.role)
+    return organization_response(service.change_color(db, context, body.color), context.role)
 
 
 @router.get("/{organization_id}/members")
