@@ -5,6 +5,7 @@ import json
 import time
 from decimal import Decimal
 from functools import partial
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -22,6 +23,7 @@ from app.llm import (
     create_second_provider,
     get_llm,
     get_second_llm,
+    is_any_external,
 )
 from app.llm.fake import FakeProvider
 from app.llm.gemini import GeminiProvider
@@ -31,6 +33,7 @@ from app.services.answer_cache import answer_version
 from app.services.chat import NOTHING_ALLOWED_ANSWER, estimate_cost
 from app.services.embeddings import get_embedder
 from app.services.grounding import SYSTEM_PROMPT, system_prompt
+from app.services.retrieval import search
 from app.services.routing import Command, choose_model, kind_of, split_command
 from app.services.storage import DocumentStorage
 from tests.fakes import SpyLLM, WordEmbedder
@@ -153,6 +156,18 @@ BOTH_KEYS = {"llm_api_key": SecretStr("google-key"), "groq_api_key": SecretStr("
 
 def _settings(**changes) -> Settings:
     return get_settings().model_copy(update=BOTH_KEYS | changes)
+
+
+@pytest.mark.parametrize(
+    ("model", "backup", "expected"),
+    [(False, None, False), (True, None, True), (False, False, False)]
+    + [(True, False, True), (False, True, True), (True, True, True)],
+)
+def test_one_external_model_is_enough_to_need_consent(model, backup, expected) -> None:
+    def llm(is_external: bool | None):
+        return None if is_external is None else SimpleNamespace(is_external=is_external)
+
+    assert is_any_external(llm(model), llm(backup)) is expected
 
 
 def test_defaults_use_one_model_and_no_rules() -> None:
@@ -475,6 +490,24 @@ def test_the_other_model_gets_one_try(chat, small, large, logs, code) -> None:
     assert (failed["fallback_from"], answered["fallback_from"]) == (None, "small-1")
     assert failed["request_id"] == answered["request_id"] is not None
     assert (failed["prompt_tokens"], answered["prompt_tokens"]) == (None, 1000)
+
+
+@pytest.mark.integration
+def test_the_backup_gets_the_passages_that_were_found_already(
+    chat, small, large, monkeypatch
+) -> None:
+    searches = []
+
+    def counting(*args, **kwargs):
+        searches.append(args)
+        return search(*args, **kwargs)
+
+    monkeypatch.setattr("app.services.chat.search", counting)
+    chat.add()
+    small.error = "model_timeout"
+    chat.ask(QUESTION)
+    assert len(small.requests) == len(large.requests) == 1
+    assert len(searches) == 1
 
 
 @pytest.mark.integration

@@ -23,6 +23,7 @@ __all__ = [
     "estimate_cost",
     "get_llm",
     "get_second_llm",
+    "is_any_external",
 ]
 
 
@@ -40,6 +41,12 @@ def create_second_provider(settings: Settings) -> LLMProvider | None:
     if settings.llm_second_provider == settings.llm_provider:
         raise RuntimeError("LLM_SECOND_PROVIDER must be another provider than LLM_PROVIDER")
     return _create(settings.llm_second_provider, "LLM_SECOND_PROVIDER", settings)
+
+
+def is_any_external(model: LLMProvider, backup: LLMProvider | None) -> bool:
+    """Whether a question for these two can leave our servers. Then BOTH get only documents with
+    consent, because nobody knows in advance which one will answer."""
+    return model.is_external or (backup is not None and backup.is_external)
 
 
 def _create(name: str, setting: str, settings: Settings) -> LLMProvider:

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from app.llm import LLMProvider, get_llm, get_second_llm
+from app.llm import LLMProvider, get_llm, get_second_llm, is_any_external
 from app.models import Conversation
 from app.schemas.chat import (
     AIInfoResponse,
@@ -53,7 +53,7 @@ def _messages(views: list[service.MessageView]) -> list[MessageResponse]:
 def read_ai_info(
     context: MemberContext, db: DbSession, llm: Model, second: SecondModel, settings: AppSettings
 ) -> AIInfoResponse:
-    is_external = llm.is_external or (second is not None and second.is_external)
+    is_external = is_any_external(llm, second)
     searchable, excluded = count_documents(db, context, for_external_ai=is_external)
     return AIInfoResponse(
         provider=llm.name,

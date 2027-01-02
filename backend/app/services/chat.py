@@ -8,8 +8,10 @@ local model was in use.
 import logging
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from functools import cache as remember
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,7 +24,7 @@ from app.core.errors import (
     TooManyRequestsError,
 )
 from app.core.request_context import get_correlation_id
-from app.llm import LLMError, LLMProvider, LLMRequest, estimate_cost
+from app.llm import LLMError, LLMProvider, LLMRequest, estimate_cost, is_any_external
 from app.models import (
     CacheResult,
     CheckResult,
@@ -58,7 +60,7 @@ from app.services.retrieval import (
     drop_revoked,
     search,
 )
-from app.services.routing import choose_model, split_command
+from app.services.routing import Command, choose_model, split_command
 
 logger = logging.getLogger(__name__)
 
@@ -209,6 +211,67 @@ def _views(db: Session, context: OrgContext, messages: list[Message]) -> list[Me
 # --- Answering ------------------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class _Evidence:
+    """What may be sent to a model for a question, as checked a moment ago."""
+
+    chunks: list[RetrievedChunk]
+    titles: dict[uuid.UUID, str]
+    no_answer: str  # what to say if these passages do not answer the question
+    refused: LLMError | None  # there is no budget for a request
+
+
+@dataclass(frozen=True)
+class _Turn:
+    """One question, with everything that stays the same whichever model answers it."""
+
+    db: Session
+    context: OrgContext
+    command: Command | None
+    question: str
+    embed: Callable[[], list[float]]  # calculated only if it is needed, and only once
+    is_external: bool
+
+    def current_documents(self) -> str:
+        return documents_version(self.db, self.context, for_external_ai=self.is_external)
+
+    def find_saved(self, cache: AnswerCache, version: str) -> Lookup:
+        found = cache.find(self.context.organization_id, version, self.question, self.embed)
+        if found.answer:
+            # The version already covers this. Redis is not protected like PostgreSQL, so the
+            # passages are looked up there as well, where another tenant's cannot be found.
+            cited_chunks = {uuid.UUID(c["chunk_id"]) for c in found.answer.citations}
+            if not all_searchable(
+                self.db, self.context, cited_chunks, for_external_ai=self.is_external
+            ):
+                return Lookup(CacheResult.MISS)
+        return found
+
+    def find_evidence(self, model: LLMProvider, known: list[RetrievedChunk] | None) -> _Evidence:
+        """`known` are the passages that were found for the first model, if this is the second."""
+        db, context = self.db, self.context
+        chunks = known
+        if chunks is None:
+            chunks = search(
+                db, context, self.question, self.embed(), for_external_ai=self.is_external
+            )
+        no_answer = NOT_SUPPORTED_ANSWER
+        refused: LLMError | None = None
+        if self.is_external:
+            if chunks:
+                # Before the check of consent, which must be the last one.
+                refused = _take_ai_request(db, context, model)
+            # Consent may have been withdrawn, or a document deleted, since the search. A new
+            # transaction sees every change committed until now. Everything that follows (source
+            # numbers, usage log, citations) uses only what is left.
+            db.commit()
+            chunks = drop_revoked(db, context, chunks)
+            no_answer = _no_answer(*count_by_consent(db, context))
+        # After that check, so that no title of a withdrawn document is sent either.
+        titles = document_titles(db, context, chunks)
+        return _Evidence(chunks, titles, no_answer, refused)
+
+
 def ask(
     db: Session,
     context: OrgContext,
@@ -232,21 +295,17 @@ def ask(
         command, question, llm, second_llm, use_rules=settings.llm_routing == "rules"
     )
     model, backup = route.model, route.backup
-    # If one of the two is external, both get only documents with consent.
-    is_external = model.is_external or (backup is not None and backup.is_external)
     asked_at = datetime.now(UTC)
     started = time.perf_counter()
-    vectors: list[list[float]] = []
-
-    def embed() -> list[float]:
-        if not vectors:
-            vectors.append(next(embedder.embed([question])))
-        return vectors[0]
-
-    def current_documents() -> str:
-        return documents_version(db, context, for_external_ai=is_external)
-
-    documents = current_documents() if cache else ""
+    turn = _Turn(
+        db,
+        context,
+        command,
+        question,
+        embed=remember(lambda: next(embedder.embed([question]))),
+        is_external=is_any_external(model, backup),
+    )
+    documents = turn.current_documents() if cache else ""
     chunks: list[RetrievedChunk] | None = None
     deadline: float | None = None
     fallback_from: str | None = None
@@ -254,33 +313,9 @@ def ask(
     # At most two rounds. The second one is for the backup, and starts at the end of the first.
     while True:
         version = answer_version(documents, model.name, model.model, settings, command)
-        found = Lookup(None)
-        if cache:
-            found = cache.find(context.organization_id, version, question, embed)
-        if found.answer:
-            # The version already covers this. Redis is not protected like PostgreSQL, so the
-            # passages are looked up there as well, where another tenant's cannot be found.
-            cited_chunks = {uuid.UUID(c["chunk_id"]) for c in found.answer.citations}
-            if not all_searchable(db, context, cited_chunks, for_external_ai=is_external):
-                found = Lookup(CacheResult.MISS)
-
-        no_answer = NOT_SUPPORTED_ANSWER
-        refused: LLMError | None = None
-        if not found.answer:
-            if chunks is None:
-                chunks = search(db, context, question, embed(), for_external_ai=is_external)
-            if is_external:
-                if chunks:
-                    # Before the check of consent, which must be the last one.
-                    refused = _take_ai_request(db, context, model)
-                # Consent may have been withdrawn, or a document deleted, since the search. A new
-                # transaction sees every change committed until now. Everything below (source
-                # numbers, usage log, citations) uses only what is left.
-                db.commit()
-                chunks = drop_revoked(db, context, chunks)
-                no_answer = _no_answer(*count_by_consent(db, context))
-            # After that check, so that no title of a withdrawn document is sent either.
-            titles = document_titles(db, context, chunks)
+        found = turn.find_saved(cache, version) if cache else Lookup(None)
+        evidence = None if found.answer else turn.find_evidence(model, chunks)
+        chunks = evidence.chunks if evidence else []
         usage = UsageLog(
             id=uuid.uuid4(),
             organization_id=context.organization_id,
@@ -289,7 +324,7 @@ def ask(
             provider=model.name,
             model=model.model,
             retrieval_ms=_milliseconds_since(started),
-            retrieved=[] if found.answer else [_retrieved(chunk) for chunk in chunks or []],
+            retrieved=[_retrieved(chunk) for chunk in chunks],
             cache_result=found.result,
             cache_similarity=found.similarity,
             route_reason=route.reason,
@@ -307,19 +342,23 @@ def ask(
             break
         if not chunks:
             usage.outcome = UsageOutcome.NO_EVIDENCE  # nothing to send, so nothing is sent
-            answer, citations = no_answer, []
+            answer, citations = evidence.no_answer, []
             break
 
         request = build_request(
-            question, chunks, is_external=is_external, command=command, titles=titles
+            question,
+            chunks,
+            is_external=turn.is_external,
+            command=command,
+            titles=evidence.titles,
         )
         # Both tries share one limit. The first must leave some time for the second.
         now = time.perf_counter()
         deadline = deadline or now + settings.llm_timeout_seconds
         seconds = (deadline - now) * (FIRST_TRY_SHARE if backup else 1)
         try:
-            if refused:
-                raise refused
+            if evidence.refused:
+                raise evidence.refused
             checked = _generate(
                 model, replace(request, timeout_seconds=max(seconds, 0.1)), usage, settings, chunks
             )
@@ -337,7 +376,7 @@ def ask(
             )
             fallback_from, model, backup = model.model, backup, None
             started = time.perf_counter()
-            if cache and current_documents() != documents:
+            if cache and turn.current_documents() != documents:
                 cache = None  # the passages found above no longer belong to one version
             continue
         # The test mode only quotes, so there is nothing to check.
@@ -347,7 +386,7 @@ def ask(
                 db, context, model, request, checked, usage, settings, chunks, seconds
             )
         usage.outcome = UsageOutcome.ANSWERED if checked else UsageOutcome.UNSUPPORTED
-        answer, cited = checked or (no_answer, [])
+        answer, cited = checked or (evidence.no_answer, [])
         citations = [make_reference(number, chunks[number - 1]) for number in cited]
         break
 
@@ -365,9 +404,14 @@ def ask(
         and not found.answer
         and usage.check_result != CheckResult.FAILED
     )
-    if cache and is_new and found.result != CacheResult.ERROR and current_documents() == documents:
+    if (
+        cache
+        and is_new
+        and found.result != CacheResult.ERROR
+        and turn.current_documents() == documents
+    ):
         saved = SavedAnswer(answer, citations)
-        cache.save(context.organization_id, version, question, embed(), saved)
+        cache.save(context.organization_id, version, question, turn.embed(), saved)
     return _views(db, context, messages)
 
 
