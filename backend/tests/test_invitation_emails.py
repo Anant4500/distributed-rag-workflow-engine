@@ -5,23 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.services.mailer import MailerError
 from tests.conftest import PASSWORD, secret_in
 
 pytestmark = pytest.mark.integration
-
-
-@pytest.fixture
-def sql(owner_engine):
-    def run(statement: str, **params):
-        with owner_engine.begin() as conn:
-            result = conn.execute(text(statement), params)
-            return result.mappings().all() if result.returns_rows else result.rowcount
-
-    return run
 
 
 @pytest.fixture

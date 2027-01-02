@@ -176,6 +176,19 @@ def clean_db(owner_engine: Engine) -> None:
         conn.execute(text("DELETE FROM users"))
 
 
+@pytest.fixture
+def sql(owner_engine: Engine) -> Callable:
+    """Run SQL as the owner of the tables, who sees all tenants. Returns the rows of a SELECT as
+    dictionaries, and otherwise how many rows were changed."""
+
+    def run(statement: str, **params):
+        with owner_engine.begin() as conn:
+            result = conn.execute(text(statement), params)
+            return result.mappings().all() if result.returns_rows else result.rowcount
+
+    return run
+
+
 PASSWORD = "correct-horse-battery"
 
 

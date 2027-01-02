@@ -1,23 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { answer, organization, problem, signedIn, tooWide, visitor } from './api.ts'
+import { answer, organization, problem, signedIn, TEST_MODE, tooWide, visitor } from './api.ts'
 
 const LARKFIELD = organization('o1', 'Larkfield', 'berry', 'owner')
 const GLOBEX = organization('o2', 'Globex', 'blue', 'member')
 const BERRY = 'rgb(125, 35, 80)'
 const BLUE = 'rgb(35, 88, 166)'
-
-const TEST_MODE = {
-  provider: 'fake',
-  model: 'fake',
-  second_provider: null,
-  second_model: null,
-  is_external: false,
-  is_free_tier: false,
-  searchable_documents: 14,
-  excluded_documents: 0,
-  commands: [],
-}
 
 async function inTwoOrganizations(page: Page) {
   await signedIn(page, [LARKFIELD, GLOBEX])

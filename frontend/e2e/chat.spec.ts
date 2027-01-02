@@ -1,22 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { answer, organization, problem, signedIn, tooWide } from './api.ts'
+import { answer, organization, problem, signedIn, TEST_MODE, tooWide } from './api.ts'
 
 const NOW = '2026-12-24T08:00:00Z'
 const CHAT = '/organizations/o1/chat'
 const API = '/organizations/o1/conversations'
 
-const TEST_MODE = {
-  provider: 'fake',
-  model: 'fake',
-  second_provider: null,
-  second_model: null,
-  is_external: false,
-  is_free_tier: false,
-  searchable_documents: 14,
-  excluded_documents: 0,
-  commands: ['compare', 'summarize', 'reason'],
-}
 const FREE_AI = { ...TEST_MODE, provider: 'gemini', second_provider: 'groq', is_external: true, is_free_tier: true }
 
 const source = (number: number, snippet: string | null, filename: string | null = 'leave.pdf') => ({

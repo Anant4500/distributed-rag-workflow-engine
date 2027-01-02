@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.main import create_app
@@ -16,16 +15,6 @@ pytestmark = pytest.mark.integration
 
 AUTH = "/api/v1/auth"
 NEW = "another-long-password"
-
-
-@pytest.fixture
-def sql(owner_engine):
-    def run(statement: str, **params):
-        with owner_engine.begin() as conn:
-            result = conn.execute(text(statement), params)
-            return result.mappings().all() if result.returns_rows else result.rowcount
-
-    return run
 
 
 @pytest.fixture

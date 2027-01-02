@@ -56,18 +56,6 @@ class ScriptedLLM:
 
 
 @pytest.fixture
-def sql(owner_engine):
-    """Run SQL as the owner, who sees all tenants."""
-
-    def run(statement: str, **params):
-        with owner_engine.begin() as conn:
-            result = conn.execute(text(statement), params)
-            return result.mappings().all() if result.returns_rows else result.rowcount
-
-    return run
-
-
-@pytest.fixture
 def sent(monkeypatch) -> list[tuple[UUID, UUID, UUID]]:
     """Queue messages sent so far, as (organization, user, run)."""
     messages: list[tuple[UUID, UUID, UUID]] = []

@@ -32,16 +32,6 @@ QUESTION = "How many days of paid leave do employees get every year?"
 
 
 @pytest.fixture
-def sql(owner_engine):
-    def run(statement: str, **params):
-        with owner_engine.begin() as conn:
-            result = conn.execute(text(statement), params)
-            return result.mappings().all() if result.returns_rows else result.rowcount
-
-    return run
-
-
-@pytest.fixture
 def use_llm(tenants):
     """Choose the model the API talks to. By default the app's own fake provider."""
     overrides = tenants.alice.http.app.dependency_overrides
