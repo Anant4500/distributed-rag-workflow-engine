@@ -6,6 +6,7 @@ import { Confirm } from '../../components/Confirm'
 import { fullDay } from '../../components/dates'
 import { Problem } from '../../components/fields'
 import { Icon } from '../../components/Icon'
+import { Loading } from '../../components/Loading'
 import { Switch } from '../../components/Switch'
 import { DocumentNote } from './DocumentStatus'
 import { formatSize } from './formatSize'
@@ -39,7 +40,7 @@ export function DocumentDetails({
   const { data: status } = useDocumentStatus(organizationId, documentId)
 
   if (error) return <Problem>{error.message}</Problem>
-  if (!document) return <p className="appears-late text-quiet">Loading…</p>
+  if (!document) return <Loading />
 
   const isReady = document.status === 'ready' && status?.status === 'ready'
   const seconds = isReady ? secondsBetween(status.started_at, status.completed_at) : null

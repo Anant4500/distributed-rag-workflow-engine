@@ -4,6 +4,7 @@ import { buttonLook } from '../components/buttonLook'
 import { Columns, SidePanel } from '../components/Columns'
 import { Problem } from '../components/fields'
 import { Icon } from '../components/Icon'
+import { Loading } from '../components/Loading'
 import { Sheet } from '../components/Modal'
 import { useIsWide } from '../components/useIsWide'
 import { useAuth } from '../features/auth/AuthContext'
@@ -34,7 +35,7 @@ export function OrganizationsPage() {
         {error ? (
           <Problem>{error.message}</Problem>
         ) : (
-          <p className="appears-late text-quiet">Loading…</p>
+          <Loading />
         )}
       </Page>
     )

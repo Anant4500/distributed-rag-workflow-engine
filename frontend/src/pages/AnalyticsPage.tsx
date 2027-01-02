@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 
 import { Columns, SidePanel } from '../components/Columns'
 import { Problem } from '../components/fields'
+import { Loading } from '../components/Loading'
 import { Segments } from '../components/Segments'
 import { useIsWide } from '../components/useIsWide'
 import { KeyFigures, Reasons, ReusedAnswers, Speed } from '../features/analytics/Answers'
@@ -47,7 +48,7 @@ function Dashboard({ organizationId }: { organizationId: string }) {
         {error ? (
           <Problem>{error.message}</Problem>
         ) : (
-          <p className="appears-late text-quiet">Loading…</p>
+          <Loading />
         )}
       </Page>
     )

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef } from 'react'
 
 import type { Schema } from '../api/client'
 
-export type Citation = Schema<'CitationResponse'>
+type Citation = Schema<'CitationResponse'>
 
 type Piece = { text: string; sources: number[] }
 

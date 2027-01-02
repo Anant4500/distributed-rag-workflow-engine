@@ -16,7 +16,7 @@ export const api = createClient<paths>({ baseUrl, credentials: 'include', fetch:
 export type Schema<Name extends keyof components['schemas']> = components['schemas'][Name]
 
 /** Turn any API error body into a sentence for the user. */
-export function errorMessage(error: unknown): string {
+function errorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'detail' in error) {
     const { detail } = error
     if (typeof detail === 'string') return detail

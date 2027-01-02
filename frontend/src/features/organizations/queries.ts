@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useParams } from 'react-router'
 
 import { api, type Schema, unwrap } from '../../api/client'
 import type { Color } from '../../colors'
@@ -21,6 +22,13 @@ export function useOrganizations(refetchInterval: number | false = false) {
     queryFn: async () => unwrap(await api.GET('/api/v1/organizations')),
     refetchInterval,
   })
+}
+
+/** The one in the address. `RequireOrganization` shows its pages only to people who are in it. */
+export function useCurrentOrganization() {
+  const { organizationId } = useParams()
+  const { data: organizations } = useOrganizations()
+  return organizations?.find(({ id }) => id === organizationId)
 }
 
 export function useCreateOrganization() {

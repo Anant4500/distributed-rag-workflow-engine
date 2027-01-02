@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 
 import { MainButton, Problem } from '../../components/fields'
+import { Loading } from '../../components/Loading'
 import { Page } from '../frame/Page'
 import { useAuth } from './AuthContext'
 
@@ -15,7 +16,7 @@ export function RequireAuth() {
   if (status === 'loading') {
     return (
       <Page>
-        <p className="appears-late text-quiet">Loading…</p>
+        <Loading />
       </Page>
     )
   }

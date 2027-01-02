@@ -6,6 +6,7 @@ import { Columns, SidePanel } from '../components/Columns'
 import { dayOf } from '../components/dates'
 import { Problem } from '../components/fields'
 import { Icon } from '../components/Icon'
+import { Loading } from '../components/Loading'
 import { useIsWide } from '../components/useIsWide'
 import { useLater } from '../components/useLater'
 import { DocumentDetails } from '../features/documents/DocumentDetails'
@@ -20,16 +21,15 @@ import { WhoAddsDocuments } from '../features/documents/WhoAddsDocuments'
 import { ActionButton } from '../features/frame/actions'
 import { Page } from '../features/frame/Page'
 import { PART } from '../features/organizations/headings'
-import { type Organization, useOrganizations } from '../features/organizations/queries'
+import { type Organization, useCurrentOrganization } from '../features/organizations/queries'
 import { isAtLeast } from '../features/organizations/roles'
 
 export function DocumentsPage() {
-  const { organizationId, documentId } = useParams()
-  const { data: organizations } = useOrganizations()
-  const organization = organizations?.find(({ id }) => id === organizationId)
+  const { documentId } = useParams()
+  const organization = useCurrentOrganization()
   if (!organization) return null // `RequireOrganization` has checked it
   // `key` resets the search when switching the organization.
-  return <Documents key={organizationId} organization={organization} documentId={documentId} />
+  return <Documents key={organization.id} organization={organization} documentId={documentId} />
 }
 
 /**
@@ -130,7 +130,7 @@ function Documents({
         </label>
         <UploadList />
         {error && <Problem>{error.message}</Problem>}
-        {isPending && <p className="appears-late text-quiet">Loading…</p>}
+        {isPending && <Loading />}
         {isEmpty && (
           <div className="py-3 text-quiet">
             <p className="mb-4">There are no documents yet.</p>

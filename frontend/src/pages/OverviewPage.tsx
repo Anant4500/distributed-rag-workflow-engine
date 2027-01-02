@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { buttonLook } from '../components/buttonLook'
 import { Columns, SidePanel } from '../components/Columns'
@@ -7,6 +7,7 @@ import { dayOf } from '../components/dates'
 import { Problem } from '../components/fields'
 import { Icon } from '../components/Icon'
 import { initial } from '../components/initial'
+import { Loading } from '../components/Loading'
 import { useIsWide } from '../components/useIsWide'
 import { type Conversation, useAIInfo, useConversations } from '../features/chat/queries'
 import { FreeAIWarning, QuestionForm } from '../features/chat/QuestionForm'
@@ -18,7 +19,7 @@ import { ActionButton, ActionLink } from '../features/frame/actions'
 import { Page } from '../features/frame/Page'
 import { CodeBox } from '../features/organizations/CodeBox'
 import { useJoining, useWaiting } from '../features/organizations/joining'
-import { type Organization, useOrganizations } from '../features/organizations/queries'
+import { type Organization, useCurrentOrganization, useOrganizations } from '../features/organizations/queries'
 import { isAtLeast } from '../features/organizations/roles'
 import { runTitle } from '../features/workflows/labels'
 import { isUnfinished, type Run, useRuns } from '../features/workflows/queries'
@@ -30,12 +31,10 @@ const LINK =
   'rounded-sm font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
 export function OverviewPage() {
-  const { organizationId } = useParams()
-  const { data: organizations } = useOrganizations()
-  const organization = organizations?.find(({ id }) => id === organizationId)
+  const organization = useCurrentOrganization()
   if (!organization) return null // `RequireOrganization` has checked it
   // `key` empties the question box when switching the organization.
-  return <Overview key={organizationId} organization={organization} />
+  return <Overview key={organization.id} organization={organization} />
 }
 
 /** Where people arrive in an organization. A new one shows how to begin. */
@@ -54,7 +53,7 @@ function Overview({ organization }: { organization: Organization }) {
         {error ? (
           <Problem>{error.message}</Problem>
         ) : (
-          <p className="appears-late text-quiet">Loading…</p>
+          <Loading />
         )}
       </Page>
     )

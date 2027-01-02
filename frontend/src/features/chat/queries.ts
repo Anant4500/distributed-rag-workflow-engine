@@ -12,12 +12,15 @@ const CONVERSATION_PATH =
 const MESSAGES_PATH =
   '/api/v1/organizations/{organization_id}/conversations/{conversation_id}/messages'
 
+/** Documents change it as well: it counts those that a question may use. */
+export const aiInfoKey = (organizationId: string) => ['organizations', organizationId, 'ai-info']
+
 const chatKey = (organizationId: string) => ['organizations', organizationId, 'conversations']
 
 /** Which model answers, and how many documents it may use. */
 export function useAIInfo(organizationId: string) {
   return useQuery({
-    queryKey: ['organizations', organizationId, 'ai-info'],
+    queryKey: aiInfoKey(organizationId),
     queryFn: async () =>
       unwrap(
         await api.GET('/api/v1/organizations/{organization_id}/ai-info', {
