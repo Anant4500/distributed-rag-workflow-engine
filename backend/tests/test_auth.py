@@ -1,11 +1,17 @@
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import UTC, datetime, timedelta
+from time import sleep
 from uuid import uuid4
 
 import jwt
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.core.config import get_settings
+from app.security import passwords
+from app.security.passwords import hash_password
+from app.services import auth
 from tests.conftest import PASSWORD
 
 pytestmark = pytest.mark.integration
@@ -156,3 +162,118 @@ def test_refresh_tokens_are_stored_hashed(new_user, owner_engine) -> None:
     with owner_engine.connect() as conn:
         stored = conn.execute(text("SELECT token_hash FROM refresh_tokens")).scalar_one()
     assert stored != alice.http.cookies["refresh_token"]
+
+
+# --- A new password ends every session ------------------------------------------------------------
+
+NEW_PASSWORD = "another-long-password"
+
+
+def _change_password(user, **kwargs) -> int:
+    body = {"current_password": PASSWORD, "new_password": NEW_PASSWORD}
+    return user.http.post(f"{AUTH}/password", json=body, **kwargs).status_code
+
+
+def _second_browser(user) -> TestClient:
+    """Somebody who knows the password, or has copied the cookie."""
+    http = TestClient(user.http.app)
+    body = {"email": user.email, "password": PASSWORD}
+    assert http.post(f"{AUTH}/login", json=body).status_code == 200
+    return http
+
+
+def test_a_session_that_is_renewed_during_a_password_change_ends_too(new_user, monkeypatch) -> None:
+    alice = new_user("alice")
+    thief = _second_browser(alice)
+    issue, changes = auth._issue, []
+
+    with ThreadPoolExecutor(1) as pool:
+
+        def slow_issue(*args, **kwargs):
+            """The thief's old token is checked. Now, before the new one is stored, Alice changes
+            her password: it must wait, or end the new session as well."""
+            monkeypatch.setattr(auth, "_issue", issue)
+            changes.append(pool.submit(_change_password, alice))
+            wait(changes, timeout=1)
+            return issue(*args, **kwargs)
+
+        monkeypatch.setattr(auth, "_issue", slow_issue)
+        thief.post(f"{AUTH}/refresh")
+        assert changes[0].result(timeout=20) == 200
+    assert thief.post(f"{AUTH}/refresh").status_code == 401
+    assert alice.http.post(f"{AUTH}/refresh").status_code == 200
+
+
+def test_the_old_password_opens_no_session_during_a_password_change(new_user, monkeypatch) -> None:
+    alice = new_user("alice")
+    verify = auth.verify_password
+
+    def slow_verify(password_hash, password):
+        """The old password was right a moment ago. Before the session begins, it is changed."""
+        monkeypatch.setattr(auth, "verify_password", verify)
+        is_right = verify(password_hash, password)
+        assert _change_password(alice) == 200
+        return is_right
+
+    monkeypatch.setattr(auth, "verify_password", slow_verify)
+    thief = TestClient(alice.http.app)
+    body = {"email": alice.email, "password": PASSWORD}
+    response = thief.post(f"{AUTH}/login", json=body)
+    assert (response.status_code, response.json()["code"]) == (401, "invalid_credentials")
+    assert thief.post(f"{AUTH}/refresh").status_code == 401
+    assert alice.http.post(f"{AUTH}/refresh").status_code == 200
+
+
+def test_a_reset_wins_over_a_change_with_the_old_password(new_user, sql, monkeypatch) -> None:
+    """Somebody knows the old password, and is signed in. Meanwhile, its owner resets it."""
+    alice = new_user("alice")
+    verify = auth.verify_password
+
+    def slow_verify(password_hash, password):
+        monkeypatch.setattr(auth, "verify_password", verify)
+        is_right = verify(password_hash, password)
+        sql("UPDATE users SET password_hash = :new", new=hash_password("chosen-by-the-owner"))
+        return is_right
+
+    monkeypatch.setattr(auth, "verify_password", slow_verify)
+    assert _change_password(alice) == 403
+    body = {"email": alice.email, "password": "chosen-by-the-owner"}
+    assert TestClient(alice.http.app).post(f"{AUTH}/login", json=body).status_code == 200
+
+
+def test_a_session_that_is_renewed_while_signing_out_ends_too(new_user, monkeypatch) -> None:
+    alice = new_user("alice")
+    copied = {"Cookie": f"refresh_token={alice.http.cookies['refresh_token']}"}
+    thief = TestClient(alice.http.app)
+    issue, sign_outs = auth._issue, []
+
+    with ThreadPoolExecutor(1) as pool:
+
+        def slow_issue(*args, **kwargs):
+            monkeypatch.setattr(auth, "_issue", issue)
+            sign_outs.append(pool.submit(alice.http.post, f"{AUTH}/logout"))
+            wait(sign_outs, timeout=1)
+            return issue(*args, **kwargs)
+
+        monkeypatch.setattr(auth, "_issue", slow_issue)
+        assert thief.post(f"{AUTH}/refresh", headers=copied).status_code == 200
+        assert sign_outs[0].result(timeout=20).status_code == 204
+    assert thief.post(f"{AUTH}/refresh").status_code == 401
+
+
+def test_only_one_password_is_calculated_at_a_time(monkeypatch) -> None:
+    """Each needs 64 MB, so many at the same moment would use up the memory of the server."""
+    now = most = 0
+
+    class SlowHasher:
+        def verify(self, *_args):
+            nonlocal now, most
+            now += 1
+            most = max(most, now)
+            sleep(0.01)
+            now -= 1
+
+    monkeypatch.setattr(passwords, "_hasher", SlowHasher())
+    with ThreadPoolExecutor(20) as pool:
+        assert all(pool.map(lambda _: passwords.verify_password("hash", "password"), range(20)))
+    assert most == 1

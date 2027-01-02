@@ -6,6 +6,9 @@ login session (the token "family") is revoked and the user must sign in again.
 
 Exception: two browser tabs can refresh at the same instant with the same cookie. A reuse within
 a few seconds is therefore treated as that race and not as theft.
+
+Whatever begins, renews or ends sessions first locks the person (`_lock_person`). Otherwise a
+session that begins at the same moment as a password change would not be seen by it, and survive it.
 """
 
 import logging
@@ -54,19 +57,35 @@ def register_user(db: Session, name: str, email: str, password: str) -> User:
     return user
 
 
+def _lock_person(db: Session, user: User) -> bool:
+    """Lock somebody until the end of the transaction, before any of their tokens. Returns whether
+    their password is still the one that was read before.
+
+    Checking a password takes a while on purpose. In this time, it can be changed.
+    """
+    known = user.password_hash
+    db.refresh(user, with_for_update={"key_share": True})
+    return user.is_active and user.password_hash == known
+
+
+def _login_failed(user: User | None) -> UnauthorizedError:
+    logger.warning("login failed", extra={"user_id": user.id if user else None})
+    # One message for every case, so it does not reveal whether the email exists.
+    return UnauthorizedError("invalid_credentials", "Incorrect email or password.")
+
+
 def authenticate(db: Session, email: str, password: str) -> User:
     user = db.scalar(select(User).where(User.email == email.lower()))
     password_ok = verify_password(user.password_hash if user else None, password)
     if user is None or not password_ok or not user.is_active:
-        logger.warning("login failed", extra={"user_id": user.id if user else None})
-        # One message for every case, so it does not reveal whether the email exists.
-        raise UnauthorizedError("invalid_credentials", "Incorrect email or password.")
+        raise _login_failed(user)
     return user
 
 
 def change_password(db: Session, user: User, current: str, new: str) -> None:
     """Set a new password and end every session, also those of somebody who knew the old one."""
-    if not verify_password(user.password_hash, current):
+    is_right = verify_password(user.password_hash, current)
+    if not _lock_person(db, user) or not is_right:
         logger.warning("password change refused", extra={"user_id": user.id})
         # Not 401: that would mean that the session has expired.
         raise ForbiddenError("wrong_password", "The current password is not right.")
@@ -79,7 +98,8 @@ def change_password(db: Session, user: User, current: str, new: str) -> None:
 
 
 def set_password(db: Session, user: User, new: str) -> Email | None:
-    """In the caller's transaction, which must have the context of this person. All sessions end.
+    """In the caller's transaction, which must have the context of this person, and has locked them.
+    All sessions end.
 
     Returns the email that tells them. If it was somebody else, they learn it from that.
     """
@@ -117,7 +137,13 @@ def _issue(db: Session, settings: Settings, user_id: uuid.UUID, family_id: uuid.
 
 
 def start_session(db: Session, settings: Settings, user: User) -> str:
-    """Create the first refresh token of a new login and return it (the only time it is seen)."""
+    """Create the first refresh token of a new login and return it (the only time it is seen).
+
+    `user` must be as it was when the password was checked, and not loaded again since.
+    """
+    if not _lock_person(db, user):
+        db.rollback()
+        raise _login_failed(user)
     db.execute(
         delete(RefreshToken).where(
             RefreshToken.user_id == user.id, RefreshToken.expires_at < datetime.now(UTC)
@@ -136,15 +162,28 @@ def _revoke_family(db: Session, family_id: uuid.UUID) -> None:
     )
 
 
+def _lock_owner(db: Session, token: str | None) -> User | None:
+    """The person whom a refresh token belongs to, locked. None if nobody has this token."""
+    if not token:
+        return None
+    user = db.scalar(
+        select(User)
+        .join(RefreshToken, RefreshToken.user_id == User.id)
+        .where(RefreshToken.token_hash == hash_secret(token))
+    )
+    if user is not None:
+        _lock_person(db, user)
+    return user
+
+
 def rotate_session(db: Session, settings: Settings, token: str | None) -> tuple[User, str]:
     """Exchange a refresh token for a new one. Returns the user and the new token."""
     invalid = UnauthorizedError("invalid_refresh_token", "Please sign in again.")
-    if not token:
+    user = _lock_owner(db, token)
+    if user is None or not user.is_active:
         raise invalid
-    # FOR UPDATE: if the same token arrives twice at once, the second waits for the first.
-    stored = db.scalar(
-        select(RefreshToken).where(RefreshToken.token_hash == hash_secret(token)).with_for_update()
-    )
+    # If the same token arrives twice at once, the second has waited for the first.
+    stored = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_secret(token)))
     now = datetime.now(UTC)
     if stored is None or stored.revoked_at is not None or stored.expires_at <= now:
         raise invalid
@@ -152,9 +191,6 @@ def rotate_session(db: Session, settings: Settings, token: str | None) -> tuple[
         _revoke_family(db, stored.family_id)
         db.commit()
         logger.warning("refresh token reuse: session revoked", extra={"user_id": stored.user_id})
-        raise invalid
-    user = db.get(User, stored.user_id)
-    if user is None or not user.is_active:
         raise invalid
     if stored.used_at is None:
         stored.used_at = now
@@ -165,7 +201,7 @@ def rotate_session(db: Session, settings: Settings, token: str | None) -> tuple[
 
 def end_session(db: Session, token: str | None) -> None:
     """Log out: revoke this login session. Unknown tokens are ignored."""
-    if not token:
+    if not token or _lock_owner(db, token) is None:
         return
     family_id = db.scalar(
         select(RefreshToken.family_id).where(RefreshToken.token_hash == hash_secret(token))
