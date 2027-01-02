@@ -5,14 +5,17 @@ Each query names the organization, and row-level security limits it again.
 """
 
 from datetime import UTC, date, datetime, time, timedelta, timezone
+from typing import Any
 
 from sqlalchemy import (
     CTE,
     ColumnElement,
     Date,
+    Select,
     and_,
     case,
     cast,
+    collate,
     func,
     literal,
     not_,
@@ -67,13 +70,23 @@ def read_analytics(
     since = datetime.combine(first_day, time.min, tzinfo=clock)
 
     questions = _questions(context, since)
-    per_day = _outcomes_per_day(db, questions, timedelta(minutes=utc_offset_minutes))
+    found = _run_together(
+        db,
+        days=_outcomes_per_day(questions, timedelta(minutes=utc_offset_minutes)),
+        real_ai=_question_numbers(questions, is_test=False),
+        real_ai_failures=_failures(questions, is_test=False),
+        test_mode=_question_numbers(questions, is_test=True),
+        test_mode_failures=_failures(questions, is_test=True),
+    )
+    per_day = {
+        (date.fromisoformat(row["day"]), row["is_test"]): _outcomes(row) for row in found["days"]
+    }
     calendar = [first_day + timedelta(days=n) for n in range(days)]
     return AnalyticsResponse(
         first_day=first_day,
         last_day=last_day,
-        real_ai=_question_stats(db, questions, is_test=False),
-        test_mode=_question_stats(db, questions, is_test=True),
+        real_ai=_question_stats(*found["real_ai"], found["real_ai_failures"]),
+        test_mode=_question_stats(*found["test_mode"], found["test_mode_failures"]),
         days=[
             Day(
                 day=day,
@@ -98,10 +111,12 @@ def _questions(context: OrgContext, since: datetime) -> CTE:
     did wait for it.
 
     `lead` and `lag` look at the next and the previous row of the same request. So the table is read
-    once, however many questions there are.
+    once, however many questions there are. But all of them are sorted for that, which takes longer
+    than everything else. So this is calculated only once (`_run_together`), and in the order of the
+    plain bytes ("C"), which is twice as fast as the order of a dictionary.
     """
     log = UsageLog
-    request = {"partition_by": log.request_id, "order_by": log.created_at}
+    request = {"partition_by": collate(log.request_id, "C"), "order_by": log.created_at}
     first_try_ms = log.retrieval_ms + func.coalesce(log.model_ms, 0)
     rows = (
         select(
@@ -146,7 +161,20 @@ def _questions(context: OrgContext, since: datetime) -> CTE:
         # "is not true", because a comparison with a missing next row is neither true nor false.
         .where(rows.c.backup_took_over.is_not(true()))
         .cte("questions")
+        .prefix_with("MATERIALIZED")
     )
+
+
+def _run_together(db: Session, **queries: Select) -> dict[str, list[dict[str, Any]]]:
+    """Run several queries as one statement, so that the database calculates what they have in
+    common only once. Returns the rows of each, as JSON."""
+    columns = []
+    for name, query in queries.items():
+        rows = query.subquery()
+        as_json = func.jsonb_agg(func.to_jsonb(rows.table_valued()))
+        columns.append(select(as_json).scalar_subquery().label(name))
+    result = db.execute(select(*columns)).mappings().one()
+    return {name: rows or [] for name, rows in result.items()}
 
 
 def _count_outcomes(questions: CTE) -> list[ColumnElement[int]]:
@@ -159,68 +187,72 @@ def _count_outcomes(questions: CTE) -> list[ColumnElement[int]]:
     ]
 
 
-def _outcomes_per_day(
-    db: Session, questions: CTE, utc_offset: timedelta
-) -> dict[tuple[date, bool], Outcomes]:
-    day = cast(func.timezone(utc_offset, questions.c.created_at), Date)
-    rows = db.execute(
-        select(day, questions.c.is_test, *_count_outcomes(questions)).group_by(
-            day, questions.c.is_test
-        )
+def _outcomes(row: dict[str, Any]) -> Outcomes:
+    return Outcomes(answered=row["answered"], not_found=row["not_found"], failed=row["failed"])
+
+
+def _outcomes_per_day(questions: CTE, utc_offset: timedelta) -> Select:
+    # Added, and not given as a time zone: PostgreSQL refuses negative ones, as west of London.
+    day = cast(func.timezone("UTC", questions.c.created_at) + utc_offset, Date).label("day")
+    return select(day, questions.c.is_test, *_count_outcomes(questions)).group_by(
+        day, questions.c.is_test
     )
-    return {
-        (row[0], row[1]): Outcomes(
-            answered=row.answered, not_found=row.not_found, failed=row.failed
-        )
-        for row in rows
-    }
 
 
-def _question_stats(db: Session, questions: CTE, *, is_test: bool) -> QuestionStats:
+def _failures(questions: CTE, *, is_test: bool) -> Select:
+    q = questions.c
+    return _count_reasons(q.error_code, q.outcome == UsageOutcome.ERROR, q.is_test == is_test)
+
+
+def _question_numbers(questions: CTE, *, is_test: bool) -> Select:
+    """Always one row, also without any question."""
     q = questions.c
     succeeded = q.outcome != UsageOutcome.ERROR
     # After a first try that failed, a model was asked even if the backup found a saved answer.
     is_new = and_(succeeded, q.asked_model | q.by_backup)
     is_reused = and_(q.cache_result.in_(REUSED), not_(q.by_backup))
-    row = db.execute(
-        select(
-            func.count().label("questions"),
-            *_count_outcomes(questions),
-            func.count().filter(is_new).label("new"),
-            _median(q.total_ms, is_new).label("new_median"),
-            _p95(q.total_ms, is_new).label("new_p95"),
-            func.count().filter(is_reused).label("reused"),
-            _median(q.total_ms, is_reused).label("reused_median"),
-            _p95(q.total_ms, is_reused).label("reused_p95"),
-            *(
-                func.count().filter(q.cache_result == result).label(f"cache_{result}")
-                for result in CacheResult
-            ),
-            func.count().filter(q.by_backup).label("by_backup"),
-            func.count()
-            .filter(q.by_backup, q.outcome == UsageOutcome.ANSWERED)
-            .label("answered_by_backup"),
-        ).where(q.is_test == is_test)
-    ).one()
+    return select(
+        func.count().label("questions"),
+        *_count_outcomes(questions),
+        func.count().filter(is_new).label("new"),
+        _median(q.total_ms, is_new).label("new_median"),
+        _p95(q.total_ms, is_new).label("new_p95"),
+        func.count().filter(is_reused).label("reused"),
+        _median(q.total_ms, is_reused).label("reused_median"),
+        _p95(q.total_ms, is_reused).label("reused_p95"),
+        *(
+            func.count().filter(q.cache_result == result).label(f"cache_{result}")
+            for result in CacheResult
+        ),
+        func.count().filter(q.by_backup).label("by_backup"),
+        func.count()
+        .filter(q.by_backup, q.outcome == UsageOutcome.ANSWERED)
+        .label("answered_by_backup"),
+    ).where(q.is_test == is_test)
+
+
+def _question_stats(row: dict[str, Any], failures: list[dict[str, Any]]) -> QuestionStats:
     return QuestionStats(
-        questions=row.questions,
-        outcomes=Outcomes(answered=row.answered, not_found=row.not_found, failed=row.failed),
-        failures=_reasons(db, q.error_code, q.outcome == UsageOutcome.ERROR, q.is_test == is_test),
+        questions=row["questions"],
+        outcomes=_outcomes(row),
+        failures=[Reason(**failure) for failure in failures],
         new_answers=Times(
-            count=row.new, median_ms=_rounded(row.new_median), p95_ms=_rounded(row.new_p95)
+            count=row["new"],
+            median_ms=_rounded(row["new_median"]),
+            p95_ms=_rounded(row["new_p95"]),
         ),
         reused_answers=Times(
-            count=row.reused,
-            median_ms=_rounded(row.reused_median),
-            p95_ms=_rounded(row.reused_p95),
+            count=row["reused"],
+            median_ms=_rounded(row["reused_median"]),
+            p95_ms=_rounded(row["reused_p95"]),
         ),
         reuse=Reuse(
-            looked_up=row.cache_exact + row.cache_semantic + row.cache_miss,
-            exact=row.cache_exact,
-            semantic=row.cache_semantic,
-            unavailable=row.cache_error,
+            looked_up=row["cache_exact"] + row["cache_semantic"] + row["cache_miss"],
+            exact=row["cache_exact"],
+            semantic=row["cache_semantic"],
+            unavailable=row["cache_error"],
         ),
-        backup=Backup(questions=row.by_backup, answered=row.answered_by_backup),
+        backup=Backup(questions=row["by_backup"], answered=row["answered_by_backup"]),
     )
 
 
@@ -317,7 +349,12 @@ def _processing_stats(db: Session, context: OrgContext, since: datetime) -> Proc
         succeeded=row.succeeded,
         failed=row.failed,
         unfinished=row.unfinished,
-        failures=_reasons(db, job.error_code, job.status == JobStatus.FAILED, in_period),
+        failures=[
+            Reason(code=reason.code, count=reason.count)
+            for reason in db.execute(
+                _count_reasons(job.error_code, job.status == JobStatus.FAILED, in_period)
+            )
+        ],
         median_seconds=_seconds(row.median),
         p95_seconds=_seconds(row.p95),
     )
@@ -337,14 +374,14 @@ def _p95(value, condition) -> ColumnElement[float | None]:
     return func.percentile_disc(0.95).within_group(case((condition, value), else_=None))
 
 
-def _reasons(db: Session, code, *conditions) -> list[Reason]:
-    rows = db.execute(
-        select(func.coalesce(code, "unknown"), func.count())
+def _count_reasons(code, *conditions) -> Select:
+    """The most frequent first."""
+    return (
+        select(func.coalesce(code, "unknown").label("code"), func.count().label("count"))
         .where(*conditions)
         .group_by(code)
         .order_by(func.count().desc(), code)
     )
-    return [Reason(code=name, count=count) for name, count in rows]
 
 
 def _rounded(value: float | None) -> int | None:

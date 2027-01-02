@@ -74,8 +74,10 @@ const key = (organizationId: string, name: string) => ['organizations', organiza
 export const isOnItsWay = ({ email_status }: Invitation) =>
   email_status === 'queued' || email_status === 'sending'
 
-export function useJoining(organizationId: string) {
+/** `enabled`: not for members, whom the server refuses. */
+export function useJoining(organizationId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: key(organizationId, 'joining'),
     queryFn: async () =>
       unwrap(await api.GET(JOINING_PATH, { params: { path: { organization_id: organizationId } } })),
@@ -83,8 +85,9 @@ export function useJoining(organizationId: string) {
   })
 }
 
-export function useInvitations(organizationId: string) {
+export function useInvitations(organizationId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: key(organizationId, 'invitations'),
     queryFn: async () =>
       unwrap(
@@ -96,8 +99,9 @@ export function useInvitations(organizationId: string) {
   })
 }
 
-export function useWaiting(organizationId: string) {
+export function useWaiting(organizationId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: key(organizationId, 'join-requests'),
     queryFn: async () =>
       unwrap(

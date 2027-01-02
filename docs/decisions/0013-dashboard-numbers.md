@@ -51,7 +51,7 @@ with a program for the common kinds of color blindness.
 
 - The numbers are always up to date, but calculated again for each visit. With 45,000 invented questions in 90 days, that
   view took about 0.5 seconds (a single run on a laptop). A first version compared each row with all others and had not finished
-  after two minutes. Now the rows are read once, with window functions. With far more questions, daily sums would have to be stored.
+  after two minutes. Now the rows are read once, with window functions. Since January 2027, all numbers about questions come from one query, so that the rows are also sorted only once: 0.4 instead of 1.2 seconds for 60,000 questions ([measured](../benchmarks/speed.md)). With far more questions, daily sums would have to be stored.
 - Deleting a document also deletes its jobs, so its processing disappears from the numbers. Questions stay.
 - The time is measured inside the app, without network and login. The processing time of documents includes waiting for a worker.
 - One difference to UTC is used for the whole period: days before a change to or from summer time are one hour off.

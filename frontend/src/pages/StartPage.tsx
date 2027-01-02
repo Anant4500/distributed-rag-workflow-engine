@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { useAuth } from '../features/auth/AuthContext'
+import { wasSignedIn } from '../features/auth/signedInBefore'
 import { HomePage } from './HomePage'
 import { WelcomePage } from './WelcomePage'
 
@@ -10,6 +11,7 @@ const TRY_AGAIN_AFTER = 5_000
 export function StartPage() {
   const { status, retry } = useAuth()
   const [isFirstTry, setIsFirstTry] = useState(true)
+  const [mayBeSignedIn] = useState(wasSignedIn)
 
   // The server may only be starting. Until it answers, nobody knows who is signed in.
   useEffect(() => {
@@ -22,9 +24,9 @@ export function StartPage() {
   }, [status, retry])
 
   if (status === 'signed-in') return <HomePage />
-  // Visitors do not have to wait for a slow server, and others do not see this page for a moment.
+  // Visitors see this page at once. Others wait a moment, so that it does not appear only to disappear.
   return (
-    <div className={status === 'loading' && isFirstTry ? 'appears-late' : undefined}>
+    <div className={status === 'loading' && isFirstTry && mayBeSignedIn ? 'appears-late' : undefined}>
       <WelcomePage />
     </div>
   )

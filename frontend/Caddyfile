@@ -20,6 +20,10 @@ http://{$SITE_ADDRESS} {
 	# --- The API. It sends its own security headers: backend/app/core/security_headers.py ---
 	@api path /api/* /health /ready
 	handle @api {
+		# A long chat gets three to eight times smaller. Only answers to GET: everything secret, such as a token or the link
+		# of an invitation, is an answer to POST.
+		@reading method GET
+		encode @reading zstd gzip
 		reverse_proxy api:8000 {
 			# While a new version starts, people wait a moment instead of seeing an error.
 			lb_try_duration 15s

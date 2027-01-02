@@ -5,9 +5,10 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from app.db.session import tenant_session
+from app.db.session import get_engine, tenant_session
 from app.models import Document, IngestionJob, JobStatus, Role, UsageLog, WorkflowStep
 from app.security.dependencies import OrgContext
 from app.services.analytics import read_analytics
@@ -233,6 +234,33 @@ def test_days_follow_the_clock_of_the_reader(tenants, add) -> None:
 
     assert day_of_question(0) == [date(2026, 12, 22)]
     assert day_of_question(330) == [date(2026, 12, 23)]
+
+
+@pytest.mark.parametrize(
+    ("offset", "day"), [(-60, 22), (-300, 22), (-480, 22), (-840, 22), (0, 23), (840, 23)]
+)
+def test_days_west_of_london(tenants, add, offset, day) -> None:
+    """Half past midnight in London is still the day before in America."""
+    add(_asked(tenants.org_a, created_at=datetime(2026, 12, 23, 0, 30, tzinfo=UTC)))
+    days = _read(tenants.org_a, offset=offset)["days"]
+    assert [d["day"] for d in days if d["real_ai"]["answered"]] == [date(2026, 12, day)]
+
+
+def test_all_questions_are_sorted_only_once(tenants, busy) -> None:
+    """That takes longer than everything else, so each number must not do it again."""
+    statements = []
+
+    def remember(_connection, _cursor, statement, *_) -> None:
+        statements.append(statement)
+
+    event.listen(get_engine(), "before_cursor_execute", remember)
+    try:
+        _read(tenants.org_a, now=datetime.now(UTC))
+    finally:
+        event.remove(get_engine(), "before_cursor_execute", remember)
+    sorting = [statement for statement in statements if "PARTITION BY" in statement]
+    assert len(sorting) == 1
+    assert "questions AS MATERIALIZED" in sorting[0]
 
 
 def test_the_period(tenants, add) -> None:

@@ -10,6 +10,7 @@
 """
 
 import argparse
+import gzip
 import http.client
 import json
 import re
@@ -144,6 +145,8 @@ def check_everything(site: Site) -> None:
     signed_in = ask("POST", "/auth/login", account)
     cookie = signed_in.headers.get("set-cookie", "")
     check(all(word in cookie.lower() for word in ("secure", "httponly", "samesite")), "the cookie is only for https", cookie.split(";")[1:])
+    secret = ask("POST", "/auth/login", account, **{"Accept-Encoding": "gzip"})
+    check(secret.status == 200 and "content-encoding" not in secret.headers, "answers with a secret are not compressed", secret.headers)
     access["Authorization"] = f"Bearer {signed_in.json()['access_token']}"
 
     organization = ask("POST", "/organizations", {"name": f"Rehearsal {run}"})
@@ -171,6 +174,10 @@ def check_everything(site: Site) -> None:
     chat = ask("POST", f"{home}/conversations", {"title": "Vacation"})
     answer = ask("POST", f"{home}/conversations/{chat.json()['id']}/messages", {"question": "How many days of paid vacation do employees get?"})
     check(b"27 days" in answer.body and b"citations" in answer.body, "a question is answered from the document", answer.body)
+    messages = f"{home}/conversations/{chat.json()['id']}/messages"
+    whole = ask("GET", messages)
+    small = ask("GET", messages, **{"Accept-Encoding": "gzip"})
+    check(gzip.decompress(small.body) == whole.body, "a chat is compressed on its way", small.headers)
 
     link = ask("POST", f"{document}/download").json()["url"]
     parts = urlsplit(link)
