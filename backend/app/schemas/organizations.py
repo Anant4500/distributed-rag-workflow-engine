@@ -1,14 +1,14 @@
 import uuid
 from datetime import datetime
-from typing import Annotated
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel
 
 from app.models import Color, MembershipStatus, Role
+from app.schemas.names import OrganizationName
 
 
 class OrganizationCreate(BaseModel):
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    name: OrganizationName
 
 
 class OrganizationUpdate(BaseModel):

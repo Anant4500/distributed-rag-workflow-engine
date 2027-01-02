@@ -20,6 +20,10 @@
   copy, so the whole login session is revoked. Reuse within 10 seconds is allowed, because two
   browser tabs can legitimately refresh at the same moment.
 
+- **One after the other:** signing in, renewing, signing out and choosing a password first lock the
+  person. Since January 2027: before, a session that was renewed at the same moment as a password
+  change could survive it.
+
 ## Alternatives
 
 - *Tokens in localStorage:* simpler, but any injected script could steal a long-lived login.

@@ -49,11 +49,15 @@ not need it.
 |---|---|
 | Requests to real AI models | 300 per day and organization, chat and workflows together |
 | Requests of the whole app to Gemini, and to Groq | 400 and 90 in 24 hours, because all organizations share one key |
-| Documents | 500 per organization, 1 GB together |
+| Documents | 500 per organization, 1 GB together. 3 GB for all organizations |
 | Emails ([ADR 0017](0017-emails.md)) | 50 in 24 hours per organization, 90 for the whole app, of which 20 are kept for accounts |
 
 The budgets of an organization are counted in PostgreSQL, from rows that exist anyway (`usage_logs`, `workflow_steps`, `documents`). So they work without Redis, and the numbers are those of the dashboard. A question is
 not the same as a request: a reused answer, the test mode, or a question without fitting passages needs none, a workflow up to 8.
+
+**Why 3 GB for all.** Anybody can create organizations, so their own limit does not protect the disk. Files are only a part of it: 1 MB of plain text needed 6.6 MB in the database and 2.4 MB in each
+backup (measured with 10,000 made-up passages), and [seven backups](../guides/going-online.md#backups) stay on the server. In the worst case, 3 GB of files need about 94 GB. PDF files contain far less text, so they need much less.
+Row-level security hides the documents of other organizations, so the database function `app_stored_bytes` adds them up. It returns one number and nothing else. It was added in January 2027 (migration `0014_total_storage`).
 
 If the number of the whole app is reached, this counts like a refusal by the provider: a backup model may still answer.
 

@@ -4,8 +4,12 @@ Services raise these instead of FastAPI's HTTPException, so the same service cod
 the worker, which has no HTTP. `code` is stable and machine-readable; `detail` is for people.
 """
 
+import json
+
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
 
 
 class AppError(Exception):
@@ -65,14 +69,28 @@ class ServiceUnavailableError(AppError):
     status_code = 503
 
 
+def error_response(exc: AppError) -> JSONResponse:
+    headers = {}
+    if exc.status_code == 401:
+        headers["WWW-Authenticate"] = "Bearer"
+    if isinstance(exc, TooManyRequestsError):
+        headers["Retry-After"] = str(exc.retry_after)
+    return JSONResponse(
+        {"detail": exc.detail, "code": exc.code}, status_code=exc.status_code, headers=headers
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
-        headers = {}
-        if exc.status_code == 401:
-            headers["WWW-Authenticate"] = "Bearer"
-        if isinstance(exc, TooManyRequestsError):
-            headers["Retry-After"] = str(exc.retry_after)
-        return JSONResponse(
-            {"detail": exc.detail, "code": exc.code}, status_code=exc.status_code, headers=headers
+        return error_response(exc)
+
+    @app.exception_handler(RequestValidationError)
+    def handle_invalid_request(_request: Request, exc: RequestValidationError) -> Response:
+        """As FastAPI does it, but also for input that is no valid text. It is repeated in the
+        answer, which would fail, and so end as an error of the server."""
+        problems = jsonable_encoder(
+            exc.errors(), custom_encoder={bytes: lambda value: value.decode("utf-8", "replace")}
         )
+        body = json.dumps({"detail": problems})  # only ASCII: everything else is escaped
+        return Response(body, status_code=422, media_type="application/json")

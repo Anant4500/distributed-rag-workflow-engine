@@ -5,9 +5,12 @@ from typing import Annotated
 from pydantic import BaseModel, StringConstraints
 
 from app.models import MessageRole
+from app.schemas.names import Storable
 from app.services.routing import Command
 
-Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+Title = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100), Storable
+]
 
 
 class ConversationCreate(BaseModel):
@@ -26,7 +29,7 @@ class ConversationResponse(BaseModel):
 
 class QuestionCreate(BaseModel):
     question: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000), Storable
     ]
 
 
