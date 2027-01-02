@@ -233,3 +233,10 @@ def test_results_are_never_overwritten(tmp_path, monkeypatch, capsys) -> None:
         run.main()
     assert file.read_text() == "old"
     assert "never overwritten" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name", ["ragengine", "ragengine_test"])
+def test_measurements_never_use_the_development_database(name) -> None:
+    settings = get_settings().model_copy(update={"postgres_db": name})
+    run.use_test_database(settings)
+    assert settings.postgres_db == "ragengine_test"

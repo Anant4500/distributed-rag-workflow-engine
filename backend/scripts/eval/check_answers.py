@@ -21,11 +21,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter, sleep
 
-from app.core.config import Settings, get_settings
+from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.llm import LLMError, LLMProvider, LLMRequest
 from app.llm.base import ONE_LEVEL_MORE
-from app.llm.gemini import GeminiProvider
 from app.services.chat import CHECK_SECONDS
 from app.services.claim_check import (
     CHECK_PROMPT,
@@ -35,7 +34,13 @@ from app.services.claim_check import (
     remove_statements,
     split_statements,
 )
-from scripts.eval.live import STOP_AT_ONCE, CountingTransport, LimitReached, RequestLog
+from scripts.eval.live import (
+    STOP_AT_ONCE,
+    LimitReached,
+    RequestLog,
+    counted_gemini,
+    save_report,
+)
 from scripts.eval.run import FOLDER
 
 # Over all runs with the second version. Deliberately not an option. 44 answers need 44, and the
@@ -75,17 +80,6 @@ def load_cases() -> list[CheckCase]:
 
 
 # --- Asking ---------------------------------------------------------------------------------------
-
-
-def create_model(settings: Settings, log: RequestLog) -> LLMProvider:
-    """With the app's own settings."""
-    return GeminiProvider(
-        model=settings.llm_model,
-        api_key=settings.llm_api_key.get_secret_value(),
-        timeout_seconds=CHECK_SECONDS,
-        thinking_level=settings.llm_thinking_level,
-        transport=CountingTransport(log),
-    )
 
 
 def check(case: CheckCase, model: LLMProvider) -> dict:
@@ -255,7 +249,7 @@ def main(argv: list[str] | None = None) -> None:
     if len(cases) > log.limit - log.count():
         parser.error(f"only {log.limit - log.count()} requests are left")
 
-    model = create_model(settings, log)
+    model = counted_gemini(settings, log, timeout_seconds=CHECK_SECONDS)
     results: list[dict] = []
     before = log.count()
     stopped: str | None = "interrupted"
@@ -271,9 +265,7 @@ def main(argv: list[str] | None = None) -> None:
             "requests": log.count() - before,
             "results": results,
         }
-        args.save.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"\nStopped early: {stopped or 'no'}. Requests so far: {log.count()}.")
-        print(f"Saved to {args.save}")
+        save_report(args.save, report, log)
 
 
 if __name__ == "__main__":

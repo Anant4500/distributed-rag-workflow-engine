@@ -28,7 +28,6 @@ from time import sleep
 from app.core.config import Settings, get_settings
 from app.core.logging import setup_logging
 from app.llm import LLMProvider, LLMRequest, LLMResponse
-from app.llm.gemini import GeminiProvider
 from app.llm.groq import GroqProvider
 from app.services.embeddings import Embedder, get_embedder
 from app.services.retrieval import search
@@ -39,9 +38,11 @@ from scripts.eval.live import (
     LimitReached,
     RequestLog,
     ask,
+    counted_gemini,
+    save_report,
     temporary_organization,
 )
-from scripts.eval.run import FOLDER
+from scripts.eval.run import FOLDER, use_test_database
 
 # For both models together and over all runs of this script. Deliberately not an option.
 # 15 questions need 30. The rest is for calls that fail for technical reasons.
@@ -138,13 +139,6 @@ class Recorder:
 
 def create_models(settings: Settings, log: RequestLog) -> list[Recorder]:
     """With the app's own settings. Both share one counter."""
-    gemini = GeminiProvider(
-        model=settings.llm_model,
-        api_key=settings.llm_api_key.get_secret_value(),
-        timeout_seconds=settings.llm_timeout_seconds,
-        thinking_level=settings.llm_thinking_level,
-        transport=CountingTransport(log),
-    )
     groq = GroqProvider(
         model=settings.groq_model,
         api_key=settings.groq_api_key.get_secret_value(),
@@ -152,7 +146,7 @@ def create_models(settings: Settings, log: RequestLog) -> list[Recorder]:
         reasoning_effort=settings.groq_reasoning_effort,
         transport=CountingTransport(log),
     )
-    return [Recorder(gemini), Recorder(groq)]
+    return [Recorder(counted_gemini(settings, log)), Recorder(groq)]
 
 
 def run(
@@ -360,8 +354,7 @@ def main(argv: list[str] | None = None) -> None:
     print(f"{len(questions)} questions, at most {needed} requests.")
     print(f"Requests so far: {log.count()}. Limit for all runs: {log.limit}.")
     settings = get_settings()
-    if not settings.postgres_db.endswith("_test"):
-        settings.postgres_db += "_test"  # never the development database
+    use_test_database(settings)
     if args.check_search:
         for question_id, missed in check_search(questions, get_embedder()).items():
             print(f"{question_id}  {'; '.join(missed) or 'all found'}")
@@ -401,10 +394,7 @@ def main(argv: list[str] | None = None) -> None:
             "questions": [asdict(q) for q in questions],
             "results": results,
         }
-        args.save.parent.mkdir(parents=True, exist_ok=True)
-        args.save.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"\nStopped early: {stopped or 'no'}. Requests so far: {log.count()}.")
-        print(f"Saved to {args.save}")
+        save_report(args.save, report, log)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ from app.services import chat
 from app.services.answer_cache import get_answer_cache
 from app.services.embeddings import get_embedder
 from scripts.eval.live import temporary_organization
-from scripts.eval.run import load_questions
+from scripts.eval.run import load_questions, use_test_database
 
 ROUNDS = 3
 # Only to reach the comparison by meaning. How often real rewordings match: scripts.eval.match.
@@ -81,7 +81,7 @@ def main() -> None:
     parser.add_argument("--save", type=Path, help="a new JSON file for the result")
     args = parser.parse_args()
     settings = get_settings()
-    settings.postgres_db += "_test"
+    use_test_database(settings)
     settings.redis_url = settings.redis_url[:-1] + "3"
     settings.answer_cache = "semantic"
     embedder = get_embedder()
