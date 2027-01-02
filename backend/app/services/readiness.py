@@ -2,6 +2,9 @@
 
 Each check gets a short timeout and all of them run in parallel, so a dead dependency makes
 `/ready` answer "not ready" within ~2 seconds instead of hanging.
+
+Anybody may ask, without signing in, and each check opens new connections. So the result is used for
+all who ask within two seconds.
 """
 
 import logging
@@ -9,6 +12,7 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextvars import copy_context
+from threading import Lock
 
 import redis
 from sqlalchemy import create_engine, text
@@ -21,6 +25,7 @@ from app.services.storage import create_s3_client
 logger = logging.getLogger(__name__)
 
 Check = Callable[[Settings], None]
+REUSED_SECONDS = 2
 
 
 def check_database(settings: Settings) -> None:
@@ -105,3 +110,19 @@ def check_readiness(settings: Settings) -> ReadinessResponse:
         pool.shutdown(wait=False, cancel_futures=True)
     status = "ready" if all(result.ok for result in results) else "not_ready"
     return ReadinessResponse(status=status, checks=results)
+
+
+class Readiness:
+    """Remembers the last result for a moment. One for each app."""
+
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self._last: ReadinessResponse | None = None
+        self._until = 0.0
+
+    def report(self, settings: Settings) -> ReadinessResponse:
+        with self._lock:  # the others wait for the same result, instead of checking as well
+            if self._last is None or time.monotonic() >= self._until:
+                self._last = check_readiness(settings)
+                self._until = time.monotonic() + REUSED_SECONDS
+            return self._last

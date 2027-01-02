@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from pypdf import PdfReader
 from pypdf.errors import FileNotDecryptedError
 
+from app.core.text import storable
+
 CHUNK_SIZE = 1000  # characters: roughly 150-200 English words
 CHUNK_OVERLAP = 150
 # Change this whenever extraction, chunking or the text for the vectors changes, so old chunks can
@@ -108,8 +110,7 @@ def normalize(text: str) -> str:
     """Clean text without changing its meaning."""
     # NFKC turns look-alikes into plain letters, for example the PDF ligature "ﬁ" into "fi".
     text = unicodedata.normalize("NFKC", text)
-    # PostgreSQL cannot store NUL or lone surrogates, and broken PDFs do contain them.
-    text = text.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8")
+    text = storable(text)
     text = text.replace("\r\n", "\n").replace("\r", "\n").removeprefix("\ufeff")
     text = _PRIVATE_USE.sub(_gap, text)
     text = re.sub(r"(?<=\S)[^\S\n]+", " ", text).replace(" \n", "\n")

@@ -1,5 +1,7 @@
 """FastAPI application entry point: `uvicorn app.main:app`."""
 
+from functools import partial
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -13,7 +15,9 @@ from app.core.middleware import RequestContextMiddleware
 from app.core.production import check_production
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.llm import create_provider, create_second_provider
+from app.security.dependencies import check_access_token
 from app.services.embeddings import check_embedding_model
+from app.services.readiness import Readiness
 
 
 def create_app() -> FastAPI:
@@ -34,7 +38,11 @@ def create_app() -> FastAPI:
         openapi_url=None if is_production else "/openapi.json",
     )
 
-    app.add_middleware(BodyLimitMiddleware, max_upload_bytes=settings.max_upload_bytes)
+    app.add_middleware(
+        BodyLimitMiddleware,
+        max_upload_bytes=settings.max_upload_bytes,
+        check_sign_in=partial(check_access_token, settings),
+    )
     # Middleware added last runs first, so the request ID wraps everything (including CORS).
     app.add_middleware(
         CORSMiddleware,
@@ -47,6 +55,7 @@ def create_app() -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware, https_only=is_production)
     app.add_middleware(RequestContextMiddleware)
 
+    app.state.readiness = Readiness()
     register_error_handlers(app)
     app.include_router(health_router)
     app.include_router(api_router, prefix="/api/v1")

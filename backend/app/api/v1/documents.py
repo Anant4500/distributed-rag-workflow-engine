@@ -12,6 +12,7 @@ from app.schemas.documents import (
     DownloadResponse,
     ExternalAIUpdate,
 )
+from app.schemas.names import Storable
 from app.security.dependencies import (
     AdminContext,
     AppSettings,
@@ -81,7 +82,7 @@ def list_documents(
     db: DbSession,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
-    search: Annotated[str, Query(max_length=255)] = "",
+    search: Annotated[str, Query(max_length=255), Storable] = "",
 ) -> DocumentListResponse:
     """Newest first. `search` finds a part of the file name."""
     rows, total = service.list_documents(db, context, limit, offset, search.strip())

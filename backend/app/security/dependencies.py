@@ -14,6 +14,7 @@ from uuid import UUID
 
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security.utils import get_authorization_scheme_param
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -54,6 +55,19 @@ def get_client_address(request: Request) -> str:
 ClientAddress = Annotated[str, Depends(get_client_address)]
 
 
+def _not_signed_in() -> UnauthorizedError:
+    return UnauthorizedError("not_authenticated", "Sign in to continue.")
+
+
+def check_access_token(settings: Settings, authorization: str | None) -> None:
+    """Only whether we have signed this token, without the database. What the person may do is
+    checked later, as for every request."""
+    scheme, token = get_authorization_scheme_param(authorization)
+    if scheme.lower() != "bearer" or not token:
+        raise _not_signed_in()
+    read_access_token(settings, token)
+
+
 @dataclass(frozen=True)
 class OrgContext:
     """Proof that `user_id` is an active member of `organization_id`, with their role."""
@@ -69,7 +83,7 @@ def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> User:
     if credentials is None:
-        raise UnauthorizedError("not_authenticated", "Sign in to continue.")
+        raise _not_signed_in()
     user = db.get(User, read_access_token(settings, credentials.credentials))
     if user is None or not user.is_active:
         raise UnauthorizedError("invalid_token", "Your session is invalid or expired.")
