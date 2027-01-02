@@ -10,6 +10,7 @@ import {
   type User,
 } from '../../api/session'
 import { type Auth, AuthContext, type Credentials, type Registration } from './AuthContext'
+import { rememberSignedIn } from './signedInBefore'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -25,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null)
       setStatus(session ? 'signed-in' : 'signed-out')
       setHasSignedOut(false)
+      rememberSignedIn(session !== null)
     },
     [queryClient],
   )

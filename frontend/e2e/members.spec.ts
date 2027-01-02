@@ -412,3 +412,44 @@ test.describe('editors', () => {
     await expect(page.getByLabel('Email addresses')).toHaveCount(0)
   })
 })
+
+test('everything appears together, and nothing jumps', async ({ page }) => {
+  const many = Array.from({ length: 30 }, (_, i) => member(`m${i}`, `Person ${i}`, 'member'))
+  await withMembers(page, 'owner', { members: many, waiting: [waiting('eva', 'Eva')], open: [invitation('ida', 'open')] })
+  let send = () => {}
+  const isSent = new Promise<void>((resolve) => (send = resolve))
+  await page.route(`**/api/v1${API}/joining`, async (route) => {
+    await isSent
+    return route.fallback()
+  })
+  await page.addInitScript(() => {
+    const shifts: number[] = ((window as unknown as { shifts: number[] }).shifts = [])
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) shifts.push((entry as unknown as { value: number }).value)
+    }).observe({ type: 'layout-shift', buffered: true })
+  })
+  await page.goto(PAGE)
+  await expect(page.getByRole('main').getByText('Loading…')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Members' })).toHaveCount(0)
+  send()
+  await expect(page.getByRole('list', { name: 'Members' }).getByRole('listitem')).toHaveCount(30)
+  await expect(page.getByRole('heading', { name: '1 person wants to join' })).toBeVisible()
+  await expect(page.getByText('LARK-7K3P-9QXM').first()).toBeAttached()
+  await page.waitForTimeout(200)
+  const shifts = await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts)
+  expect(shifts.reduce((sum, value) => sum + value, 0)).toBeLessThan(0.1)
+})
+
+test('a part that fails does not hide the others', async ({ page }) => {
+  await withMembers(page)
+  let asked = 0
+  await answer(page, `GET ${API}/invitations`, 500, () => {
+    asked += 1
+    return problem('error', 'The invitations could not be loaded.')
+  })
+  await page.goto(PAGE)
+  await expect(page.getByText('The invitations could not be loaded.')).toBeVisible()
+  await expect(row(page, 'Ben')).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(asked).toBeLessThanOrEqual(2) // and not again and again
+})

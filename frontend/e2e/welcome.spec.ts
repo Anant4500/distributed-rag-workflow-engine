@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import { APP_NAME } from '../src/brand.ts'
 import { organization, signedIn, tooWide, visitor } from './api.ts'
@@ -102,4 +102,29 @@ test('people who are signed in get to their organization once the server is back
   isAway = false
   await page.clock.runFor(6_000)
   await expect(page).toHaveURL('/organizations/o1')
+})
+
+const start = (page: Page) => page.locator('#root > div').first()
+
+test('new visitors see the page at once, and others do not see it for a moment', async ({ page }) => {
+  await signedIn(page, [organization('o1', 'Acme Corp')])
+  let answerNow = () => {}
+  await page.route('**/api/v1/auth/refresh', async (route) => {
+    await new Promise<void>((resolve) => (answerNow = resolve))
+    return route.fallback()
+  })
+  await page.goto('/')
+  await expect(start(page)).not.toHaveClass(/appears-late/)
+  answerNow()
+  await expect(page).toHaveURL('/organizations/o1')
+  // Only whether, and not who.
+  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ 'signed-in-before': 'yes' })
+
+  await page.goto('/')
+  await expect(start(page)).toHaveClass(/appears-late/)
+  await page.unroute('**/api/v1/auth/refresh')
+  await visitor(page) // the session has ended
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => localStorage.length)).toBe(0)
 })
