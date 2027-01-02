@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 
 import { Problem } from '../../components/fields'
 import { Icon } from '../../components/Icon'
+import { Loading } from '../../components/Loading'
 import { CitedText } from '../../components/Sources'
 import { AINotice } from './AINotice'
 import { modelName } from './providers'
@@ -132,7 +133,7 @@ export function Thread({
       >
         {/* As wide as the question box below, also if there is a scroll bar. */}
         <div className="w-[100cqw] space-y-9">
-          {isLoading && <p className="appears-late text-quiet">Loading…</p>}
+          {isLoading && <Loading />}
           {exchanges.map((exchange, index) => (
             <div
               key={exchange[0]!.id}

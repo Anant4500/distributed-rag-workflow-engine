@@ -1,36 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { answer, organization, signedIn, tooWide } from './api.ts'
+import { answer, organization, signedIn, TEST_MODE, textFile, tooWide } from './api.ts'
 
 const HOME = '/organizations/o1'
 const now = new Date().toISOString()
 
-const AI = {
-  provider: 'fake',
-  model: 'fake',
-  second_provider: null,
-  second_model: null,
-  is_external: false,
-  is_free_tier: false,
-  searchable_documents: 14,
-  excluded_documents: 0,
-  commands: ['compare', 'summarize', 'reason'],
-}
-
-const document = (filename: string) => ({
-  id: filename,
-  filename,
-  mime_type: 'text/plain',
-  size_bytes: 1740,
-  status: 'ready',
-  error: null,
-  is_outdated: false,
-  uploaded_by_name: 'Carol',
-  uploaded_by_email: 'carol@example.com',
-  external_ai_allowed: false,
-  can_manage: true,
-  created_at: now,
-})
+const document = (filename: string) => textFile(filename, { filename, created_at: now })
 
 const run = (id: string, status: string, filename: string) => ({
   id,
@@ -48,7 +23,7 @@ async function overview(page: Page, { role = 'owner', isNew = false, info = {}, 
   await signedIn(page, [organization('o1', name, 'berry', role), organization('o2', 'Globex')])
   const items = isNew ? [] : ['a.txt', 'b.txt', 'c.txt', `${name}.txt`].map(document)
   await page.route(/\/documents\?/, (route) => route.fulfill({ json: { items, total: items.length } }))
-  await answer(page, `GET ${HOME}/ai-info`, 200, { ...AI, ...info })
+  await answer(page, `GET ${HOME}/ai-info`, 200, { ...TEST_MODE, ...info })
   await answer(page, `GET ${HOME}/joining`, 200, { organization_code: 'LARK-7K3P-9QXM', is_open: true })
   await answer(page, `GET ${HOME}/join-requests`, 200, isNew ? [] : ['Nina', 'Tom', 'Eva', 'Max', name].map((who) => ({
     id: who,

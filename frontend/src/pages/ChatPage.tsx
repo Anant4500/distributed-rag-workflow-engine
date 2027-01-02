@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { useParams } from 'react-router'
 
 import { Problem } from '../components/fields'
+import { Loading } from '../components/Loading'
 import { Sheet } from '../components/Modal'
 import { SourceList } from '../components/Sources'
 import { useIsWide } from '../components/useIsWide'
@@ -78,7 +79,7 @@ export function ChatPage() {
       }
     >
       {error && <Problem>{error.message}</Problem>}
-      {!info && !error && <p className="appears-late text-quiet">Loading…</p>}
+      {!info && !error && <Loading />}
       {info && (
         <div
           className={`flex min-h-0 grow ${side ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_23.25rem] xl:grid-rows-[minmax(0,1fr)] xl:gap-11' : ''}`}

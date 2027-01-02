@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, type Schema, unwrap } from '../../api/client'
+import { aiInfoKey } from '../chat/queries'
 
 export type Document = Schema<'DocumentResponse'>
 
@@ -92,7 +93,7 @@ function useRefresh(organizationId: string) {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: documentsKey(organizationId) }),
-      queryClient.invalidateQueries({ queryKey: ['organizations', organizationId, 'ai-info'] }),
+      queryClient.invalidateQueries({ queryKey: aiInfoKey(organizationId) }),
     ])
 }
 

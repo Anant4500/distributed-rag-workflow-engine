@@ -26,7 +26,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import insert, text
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.db.session import get_sessionmaker, set_tenant_context
 from app.models import Color, Document, DocumentChunk, DocumentStatus, Organization, Role
 from app.security.dependencies import OrgContext
@@ -126,6 +126,12 @@ def dataset_fingerprint() -> str:
 
 
 # --- Loading into the database --------------------------------------------------------------------
+
+
+def use_test_database(settings: Settings) -> None:
+    """Call it before the first query: never the development database."""
+    if not settings.postgres_db.endswith("_test"):
+        settings.postgres_db += "_test"
 
 
 def add_corpus(
@@ -487,8 +493,7 @@ def main() -> None:
         parser.error(f"{args.save} exists; results are never overwritten")
 
     settings = get_settings()
-    if not settings.postgres_db.endswith("_test"):
-        settings.postgres_db += "_test"  # never the development database
+    use_test_database(settings)
     embedder = get_embedder()
     if args.tune:
         columns = ("first_relevant", "recall@1", "recall@3", "recall@6", "precision@6", "mrr@6")

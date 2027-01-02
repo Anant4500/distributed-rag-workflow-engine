@@ -14,7 +14,7 @@ const PARTS: { key: keyof Outcomes; label: string; color: string }[] = [
   { key: 'failed', label: 'Failed', color: 'bg-[#eb5f5f]' },
 ]
 
-export type OutcomesOfDay = Outcomes & { day: string }
+type OutcomesOfDay = Outcomes & { day: string }
 
 const total = (outcomes: Outcomes) => outcomes.answered + outcomes.not_found + outcomes.failed
 

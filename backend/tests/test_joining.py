@@ -77,18 +77,6 @@ def test_too_short_to_be_an_id(typed) -> None:
 
 
 @pytest.fixture
-def sql(owner_engine):
-    """Run SQL as the owner of the tables, who sees all tenants."""
-
-    def run(statement: str, **params):
-        with owner_engine.begin() as conn:
-            result = conn.execute(text(statement), params)
-            return result.mappings().all() if result.returns_rows else result.rowcount
-
-    return run
-
-
-@pytest.fixture
 def team(new_user):
     """An organization with an owner, an admin and a member, and somebody who does not belong."""
     owner, admin, member, dave = (new_user(name) for name in ("owner", "admin", "member", "dave"))

@@ -26,7 +26,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.errors import ServiceUnavailableError
 from app.core.logging import setup_logging
 from app.db.session import get_engine, get_sessionmaker, set_tenant_context
@@ -36,7 +36,7 @@ from app.models import DocumentChunk, UsageLog, User
 from app.security.dependencies import OrgContext
 from app.services import chat
 from app.services.embeddings import Embedder, get_embedder
-from scripts.eval.run import FOLDER, add_corpus, load_questions
+from scripts.eval.run import FOLDER, add_corpus, load_questions, use_test_database
 
 # In total, over all runs of this script. Deliberately not an option.
 MAX_REQUESTS = 50
@@ -149,6 +149,19 @@ class CountingTransport(httpx.AsyncBaseTransport):
         if self._open is not None:
             await self._open.aclose()
             self._open = None
+
+
+def counted_gemini(
+    settings: Settings, log: RequestLog, *, timeout_seconds: float | None = None
+) -> GeminiProvider:
+    """With the app's own settings, and each request counted in `log`."""
+    return GeminiProvider(
+        model=settings.llm_model,
+        api_key=settings.llm_api_key.get_secret_value(),
+        timeout_seconds=timeout_seconds or settings.llm_timeout_seconds,
+        thinking_level=settings.llm_thinking_level,
+        transport=CountingTransport(log),
+    )
 
 
 # --- Asking ---------------------------------------------------------------------------------------
@@ -297,6 +310,14 @@ def build_report(cases: list[Case], results: list[dict], stopped: str | None) ->
     }
 
 
+def save_report(path: Path, report: dict, log: RequestLog) -> None:
+    """Also after an interruption: the requests have been used, so the answers must not be lost."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\nStopped early: {report['stopped_early'] or 'no'}. Requests so far: {log.count()}.")
+    print(f"Saved to {path}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Ask a real model about made-up documents.")
     parser.add_argument("--send-to-google", action="store_true", help="really ask; uses the quota")
@@ -334,15 +355,8 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--save is needed: the answers would be lost")
     if args.save.exists():
         parser.error(f"{args.save} exists; results are never overwritten")
-    if not settings.postgres_db.endswith("_test"):
-        settings.postgres_db += "_test"  # never the development database
-    llm = GeminiProvider(
-        model=settings.llm_model,
-        api_key=settings.llm_api_key.get_secret_value(),
-        timeout_seconds=settings.llm_timeout_seconds,
-        thinking_level=settings.llm_thinking_level,
-        transport=CountingTransport(log),
-    )
+    use_test_database(settings)
+    llm = counted_gemini(settings, log)
     results: list[dict] = []
     stopped: str | None = "interrupted"
     try:
@@ -356,11 +370,7 @@ def main(argv: list[str] | None = None) -> None:
             pause=args.pause,
         )
     finally:
-        report = build_report(cases, results, stopped)
-        args.save.parent.mkdir(parents=True, exist_ok=True)
-        args.save.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"\nStopped early: {stopped or 'no'}. Requests so far: {log.count()}.")
-        print(f"Saved to {args.save}")
+        save_report(args.save, build_report(cases, results, stopped), log)
 
 
 if __name__ == "__main__":

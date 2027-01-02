@@ -6,7 +6,6 @@ from uuid import UUID, uuid4
 
 import pytest
 import redis
-from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.llm import get_llm
@@ -287,16 +286,6 @@ class TestCache:
 
 
 # --- Through the API ------------------------------------------------------------------------------
-
-
-@pytest.fixture
-def sql(owner_engine):
-    def run(statement: str):
-        with owner_engine.begin() as conn:
-            result = conn.execute(text(statement))
-            return result.mappings().all() if result.returns_rows else result.rowcount
-
-    return run
 
 
 @pytest.fixture

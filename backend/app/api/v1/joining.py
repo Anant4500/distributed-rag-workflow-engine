@@ -7,7 +7,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Response, status
 
-from app.api.v1.auth import session_response
+from app.api.v1.auth import new_session
+from app.api.v1.organizations import organization_response
 from app.models import Organization, Role
 from app.schemas.auth import SessionResponse
 from app.schemas.joining import (
@@ -37,7 +38,6 @@ from app.security.dependencies import (
     OwnerContext,
     RequestLimits,
 )
-from app.services import auth as auth_service
 from app.services import joining as service
 from app.services.emails import can_send
 from app.services.organizations import get_organization, may_give
@@ -80,9 +80,7 @@ def register_with_invitation(
     user = service.register_with_invitation(
         db, body.secret, body.organization_code, body.name, body.password
     )
-    return session_response(
-        response, settings, user, auth_service.start_session(db, settings, user)
-    )
+    return new_session(response, settings, db, user)
 
 
 @router.post("/invitations/accept", status_code=status.HTTP_201_CREATED)
@@ -95,14 +93,8 @@ def accept_invitation(
 ) -> OrganizationResponse:
     """Use an invitation link with the account that you have already."""
     limits.invitation_link(address)
-    organization, role = service.accept_invitation(db, user, body.secret, body.organization_code)
-    return OrganizationResponse(
-        id=organization.id,
-        name=organization.name,
-        slug=organization.slug,
-        color=organization.color,
-        created_at=organization.created_at,
-        my_role=role,
+    return organization_response(
+        *service.accept_invitation(db, user, body.secret, body.organization_code)
     )
 
 

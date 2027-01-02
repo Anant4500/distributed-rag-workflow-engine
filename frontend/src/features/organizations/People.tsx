@@ -5,6 +5,7 @@ import { Confirm } from '../../components/Confirm'
 import { Problem } from '../../components/fields'
 import { Icon } from '../../components/Icon'
 import { initial } from '../../components/initial'
+import { Loading } from '../../components/Loading'
 import { useAuth } from '../auth/AuthContext'
 import { PART, ROLES } from './headings'
 import { type Member, type Organization, type Role, useMemberActions, useMembers } from './queries'
@@ -29,7 +30,7 @@ export function People({ organization }: { organization: Organization }) {
   const removable = isOwner ? CHOICES : organization.my_role === 'admin' ? BELOW_ADMIN : []
 
   if (error) return <Problem>{error.message}</Problem>
-  if (!members) return <p className="appears-late text-quiet">Loading…</p>
+  if (!members) return <Loading />
 
   const isMe = (member: Member) => member.user_id === user?.id
   const nameOf = (member: Member) => member.name ?? member.email

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 
 import { Columns, SidePanel } from '../components/Columns'
 import { Icon } from '../components/Icon'
@@ -11,7 +11,7 @@ import { Invitations } from '../features/organizations/Invitations'
 import { InviteForm, NewLinks } from '../features/organizations/InvitePeople'
 import type { Invited } from '../features/organizations/joining'
 import { People } from '../features/organizations/People'
-import { type Organization, useOrganizations } from '../features/organizations/queries'
+import { type Organization, useCurrentOrganization } from '../features/organizations/queries'
 import { isAtLeast } from '../features/organizations/roles'
 import {
   ColorChoice,
@@ -21,12 +21,10 @@ import {
 import { Waiting } from '../features/organizations/Waiting'
 
 export function MembersPage() {
-  const { organizationId } = useParams()
-  const { data: organizations } = useOrganizations()
-  const organization = organizations?.find(({ id }) => id === organizationId)
+  const organization = useCurrentOrganization()
   if (!organization) return null // `RequireOrganization` has checked it
   // `key` resets what is typed or chosen when switching the organization.
-  return <Members key={organizationId} organization={organization} />
+  return <Members key={organization.id} organization={organization} />
 }
 
 /**

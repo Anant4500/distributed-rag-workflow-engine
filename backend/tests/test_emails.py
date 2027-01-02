@@ -29,18 +29,6 @@ PERMANENT = MailerError("address_refused", try_again=False)
 
 
 @pytest.fixture
-def sql(owner_engine):
-    """Run SQL as the owner of the tables, who sees everything."""
-
-    def run(statement: str, **params):
-        with owner_engine.begin() as conn:
-            result = conn.execute(text(statement), params)
-            return result.mappings().all() if result.returns_rows else result.rowcount
-
-    return run
-
-
-@pytest.fixture
 def ask(new_user, mailbox, sql):
     """Queue an email about an account. Returns its ID and the person."""
     alice = new_user("alice")

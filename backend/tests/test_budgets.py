@@ -3,7 +3,6 @@
 from uuid import UUID
 
 import pytest
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -39,16 +38,6 @@ class NamedSpy(SpyLLM):
     def __init__(self, name: str) -> None:
         super().__init__()
         self.name, self.model = name, f"{name}-1"
-
-
-@pytest.fixture
-def sql(owner_engine):
-    def run(statement: str):
-        with owner_engine.begin() as conn:
-            result = conn.execute(text(statement))
-            return result.mappings().all() if result.returns_rows else result.rowcount
-
-    return run
 
 
 @pytest.fixture

@@ -38,6 +38,36 @@ export const organization = (id: string, name: string, color = 'green', my_role 
   created_at: NOW,
 })
 
+/** What `GET /ai-info` says in test mode. */
+export const TEST_MODE = {
+  provider: 'fake',
+  model: 'fake',
+  second_provider: null,
+  second_model: null,
+  is_external: false,
+  is_free_tier: false,
+  searchable_documents: 14,
+  excluded_documents: 0,
+  commands: ['compare', 'summarize', 'reason'],
+}
+
+/** A small text file that is ready. */
+export const textFile = (id: string, more: object = {}) => ({
+  id,
+  filename: `${id}.txt`,
+  mime_type: 'text/plain',
+  size_bytes: 1740,
+  status: 'ready',
+  error: null,
+  is_outdated: false,
+  uploaded_by_name: 'Carol',
+  uploaded_by_email: 'carol@example.com',
+  external_ai_allowed: false,
+  can_manage: true,
+  created_at: '2025-12-21T08:00:00Z',
+  ...more,
+})
+
 /** A visitor without a session. */
 export async function visitor(page: Page) {
   await page.route('**/api/**', (route) =>

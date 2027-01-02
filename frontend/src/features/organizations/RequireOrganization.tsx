@@ -1,6 +1,7 @@
 import { Outlet, useParams } from 'react-router'
 
 import { Problem } from '../../components/fields'
+import { Loading } from '../../components/Loading'
 import { NotFoundPage } from '../../pages/NotFoundPage'
 import { UploadsProvider } from '../documents/UploadsProvider'
 import { Page } from '../frame/Page'
@@ -24,7 +25,7 @@ export function RequireOrganization() {
   if (isFetching) {
     return (
       <Page>
-        <p className="appears-late text-quiet">Loading…</p>
+        <Loading />
       </Page>
     )
   }

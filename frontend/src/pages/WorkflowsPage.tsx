@@ -6,6 +6,7 @@ import { Columns, SidePanel } from '../components/Columns'
 import { Confirm } from '../components/Confirm'
 import { Problem } from '../components/fields'
 import { Icon } from '../components/Icon'
+import { Loading } from '../components/Loading'
 import { Sheet } from '../components/Modal'
 import { SourceList } from '../components/Sources'
 import { useIsWide } from '../components/useIsWide'
@@ -63,7 +64,7 @@ function NewWorkflow({ organizationId }: { organizationId: string }) {
         }
       >
         {error && <Problem>{error.message}</Problem>}
-        {!info && !error && <p className="appears-late text-quiet">Loading…</p>}
+        {!info && !error && <Loading />}
         {info && (
           <StartForm
             organizationId={organizationId}
@@ -145,7 +146,7 @@ function OneWorkflow({ organizationId, runId }: { organizationId: string; runId:
         }
       >
         {error && <Problem>{error.message}</Problem>}
-        {!run && !error && <p className="appears-late text-quiet">Loading…</p>}
+        {!run && !error && <Loading />}
         {run && (
           <RunText
             run={run}

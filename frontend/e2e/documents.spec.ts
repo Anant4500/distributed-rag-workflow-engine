@@ -1,24 +1,9 @@
 import { expect, type Page, type Request, test } from '@playwright/test'
 
-import { answer, organization, problem, signedIn, tooWide } from './api.ts'
+import { answer, organization, problem, signedIn, textFile as file, tooWide } from './api.ts'
 
 const LIST = '/organizations/o1/documents'
 
-const file = (id: string, more: object = {}) => ({
-  id,
-  filename: `${id}.txt`,
-  mime_type: 'text/plain',
-  size_bytes: 1740,
-  status: 'ready',
-  error: null,
-  is_outdated: false,
-  uploaded_by_name: 'Carol',
-  uploaded_by_email: 'carol@example.com',
-  external_ai_allowed: false,
-  can_manage: true,
-  created_at: '2025-12-21T08:00:00Z',
-  ...more,
-})
 type File = ReturnType<typeof file>
 
 const FILES = [
@@ -101,10 +86,13 @@ test('uploading several files', async ({ page }) => {
   await withDocuments(page, files)
   let running = 0
   let mostAtOnce = 0
+  let finishFirst = () => {}
+  const first = new Promise<void>((resolve) => (finishFirst = resolve))
   await page.route(`**/api/v1${LIST}`, async (route) => {
     const name = /filename="(.+?)"/.exec(route.request().postData() ?? '')?.[1] ?? ''
     mostAtOnce = Math.max(mostAtOnce, ++running)
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    if (name === 'one.txt') await first
+    else await new Promise((resolve) => setTimeout(resolve, 100))
     running -= 1
     if (name === 'again.txt') {
       return route.fulfill({ status: 409, json: problem('duplicate_document', 'This file was already uploaded as "leave.txt".') })
@@ -124,6 +112,7 @@ test('uploading several files', async ({ page }) => {
   const uploads = page.getByRole('list', { name: 'Uploads' }).getByRole('listitem')
   await expect(uploads).toHaveCount(4)
   await expect(uploads.first()).toHaveText('one.txt Uploading…')
+  finishFirst()
   await expect(uploads).toHaveText([
     'again.txt This file was already uploaded as "leave.txt".',
     'photo.png Only PDF and plain text files (.txt) are possible.',

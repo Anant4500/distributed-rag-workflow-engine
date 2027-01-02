@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { Choice } from '../../components/Choice'
 import { Problem } from '../../components/fields'
+import { Loading } from '../../components/Loading'
 import { type Document, useAllDocuments } from '../documents/queries'
 
 /** Why a document cannot be chosen, or null. The server checks the same again. */
@@ -31,7 +32,7 @@ export function DocumentPicker({
 }) {
   const { data, error } = useAllDocuments(organizationId)
   if (error) return <Problem>{error.message}</Problem>
-  if (!data) return <p className="appears-late text-quiet">Loading…</p>
+  if (!data) return <Loading />
   if (data.total === 0) {
     return (
       <p className="text-quiet">

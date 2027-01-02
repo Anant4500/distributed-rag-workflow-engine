@@ -1,38 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { answer, organization, problem, signedIn, tooWide } from './api.ts'
+import { answer, organization, problem, signedIn, TEST_MODE, textFile, tooWide } from './api.ts'
 
 const LIST = '/organizations/o1/workflows'
 const RUNS = '/organizations/o1/workflow-runs'
 const NOW = '2025-12-21T10:00:00.000Z'
 
-const AI = {
-  provider: 'fake',
-  model: 'fake',
-  second_provider: null,
-  second_model: null,
-  is_external: false,
-  is_free_tier: false,
-  searchable_documents: 14,
-  excluded_documents: 0,
-  commands: [],
-}
-
-const document = (id: string, more: object = {}) => ({
-  id,
-  filename: `${id}.txt`,
-  mime_type: 'text/plain',
-  size_bytes: 1740,
-  status: 'ready',
-  error: null,
-  is_outdated: false,
-  uploaded_by_name: 'Carol',
-  uploaded_by_email: 'carol@example.com',
-  external_ai_allowed: true,
-  can_manage: true,
-  created_at: NOW,
-  ...more,
-})
+const document = (id: string, more: object = {}) =>
+  textFile(id, { external_ai_allowed: true, created_at: NOW, ...more })
 
 const step = (position: number, action: string, more: object = {}) => ({
   position,
@@ -87,7 +62,7 @@ async function withWorkflows(page: Page, { info = {}, runs = [RUN] as object[] }
     document('new', { status: 'processing' }),
   ]
   await page.route(/\/documents\?/, (route) => route.fulfill({ json: { items, total: items.length } }))
-  await answer(page, 'GET /organizations/o1/ai-info', 200, { ...AI, ...info })
+  await answer(page, 'GET /organizations/o1/ai-info', 200, { ...TEST_MODE, ...info })
   await answer(page, 'GET /organizations/o1/join-requests', 200, [])
   await answer(page, `GET ${RUNS}`, 200, () => runs)
   await answer(page, `GET ${RUNS}/r1`, 200, RUN)
